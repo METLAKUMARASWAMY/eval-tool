@@ -20,12 +20,14 @@ from app.models import (
     JobKind,
     JobState,
     LlmUsage,
+    ManualReview,
     ModelRun,
     Outcome,
     PackedFile,
     Rubric,
     Submission,
     SubmissionStatus,
+    Superseded,
     Verification,
 )
 from app.services import gate, jobs
@@ -218,6 +220,11 @@ def withdraw(db: Session, submission_ids: list[UUID]) -> None:
             .where(table.submission_id.in_(submission_ids), table.superseded_at.is_(None))
             .values(superseded_at=now)
         )
+    db.execute(
+        update(ManualReview)
+        .where(ManualReview.submission_id.in_(submission_ids), ManualReview.superseded_at.is_(None))
+        .values(superseded_at=now, superseded_why=Superseded.WITHDRAWN)
+    )
 
 
 def start(
@@ -251,16 +258,19 @@ def start(
 
 def other_rubric_used(db: Session, hackathon_id: UUID, rubric_id: UUID) -> bool:
     """Are there results in use that were made with a different rubric version?"""
-    query = (
-        select(ModelRun.id)
-        .join(Submission, Submission.id == ModelRun.submission_id)
-        .where(
-            Submission.hackathon_id == hackathon_id,
-            ModelRun.superseded_at.is_(None),
-            ModelRun.rubric_id != rubric_id,
+    return any(
+        db.scalar(
+            select(table.id)
+            .join(Submission, Submission.id == table.submission_id)
+            .where(
+                Submission.hackathon_id == hackathon_id,
+                table.superseded_at.is_(None),
+                table.rubric_id != rubric_id,
+            )
+            .limit(1)
         )
+        for table in (ModelRun, ManualReview)
     )
-    return db.scalar(query.limit(1)) is not None
 
 
 def restart(db: Session, hackathon: Hackathon, settings: CoreSettings) -> int:
@@ -276,6 +286,15 @@ def restart(db: Session, hackathon: Hackathon, settings: CoreSettings) -> int:
     withdraw(db, list(everyone))
     for submission in done:
         move(submission, SubmissionStatus.QUEUED)
+    # Reviewed by a person without any judge, because the ZIP could not be used.
+    db.flush()
+    for submission in db.scalars(
+        select(Submission).where(
+            Submission.hackathon_id == hackathon.id,
+            Submission.status == SubmissionStatus.MANUALLY_FINALISED,
+        )
+    ):
+        move(submission, SubmissionStatus.NEEDS_REVIEW)
     old_jobs = db.scalars(
         select(Job).where(
             Job.hackathon_id == hackathon.id,
@@ -285,7 +304,8 @@ def restart(db: Session, hackathon: Hackathon, settings: CoreSettings) -> int:
     )
     for job in old_jobs:
         jobs.finish(db, job, "Replaced, because the rubric changed")
-    hackathon.evaluation_setup = setup_of(settings)
+    if hackathon.evaluation_started_at:
+        hackathon.evaluation_setup = setup_of(settings)
     if hackathon.evaluation_paused == JUDGES_CHANGED:
         hackathon.evaluation_paused = None
     db.flush()

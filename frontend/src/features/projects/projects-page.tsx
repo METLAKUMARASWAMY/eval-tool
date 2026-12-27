@@ -20,6 +20,7 @@ export function ProjectsPage() {
   const [query, setQuery] = useSearchParams();
   const [text, setText] = useState(query.get("search") ?? "");
   const viewer = me.role === "VIEWER";
+  const showScores = !viewer || hackathon.status === "PUBLISHED";
   const status = STATUSES.find((s) => s === query.get("status"));
   const page = Math.max(1, Number(query.get("page")) || 1);
   const search = query.get("search") ?? "";
@@ -59,7 +60,7 @@ export function ProjectsPage() {
               <table className="w-full text-left">
                 <caption className="sr-only">Projects</caption>
                 <thead className="border-b text-[13px] text-muted">
-                  <tr><th className="px-4 py-2.5 font-medium sm:px-5">Team</th><th className="py-2.5 pr-4 font-medium sm:px-3">Status</th>{!viewer && <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Score</th>}{!viewer && <th className="hidden px-3 py-2.5 font-medium md:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
+                  <tr><th className="px-4 py-2.5 font-medium sm:px-5">Team</th><th className="py-2.5 pr-4 font-medium sm:px-3">Status</th>{showScores && <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Score</th>}{!viewer && <th className="hidden px-3 py-2.5 font-medium md:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
                 </thead>
                 <tbody className="divide-y">
                   {items.map((p) => (
@@ -71,7 +72,7 @@ export function ProjectsPage() {
                         <Notes project={p} className="mt-1 md:hidden" />
                       </td>
                       <td className="py-2.5 pr-4 sm:px-3"><ProjectStatus project={p} />{p.score != null && <p className="nums mt-1 font-medium sm:hidden">Score {formatMark(p.score)}</p>}</td>
-                      {!viewer && <td className="nums hidden px-3 py-2.5 text-right font-medium sm:table-cell">{p.score == null ? <span className="text-muted" aria-label="No score">–</span> : formatMark(p.score)}</td>}
+                      {showScores && <td className="nums hidden px-3 py-2.5 text-right font-medium sm:table-cell">{p.score == null ? <span className="text-muted" aria-label="No score">–</span> : formatMark(p.score)}</td>}
                       {!viewer && <td className="hidden px-3 py-2.5 md:table-cell"><Notes project={p} /></td>}
                       <td className="nums hidden px-5 py-2.5 whitespace-nowrap text-muted sm:table-cell">{formatDate(p.uploaded_at)}</td>
                     </tr>

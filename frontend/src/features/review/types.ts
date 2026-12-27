@@ -32,8 +32,8 @@ export interface ReviewData {
   rubricVersion: number;
   reasons: ReasonCode[];
   criteria: Criterion[];
-  rounds: Round[];
-  files: Record<string, string[]>;
+  /** Empty when the judges were never called. */
+  rounds: ShownRound[];
 }
 
 export interface CodeTarget { file: string; from?: number; to?: number }

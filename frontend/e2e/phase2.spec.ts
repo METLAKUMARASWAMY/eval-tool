@@ -12,7 +12,7 @@ test("from a new hackathon to separate plagiarism decisions, with the sample ZIP
   const name = `Campus Build Weekend ${crypto.randomUUID().slice(0, 4)}`;
   await signIn(page, email, password);
   const nav = async (label: string) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(label);
   };
 

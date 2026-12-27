@@ -13,6 +13,7 @@ import { REMOVED_LABEL, flagText } from "@/features/projects/labels";
 import { Notes, ProjectStatus } from "@/features/projects/projects-page";
 import { api } from "@/lib/api";
 import { formatDate, formatSize, plural } from "@/lib/format";
+import { formatMark } from "@/lib/marks";
 import { usePage } from "@/routes";
 
 const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -60,9 +61,15 @@ export function ProjectPage() {
       {(data) => {
         const { details } = data;
         const isAdmin = me.role === "ADMIN";
+        const canReview = hackathon.status === "CLOSED" && data.is_kept;
         return (
           <>
-            <PageHeader title={data.team_name} description={<span className="flex flex-wrap items-center gap-2"><ProjectStatus project={data} /><Notes project={data} /></span>} />
+            <PageHeader title={data.team_name} description={<span className="flex flex-wrap items-center gap-2"><ProjectStatus project={data} />{data.score !== null && <span>Final score <strong className="nums font-semibold text-text">{formatMark(data.score)}</strong></span>}<Notes project={data} /></span>}
+              action={<span className="flex flex-wrap gap-2">
+                {data.score !== null && <Button asChild><Link to="report">Open report</Link></Button>}
+                {canReview && data.status === "NEEDS_REVIEW" && <Button asChild variant="primary"><Link to={`../reviews/${data.id}`}>Review this project</Link></Button>}
+                {canReview && data.status === "MANUALLY_FINALISED" && <Button asChild><Link to={`../reviews/${data.id}`}>Change the review</Link></Button>}
+              </span>} />
             <div className="mt-5 grid gap-4">
               {data.problem && <Notice tone="danger">{data.problem}</Notice>}
               {data.job_state === "FAILED" && <Notice tone="danger">{data.job_error} {isAdmin && <Link className="text-primary underline underline-offset-3" to="../queue">Try again on the Queue page.</Link>}</Notice>}

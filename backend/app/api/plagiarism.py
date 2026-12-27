@@ -8,7 +8,7 @@ from sqlalchemy.orm import defer
 from app.api.deps import AdminHackathon, Db
 from app.api.submissions import decisions_for
 from app.core.errors import not_found
-from app.models import PackedFile, PlagiarismCheck, PlagiarismMatch, Submission
+from app.models import PackedFile, PlagiarismCheck, PlagiarismMatch, SimilarPair, Submission
 from app.schemas.projects import (
     CheckOut,
     MatchCode,
@@ -16,9 +16,11 @@ from app.schemas.projects import (
     MatchSide,
     PlagiarismOut,
     Region,
+    SimilarOut,
+    SimilarSide,
 )
 from app.services.gate import open_matches
-from app.services.plagiarism import load_sources
+from app.services.plagiarism import SIMILAR_FROM, load_sources
 
 router = APIRouter(prefix="/hackathons/{hackathon_id}/plagiarism", tags=["plagiarism"])
 
@@ -52,6 +54,17 @@ def list_matches(hackathon: AdminHackathon, db: Db) -> PlagiarismOut:
         )
         for s in db.scalars(select(Submission).where(Submission.id.in_(ids)))
     }
+    # Every check finds these pairs again, so only the newest check counts.
+    similar = (
+        db.scalars(
+            select(SimilarPair)
+            .options(defer(SimilarPair.regions))
+            .where(SimilarPair.check_id == last.id)
+            .order_by(SimilarPair.similarity.desc(), SimilarPair.id)
+        ).all()
+        if last
+        else []
+    )
     return PlagiarismOut(
         last_check=CheckOut.model_validate(last) if last else None,
         matches=[
@@ -65,6 +78,16 @@ def list_matches(hackathon: AdminHackathon, db: Db) -> PlagiarismOut:
             )
             for m in matches
         ],
+        similar=[
+            SimilarOut(
+                id=p.id,
+                similarity=float(p.similarity),
+                a=SimilarSide.model_validate(db.get_one(Submission, p.submission_a)),
+                b=SimilarSide.model_validate(db.get_one(Submission, p.submission_b)),
+            )
+            for p in similar
+        ],
+        similar_from=SIMILAR_FROM,
     )
 
 
@@ -76,10 +99,14 @@ def get_matching_code(
     region: Annotated[int, Query(ge=0, le=1000)] = 0,
 ) -> MatchCode:
     """The two files of one matching pair, with secrets already removed."""
-    match = db.scalar(
+    match: PlagiarismMatch | SimilarPair | None = db.scalar(
         select(PlagiarismMatch).where(
             PlagiarismMatch.id == match_id, PlagiarismMatch.hackathon_id == hackathon.id
         )
+    ) or db.scalar(
+        select(SimilarPair)
+        .join(PlagiarismCheck, PlagiarismCheck.id == SimilarPair.check_id)
+        .where(SimilarPair.id == match_id, PlagiarismCheck.hackathon_id == hackathon.id)
     )
     if match is None:
         raise not_found("match")

@@ -28,14 +28,12 @@ from app.models import (
     Job,
     JobKind,
     JobState,
-    Outcome,
     PackedFile,
     PlagiarismDecision,
     Role,
     Submission,
     SubmissionStatus,
     User,
-    Verification,
 )
 from app.schemas.common import Page
 from app.schemas.projects import (
@@ -47,6 +45,7 @@ from app.schemas.projects import (
 )
 from app.services import audit, evaluation, jobs
 from app.services.gate import open_matches
+from app.services.scores import final_scores
 from app.services.status import move
 
 router = APIRouter(prefix="/hackathons/{hackathon_id}/submissions", tags=["submissions"])
@@ -65,16 +64,7 @@ def with_jobs(db: Session, rows: Iterable[Submission]) -> list[SubmissionOut]:
         .group_by(Job.submission_id)
     )
     states = {job.submission_id: job for job in db.scalars(select(Job).where(Job.id.in_(newest)))}
-    scores: dict[UUID, Decimal] = {
-        row[0]: row[1] or Decimal(0)
-        for row in db.execute(
-            select(Verification.submission_id, Verification.final_score).where(
-                Verification.submission_id.in_([item.id for item in items]),
-                Verification.superseded_at.is_(None),
-                Verification.outcome == Outcome.FINAL,
-            )
-        )
-    }
+    scores = final_scores(db, [item.id for item in items])
     for item in items:
         if item.id in scores:
             item.score = float(scores[item.id])
@@ -132,12 +122,16 @@ def list_submissions(
         .limit(page_size)
     ).all()
     if viewer:
-        return Page(items=[_public(r) for r in rows], total=total, page=page, page_size=page_size)
+        published = hackathon.status == HackathonStatus.PUBLISHED
+        scores = final_scores(db, [r.id for r in rows]) if published else {}
+        public = [_public(r, scores.get(r.id)) for r in rows]
+        return Page(items=public, total=total, page=page, page_size=page_size)
     return Page(items=with_jobs(db, rows), total=total, page=page, page_size=page_size)
 
 
-def _public(row: Submission) -> SubmissionPublic:
+def _public(row: Submission, score: Decimal | None) -> SubmissionPublic:
     item = SubmissionPublic.model_validate(row)
+    item.score = float(score) if score is not None else None
     if item.status == SubmissionStatus.ON_HOLD:
         item.status = SubmissionStatus.QUEUED
     return item

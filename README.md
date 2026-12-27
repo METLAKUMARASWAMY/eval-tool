@@ -2,7 +2,7 @@
 
 Scores hackathon projects for Calibo with two independent AI judges, fixed rules and human review.
 
-**Status: Phase 3 of 6.** Hackathons, rubrics, safe uploads, the queue, the check for copies, both judges and the scoring rules work. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Manual review, reports and publishing come in later phases. See [PROGRESS.md](PROGRESS.md).
+**Status: Phase 4 of 6.** Accounts, hackathons, rubrics, safe uploads, the queue, the check for copies, both judges, the scoring rules, reviews by people, reports and publishing work. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Results from the fake server can never be published. The dashboard, leaderboard and exports come in Phase 5. See [PROGRESS.md](PROGRESS.md).
 
 ## Start it on your computer
 
@@ -17,7 +17,7 @@ Safari does not keep secure cookies on `http://localhost`. Use Chrome, Edge or F
 
 Stop with `docker compose down`. Your data stays. Adding `-v` deletes the database and all uploaded files.
 
-The first build downloads the judges' public tokenizer files (39 MB, fixed versions, checked by hash). They only count tokens. No key is needed.
+The first build downloads the judges' public tokenizer files (39 MB) and open fonts for the PDF reports. Both have fixed versions and are checked by hash. No key is needed.
 
 **Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps.
 
@@ -41,6 +41,11 @@ All settings are in `.env`; [.env.example](.env.example) explains each one. The 
 | Still more than 5 apart | A person decides |
 | One judge fails, quotes wrong code, or the project is flagged | A person decides |
 
+7. A person reviews what the judges could not decide. The marks can be lower than, between or higher than those of the judges. Every changed mark needs a reason. A changed review keeps the old one.
+8. When nothing is unfinished, on hold or waiting for a review, the Admin publishes. After that nothing can change.
+
+Every project with a final score has a report on the screen, as TXT and as PDF. The full report is for Admins and assigned Reviewers. Admins can also download a version for the team, without the reviewer's name and internal notes. Examples are in [samples/reports](samples/reports).
+
 With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person. Run `docker compose up -d` after changing it. An evaluation that has started keeps its rules.
 
 ## Roles
@@ -48,10 +53,10 @@ With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more th
 | Role | Can do |
 |---|---|
 | Admin | Everything, including accounts and the audit log |
-| Reviewer | View and review projects, only in assigned hackathons |
-| Viewer | Read-only, only in assigned hackathons |
+| Reviewer | View and review projects and download full reports, only in assigned hackathons |
+| Viewer | See teams, statuses and, after publishing, scores, only in assigned hackathons |
 
-There is no sign-up. Admins create accounts with a temporary password that must be changed at first sign-in.
+There is no sign-up. Admins create accounts on the **Accounts** page with a temporary password that must be changed at first sign-in.
 
 ## Production
 
@@ -75,6 +80,10 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 For backend tests, first run `cd backend && python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt`.
 
 Turn on the secret scan before each commit, once per copy: `git config core.hooksPath .githooks`
+
+## Licences of parts to know about
+
+PDF reports use fpdf2 (LGPL 3.0, used unchanged) and the Inter and Noto fonts (SIL Open Font License).
 
 ## Replace a leaked key
 

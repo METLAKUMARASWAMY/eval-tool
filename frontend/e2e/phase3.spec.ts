@@ -12,7 +12,7 @@ test("both fake judges, all kinds of results and a rubric change, with the sampl
   const problems = watch(page);
   await signIn(page, email, password);
   const nav = async (label: string) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: label, exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(label);
   };
   await page.getByRole("button", { name: "New hackathon" }).click();

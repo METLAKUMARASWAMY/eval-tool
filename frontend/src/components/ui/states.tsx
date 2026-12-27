@@ -16,11 +16,12 @@ export function LoadingRows({ rows = 4, label = "Loading" }: { rows?: number; la
   );
 }
 
-function Message({ icon: Icon, title, children, action, alert }: { icon: LucideIcon; title: string; children: ReactNode; action?: ReactNode; alert?: boolean }) {
+function Message({ icon: Icon, title, children, action, alert, page }: { icon: LucideIcon; title: string; children: ReactNode; action?: ReactNode; alert?: boolean; /** It replaces the whole page, so its title is the main heading. */ page?: boolean }) {
+  const Title = page ? "h1" : "p";
   return (
     <div role={alert ? "alert" : undefined} className="grid justify-items-center gap-1 px-6 py-10 text-center">
       <Icon className="mb-2 size-6 text-muted" aria-hidden />
-      <p className="text-base font-semibold">{title}</p>
+      <Title className="text-base font-semibold">{title}</Title>
       <div className="max-w-md text-muted">{children}</div>
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -40,8 +41,8 @@ export function ErrorState({ message, reference, onRetry }: { message: string; r
   );
 }
 
-export const NoPermission = () => (
-  <Message icon={Lock} title="You do not have access to this page">
+export const NoPermission = ({ page = true }: { page?: boolean }) => (
+  <Message page={page} icon={Lock} title="You do not have access to this page">
     Ask an Admin if you need it for your work.
   </Message>
 );

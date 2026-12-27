@@ -1,6 +1,6 @@
 import {
-  BookOpenCheck, ChartColumn, ClipboardCheck, Copy, FileClock, FolderArchive, FolderCog, Gauge, LayoutDashboard,
-  ListChecks, ListOrdered, type LucideIcon, Settings, Trophy, Upload,
+  BookOpenCheck, ChartColumn, ClipboardCheck, Copy, FileClock, FolderArchive, FolderCog, FolderOpen, Gauge, Globe, LayoutDashboard,
+  ListChecks, ListOrdered, type LucideIcon, Settings, Trophy, Upload, Users,
 } from "lucide-react";
 import type { Role } from "@/lib/session";
 
@@ -23,17 +23,26 @@ export const HACKATHON_NAV: NavItem[] = [
   { label: "Upload", path: "upload", icon: Upload, roles: ["ADMIN"] },
   { label: "Queue", path: "queue", icon: ListOrdered, roles: ["ADMIN"] },
   { label: "Rubric", path: "rubric", icon: ListChecks, roles: ALL },
+  { label: "Publish", path: "publish", icon: Globe, roles: ["ADMIN"] },
   { label: "Setup", path: "setup", icon: FolderCog, roles: ["ADMIN"] },
 ];
 
 /** Pages that work with real data. The others are in the design preview until their phase. */
-export const LIVE_PAGES = new Set(["projects", "plagiarism", "upload", "queue", "rubric", "setup"]);
+export const LIVE_PAGES = new Set(["projects", "plagiarism", "upload", "queue", "rubric", "setup", "reviews", "publish", "accounts"]);
 
 export const GENERAL_NAV: NavItem[] = [
+  { label: "Accounts", path: "accounts", icon: Users, roles: ["ADMIN"] },
   { label: "Usage", path: "usage", icon: ChartColumn, roles: ["ADMIN"] },
   { label: "Calibration", path: "calibration", icon: Gauge, roles: ["ADMIN"] },
   { label: "Audit log", path: "audit", icon: FileClock, roles: ["ADMIN"] },
   { label: "Settings", path: "settings", icon: Settings, roles: ["ADMIN"] },
 ];
+
+/** For Admins, on every page: what does not belong to one hackathon. */
+export const generalGroups = (role: Role) => {
+  const items = GENERAL_NAV.filter((n) => LIVE_PAGES.has(n.path) && n.roles.includes(role)).map((n) => ({ ...n, href: `/${n.path}` }));
+  return items.length ? [{ label: "Organisation", items }] : [];
+};
+export const HOME_NAV = { label: "Hackathons", path: "", icon: FolderOpen, roles: ALL, href: "/" };
 
 export const DESIGN_NAV: NavItem = { label: "Design system", path: "design", icon: BookOpenCheck, roles: ALL };

@@ -36,7 +36,7 @@ export interface Project {
   problem?: string | null;
   job_state?: JobState | null;
   job_error?: string | null;
-  /** Only after both judges agreed. Not for Viewers before the results are published. */
+  /** The final score, from the judges or from a person. Viewers get it only after publishing. */
   score?: number | null;
 }
 export type FullProject = Required<Project>;
@@ -60,7 +60,9 @@ export interface Page<T> { items: T[]; total: number; page: number; page_size: n
 
 export interface MatchSide { id: string; team_name: string; version: number; is_kept: boolean | null; file_name: string; status: Status; uploaded_at: string; open_match_ids: string[]; decisions: Decision[] }
 export interface Match { id: string; reason: "DUPLICATE" | "PLAGIARISM"; similarity: number; created_at: string; a: MatchSide; b: MatchSide }
-export interface Plagiarism { last_check: null | { finished_at: string; threshold: number; projects: number; pairs: number; new_matches: number }; matches: Match[] }
+export interface Plagiarism { last_check: null | { finished_at: string; threshold: number; projects: number; pairs: number; new_matches: number }; matches: Match[]; /** Below the limit. For information only. */ similar: SimilarPair[]; similar_from: number }
+export interface SimilarPair { id: string; similarity: number; a: SimilarSide; b: SimilarSide }
+export type SimilarSide = Pick<MatchSide, "id" | "team_name" | "status">;
 export interface MatchCode { regions: { file_a: string; file_b: string; shared: number; lines_a: number[][]; lines_b: number[][] }[]; code_a: string[]; code_b: string[] }
 
 export interface Job { id: number; kind: "PACK" | "CHECK" | "STARTER" | "EVALUATE" | "VERIFY"; round: number | null; state: JobState; attempts: number; error: string | null; team_name: string | null; submission_id: string | null; created_at: string; started_at: string | null; finished_at: string | null }
@@ -101,6 +103,31 @@ export interface Result {
   rounds: { round: 1 | 2; gap: number | null; outcome: "FINAL" | "ROUND_2" | "REVIEW"; reasons: ReasonCode[]; final_score: number | null; judges: Record<Judge, JudgeRun> }[];
   superseded: { rubric_version: number; round: number; total_a: number | null; total_b: number | null; outcome: string; final_score: number | null; superseded_at: string }[];
 }
+
+export interface Review {
+  version: number;
+  reviewer: string;
+  rubric_version: number;
+  started_from: "A" | "B" | "EMPTY";
+  final_score: number;
+  justification: string;
+  created_at: string;
+  superseded_at: string | null;
+  superseded_why: "CHANGED" | "WITHDRAWN" | null;
+  items: { criterion_id: string; mark: number; start_mark: number | null; reason: string | null }[];
+}
+/** `blocked` says why the project cannot be reviewed now. */
+export interface Reviews { blocked: string | null; reasons: ReasonCode[]; rubric_version: number | null; criteria: Result["criteria"]; reviews: Review[] }
+export interface ReviewQueueItem { id: string; team_name: string; status: Status; reasons: ReasonCode[]; total_a: number | null; total_b: number | null; final_score: number | null; reviewer: string | null; reviewed_at: string | null }
+export interface PublishState { published_at: string | null; blockers: string[]; projects: number; disqualified: number; test_mode: boolean }
+
+export type ReportBlock =
+  | { type: "heading"; text: string }
+  | { type: "text"; text: string; strong: boolean }
+  | { type: "facts"; rows: [string, string][] }
+  | { type: "table"; columns: string[]; text_last: boolean; rows: string[][]; total: string[] | null }
+  | { type: "items"; title: string; items: { title: string; lines: string[] }[] };
+export interface Report { title: string; blocks: ReportBlock[] }
 
 export const HACKATHON_STATUS: Record<HackathonStatus, string> = { DRAFT: "Draft", OPEN: "Open for uploads", CLOSED: "Submissions closed", PUBLISHED: "Published" };
 

@@ -5,6 +5,7 @@ import { type Status, STATUSES, StatusBadge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/ui/section";
 import { EmptyState, NoPermission, Notice } from "@/components/ui/states";
 import { DashboardView } from "@/features/dashboard/dashboard-view";
+import { CodeViewer } from "@/features/review/code-viewer";
 import { ReviewView } from "@/features/review/review-view";
 import { AppShell } from "@/layout/app-shell";
 import { DESIGN_NAV, GENERAL_NAV, HACKATHON_NAV, type NavItem } from "@/layout/nav";
@@ -15,7 +16,7 @@ import { SAMPLE_HACKATHONS, sampleDashboard, sampleProjects } from "@/preview/sa
 import { SAMPLE_REVIEW } from "@/preview/sample-review";
 
 const BASE = "/preview";
-const PHASE: Record<string, number> = { results: 5, reviews: 4, usage: 5, calibration: 5, audit: 5, settings: 5 };
+const PHASE: Record<string, number> = { results: 5, usage: 5, calibration: 5, audit: 5, settings: 5 };
 const BUILT = [...HACKATHON_NAV, ...GENERAL_NAV, DESIGN_NAV];
 interface Context { role: Role; hackathon: (typeof SAMPLE_HACKATHONS)[number] }
 
@@ -76,6 +77,7 @@ function ReviewPreview() {
   return (
     <ReviewView
       data={SAMPLE_REVIEW}
+      code={(target, onClose) => <CodeViewer files={SAMPLE_REVIEW.files} target={target} onClose={onClose} />}
       onSubmit={async (_, total) => setNote(`The form is complete, with a total of ${formatMark(total)}. This is a preview, so nothing was saved.`)}
       submitNote={note && <Notice tone="success" role="status" className="mt-3">{note}</Notice>}
     />

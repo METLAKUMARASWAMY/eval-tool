@@ -16,6 +16,7 @@ from app.models import (
     PackedFile,
     PlagiarismCheck,
     PlagiarismMatch,
+    SimilarPair,
     Submission,
     SubmissionStatus,
 )
@@ -172,13 +173,15 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
             )
         }
         ignored = plagiarism.ignored_prints(projects, hackathon.starter_fingerprints or [])
-        found = [
+        compared_pairs = [
             match
             for match in plagiarism.compare(projects, ignored, threshold)
             if (match.a, match.b) not in known
         ]
+        found = [m for m in compared_pairs if m.reason != plagiarism.SIMILAR]
+        similar = [m for m in compared_pairs if m.reason == plagiarism.SIMILAR]
         shown = []
-        for match in found:
+        for match in [*found, *similar]:
             blobs = {
                 row.submission_id: row.sources
                 for row in db.execute(
@@ -210,7 +213,18 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
             )
             db.add(run)
             db.flush()
-            for match, areas in zip(found, shown, strict=True):
+            for match, areas in zip(similar, shown[len(found) :], strict=True):
+                # Only for the Admin to look at. Nothing below reads it.
+                db.add(
+                    SimilarPair(
+                        check_id=run.id,
+                        submission_a=match.a,
+                        submission_b=match.b,
+                        similarity=match.similarity,
+                        regions=areas,
+                    )
+                )
+            for match, areas in zip(found, shown[: len(found)], strict=True):
                 db.add(
                     PlagiarismMatch(
                         hackathon_id=hackathon.id,

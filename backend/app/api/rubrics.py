@@ -223,10 +223,10 @@ def activate_rubric(
     before = _snapshot(rubric)
     rubric.status = RubricStatus.ACTIVE
     after = _snapshot(rubric)
+    if again:
+        after["projects_evaluated_again"] = evaluation.restart(db, hackathon, settings)
     if hackathon.evaluation_started_at:
         rubric.used_at = rubric.used_at or datetime.now(UTC)
-        if again:
-            after["projects_evaluated_again"] = evaluation.restart(db, hackathon, settings)
         db.flush()
         evaluation.queue(db, hackathon)
     _record(db, admin, "RUBRIC_ACTIVATED", rubric, before, after, reason)

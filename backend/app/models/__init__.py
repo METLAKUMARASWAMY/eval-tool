@@ -32,6 +32,14 @@ from app.models.results import (
     RunStatus,
     Verification,
 )
+from app.models.reviews import (
+    ManualReview,
+    ManualReviewCriterion,
+    ReviewReport,
+    SimilarPair,
+    Start,
+    Superseded,
+)
 
 __all__ = [
     "AuditLog",
@@ -46,6 +54,8 @@ __all__ = [
     "JobKind",
     "JobState",
     "LlmUsage",
+    "ManualReview",
+    "ManualReviewCriterion",
     "ModelRun",
     "Outcome",
     "PackedFile",
@@ -53,13 +63,17 @@ __all__ = [
     "PlagiarismDecision",
     "PlagiarismMatch",
     "QueueState",
+    "ReviewReport",
     "Role",
     "Rubric",
     "RubricCriterion",
     "RubricStatus",
     "RunStatus",
+    "SimilarPair",
+    "Start",
     "Submission",
     "SubmissionStatus",
+    "Superseded",
     "User",
     "Verification",
 ]

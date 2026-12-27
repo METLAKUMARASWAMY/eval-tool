@@ -16,7 +16,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 from app.core import rate_limit
-from app.core.config import get_core_settings
+from app.core.config import get_core_settings, get_settings
 from app.core.database import session_factory
 from app.core.security import hash_password
 from app.main import create_app
@@ -75,7 +75,8 @@ def clean(superuser: Engine) -> None:
                 "TRUNCATE users, auth_sessions, hackathons, hackathon_members, audit_log, rubrics,"
                 " rubric_criteria, submissions, packed_files, jobs, job_events, queue_state,"
                 " plagiarism_checks, plagiarism_matches, plagiarism_decisions, model_runs,"
-                " criterion_scores, verifications, llm_usage RESTART IDENTITY"
+                " criterion_scores, verifications, llm_usage, manual_reviews, manual_review_criteria,"
+                " review_reports, similar_pairs RESTART IDENTITY"
             )
         )
         db.execute(text("INSERT INTO queue_state (id) VALUES (1)"))
@@ -225,5 +226,127 @@ def ready(as_role) -> Callable[..., tuple[Browser, str]]:
         assert admin.post(f"{base}/rubrics/{rubric}/activate").status_code == 200
         assert admin.post(f"{base}/open").status_code == 200
         return admin, hackathon
+
+    return make
+
+
+def scripted(word: str, script: str, readme: str = "") -> bytes:
+    calls = "\n".join(f"    out.{word}_{n}(data.{word}{n * 7}, {n})" for n in range(40))
+    head = f"# {word}\n\nfake-judges: {script}\n{readme}" if script else f"# {word}\n{readme}"
+    return make_zip({"README.md": head, "main.py": f"def run(out, data):\n{calls}\n"})
+
+
+class Event:
+    """One hackathon on its way through the pipeline."""
+
+    def __init__(self, admin, hackathon, work) -> None:
+        self.admin, self.work, self.base = admin, work, f"/hackathons/{hackathon}"
+        self.id = hackathon
+
+    def upload(self, team: str, data: bytes, late: bool = False) -> str:
+        reply = self.admin.upload(self.id, team, data, query="?late=true" if late else "")
+        assert reply.status_code == 201
+        return reply.json()["id"]
+
+    def close(self) -> None:
+        self.work()
+        assert self.admin.post(f"{self.base}/close").status_code == 200
+        self.work()
+
+    def info(self) -> dict:
+        return self.admin.get(f"{self.base}/evaluation").json()
+
+    def start(self, **more):
+        body = {"projects": self.info()["plan"]["projects"], **more}
+        reply = self.admin.post(f"{self.base}/evaluation", body)
+        self.work()
+        return reply
+
+    def project(self, submission: str) -> dict:
+        return self.admin.get(f"{self.base}/submissions/{submission}").json()
+
+    def result(self, submission: str) -> dict:
+        return self.admin.get(f"{self.base}/submissions/{submission}/evaluation").json()
+
+
+@pytest.fixture
+def configure(monkeypatch):
+    """Change a server setting for the API and the worker."""
+
+    def change(name: str, value: object) -> None:
+        for settings in (get_core_settings(), get_settings()):
+            monkeypatch.setattr(settings, name, value)
+
+    return change
+
+
+@pytest.fixture
+def event(ready, work, llm):
+    return lambda *args: Event(*ready(*args), work)
+
+
+@pytest.fixture
+def evaluated(event):
+    """Evaluate one project and return the event and the project's ID."""
+
+    def run(script: str = "", readme: str = "") -> tuple[Event, str]:
+        one = event()
+        own = one.upload("Team", scripted("ant", script, readme))
+        one.close()
+        assert one.start().status_code == 200
+        return one, own
+
+    return run
+
+
+WHY = "I ran through the code and compared it with the level guide."
+FAR = "A=70,70 B=85,85"  # Both rounds are 15 marks apart, so a person decides.
+
+
+class Desk:
+    """One project that waits for a person, and somebody who reviews it."""
+
+    def __init__(self, event, project: str, client=None) -> None:
+        self.event, self.id, self.client = event, project, client or event.admin
+        self.path = f"{event.base}/submissions/{project}/reviews"
+        found = self.info()
+        self.criteria = [(c["id"], c["max_marks"]) for c in found["criteria"]]
+        rounds = event.result(project)["rounds"]
+        # In the order of the rubric. The marks of a judge come in no fixed order.
+        self.judges = {}
+        for name, run in (rounds[-1]["judges"] if rounds else {}).items():
+            marks = {s["criterion_id"]: s["score"] for s in run["scores"]}
+            self.judges[name] = [marks[own] for own, _ in self.criteria if own in marks]
+
+    def info(self) -> dict:
+        return self.client.get(self.path).json()
+
+    def body(self, start: str, marks: list, reasons: list[str] | None = None, **more) -> dict:
+        reasons = reasons or ["Checked by hand."] * len(marks)
+        items = [
+            {"criterion_id": own, "mark": mark, "reason": reason}
+            for (own, _), mark, reason in zip(self.criteria, marks, reasons, strict=True)
+        ]
+        info = self.info()
+        replaces = next((r["version"] for r in info["reviews"] if not r["superseded_at"]), 0)
+        return {
+            "started_from": start,
+            "rubric_version": info["rubric_version"],
+            "replaces": replaces,
+            "items": items,
+            "justification": WHY,
+            **more,
+        }
+
+    def send(self, *args, **more):
+        return self.client.post(self.path, self.body(*args, **more))
+
+
+@pytest.fixture
+def desk(evaluated):
+    def make(script: str = FAR, readme: str = "") -> Desk:
+        event, own = evaluated(script, readme)
+        assert event.project(own)["status"] == "NEEDS_REVIEW"
+        return Desk(event, own)
 
     return make

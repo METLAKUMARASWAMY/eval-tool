@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldError, Input, Textarea } from "@/components/ui/field";
 import { Segmented } from "@/components/ui/segmented";
-import { MIN_JUSTIFICATION, type ReviewValues, type Start, needsReason, reviewTotal, startingItems } from "@/features/review/rules";
-import type { Criterion, Round } from "@/features/review/types";
+import { MIN_JUSTIFICATION, type ReviewValues, type Start, judgeMark, needsReason, possibleStarts, reviewTotal, startingItems } from "@/features/review/rules";
+import type { Criterion, ShownRound } from "@/features/review/types";
 import { formatMark } from "@/lib/marks";
 
 interface Props {
   form: UseFormReturn<ReviewValues>;
   criteria: Criterion[];
-  latest: Round;
+  latest: ShownRound | undefined;
   onSubmit: (values: ReviewValues) => void;
 }
 
@@ -21,6 +21,7 @@ export function ReviewForm({ form, criteria, latest, onSubmit }: Props) {
   const values = useWatch({ control }) as ReviewValues;
   const [pendingStart, setPendingStart] = useState<Start | null>(null);
   const total = reviewTotal(values.items, criteria);
+  const starts = possibleStarts(criteria, latest);
   const problems = Object.keys(errors.items ?? {}).length + (errors.justification ? 1 : 0);
 
   const applyStart = (start: Start) => {
@@ -48,16 +49,13 @@ export function ReviewForm({ form, criteria, latest, onSubmit }: Props) {
             <span className="nums text-xl font-semibold text-text">{total === null ? "–" : formatMark(total)}</span> / 100
           </p>
         </div>
-        <Segmented<Start>
+        {latest && starts.length > 1 && <Segmented<Start>
           legend={`Start from round ${latest.round} marks`}
           value={values.start}
           onChange={(start) => (touched ? setPendingStart(start) : applyStart(start))}
-          options={[
-            { value: "A", label: "Judge A" },
-            { value: "B", label: "Judge B" },
-            { value: "EMPTY", label: "Empty" },
-          ]}
-        />
+          options={starts.map((value) => ({ value, label: value === "EMPTY" ? "Empty" : `Judge ${value}` }))}
+        />}
+        <p className="mt-2 text-[13px] text-muted">The team can read your reasons after publishing.</p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4" tabIndex={-1}>
@@ -70,11 +68,11 @@ export function ReviewForm({ form, criteria, latest, onSubmit }: Props) {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <label htmlFor={`mark-${id}`} className="font-medium">{name}</label>
-                    <p className="nums flex items-center gap-2.5 text-[13px] text-muted">
-                      {(["A", "B"] as Judge[]).map((j) => (
-                        <span key={j} className="inline-flex items-center gap-1"><JudgeMark judge={j} className="size-4 text-[10px]" /><span className="sr-only">Judge {j}: </span>{formatMark(latest.judges[j].criteria[id]!.score)}</span>
-                      ))}
-                    </p>
+                    {latest && <p className="nums flex items-center gap-2.5 text-[13px] text-muted">
+                      {(["A", "B"] as Judge[]).map((j) => { const mark = judgeMark(latest, j, id); return (
+                        <span key={j} className="inline-flex items-center gap-1"><JudgeMark judge={j} className="size-4 text-[10px]" /><span className="sr-only">Judge {j}: </span>{mark === undefined ? "none" : formatMark(mark)}</span>
+                      ); })}
+                    </p>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     <Input id={`mark-${id}`} inputMode="decimal" autoComplete="off" className="nums w-18 text-right" aria-invalid={error?.mark ? true : undefined} aria-describedby={error?.mark ? `mark-${id}-error` : undefined} {...register(`items.${id}.mark`)} />
@@ -91,7 +89,7 @@ export function ReviewForm({ form, criteria, latest, onSubmit }: Props) {
             );
           })}
           <li className="py-3">
-            <Field label="Overall justification" hint={`${values.justification.trim().length} characters. At least ${MIN_JUSTIFICATION} are needed.`} error={errors.justification?.message}>
+            <Field label="Overall justification" hint={`Internal, the team never sees it. ${values.justification.trim().length} of at least ${MIN_JUSTIFICATION} characters.`} error={errors.justification?.message}>
               {(field) => <Textarea {...field} rows={3} {...register("justification")} />}
             </Field>
           </li>

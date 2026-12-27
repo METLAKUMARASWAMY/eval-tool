@@ -30,9 +30,16 @@ class MeOut(Out):
     must_change_password: bool
 
 
+class HackathonName(Out):
+    id: UUID
+    name: str
+
+
 class UserOut(MeOut):
     is_active: bool
     created_at: datetime
+    # Empty for Admins, who can open every hackathon.
+    hackathons: list[HackathonName] = Field(default_factory=list)
 
 
 class UserCreate(Strict):

@@ -2,12 +2,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useBlocker } from "react-router";
-import { StatusBadge } from "@/components/ui/badge";
+import { type Status, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
-import { CodeViewer } from "@/features/review/code-viewer";
 import type { OpenCode } from "@/features/review/judge-column";
 import { JudgeResults } from "@/features/review/judge-results";
 import { ReviewForm } from "@/features/review/review-form";
@@ -17,6 +16,11 @@ import { formatMark } from "@/lib/marks";
 
 interface Props {
   data: ReviewData;
+  status?: Status;
+  /** The current review, when it is being changed. */
+  previous?: ReviewValues;
+  /** Shows the lines that a judge quoted. */
+  code: (target: CodeTarget, onClose: () => void) => ReactNode;
   /** Resolves when the review is saved. */
   onSubmit: (values: ReviewValues, total: number) => Promise<void>;
   submitNote?: ReactNode;
@@ -41,8 +45,8 @@ function UnsavedChanges({ dirty }: { dirty: boolean }) {
   );
 }
 
-export function ReviewView({ data, onSubmit, submitNote }: Props) {
-  const latest = data.rounds.at(-1)!;
+export function ReviewView({ data, status = "NEEDS_REVIEW", previous, code: showCode, onSubmit, submitNote }: Props) {
+  const latest = data.rounds.at(-1);
   const [code, setCode] = useState<CodeTarget | null>(null);
   const [confirm, setConfirm] = useState<ReviewValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -51,7 +55,7 @@ export function ReviewView({ data, onSubmit, submitNote }: Props) {
 
   const form = useForm<ReviewValues>({
     resolver: zodResolver(reviewSchema(data.criteria, latest)),
-    defaultValues: { start: "EMPTY", items: startingItems("EMPTY", data.criteria, latest), justification: "" },
+    defaultValues: previous ?? { start: "EMPTY", items: startingItems("EMPTY", data.criteria, latest), justification: "" },
     mode: "onTouched",
   });
   const items = useWatch({ control: form.control, name: "items" });
@@ -85,7 +89,7 @@ export function ReviewView({ data, onSubmit, submitNote }: Props) {
     <>
       <PageHeader
         title={data.team}
-        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><StatusBadge status="NEEDS_REVIEW" /><span>Submission <span className="font-mono text-[13px]">{data.submissionId}</span></span><span>Rubric version {data.rubricVersion}</span></span>}
+        description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><StatusBadge status={status} /><span>Submission <span className="font-mono text-[13px]">{data.submissionId}</span></span><span>Rubric version {data.rubricVersion}</span></span>}
       />
       <Notice tone="warning" className="mt-4">
         <p className="font-medium">Why this needs a person</p>
@@ -95,9 +99,10 @@ export function ReviewView({ data, onSubmit, submitNote }: Props) {
 
       <div className="mt-5 grid items-start gap-5 pb-16 xl:grid-cols-[minmax(0,1fr)_22rem] xl:pb-0">
         <div className="min-w-0">
-          {code && <CodeViewer files={data.files} target={code} onClose={closeCode} />}
+          {code && showCode(code, closeCode)}
           <div className={code ? "hidden" : "grid gap-4"}>
-            <JudgeResults criteria={data.criteria} rounds={data.rounds} onOpen={openCode} />
+            {data.rounds.length > 0 ? <JudgeResults criteria={data.criteria} rounds={data.rounds} onOpen={openCode} />
+              : <Notice>The judges were never called for this project, so there are no marks to start from.</Notice>}
           </div>
         </div>
         <ReviewForm form={form} criteria={data.criteria} latest={latest} onSubmit={setConfirm} />

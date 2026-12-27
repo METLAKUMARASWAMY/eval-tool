@@ -3,13 +3,15 @@ import { Link } from "react-router";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loaded } from "@/components/ui/loaded";
-import { PageHeader } from "@/components/ui/section";
+import { PageHeader, Panel } from "@/components/ui/section";
 import { EmptyState } from "@/components/ui/states";
 import { type Match, type Plagiarism, useHackathonData } from "@/features/hackathon/data";
 import { formatDate, plural } from "@/lib/format";
 import { usePage } from "@/routes";
 
-export const matchLabel = (match: Match) => (match.reason === "DUPLICATE" ? "Same files" : `${match.similarity.toFixed(1)}% similar`);
+export const matchLabel = (match: Match) => (match.reason === "DUPLICATE" ? "Same files" : similarLabel(match));
+
+export const similarLabel = (pair: { similarity: number }) => `${pair.similarity.toFixed(1)}% similar`;
 
 export function PlagiarismPage() {
   const { hackathon } = usePage();
@@ -19,7 +21,7 @@ export function PlagiarismPage() {
       <PageHeader title="Plagiarism" description="Matching projects are on hold. They are not evaluated until you decide about each team." />
       <div className="mt-5">
         <Loaded query={query} label="Loading matches">
-          {({ last_check, matches }) => (
+          {({ last_check, matches, similar, similar_from }) => (
             <div className="grid gap-3">
               {last_check && <p className="text-muted">Last check {formatDate(last_check.finished_at)}: {plural(last_check.projects, "project")}, {plural(last_check.pairs, "pair")} compared, limit {last_check.threshold}%.</p>}
               <div className="rounded-md border bg-surface shadow-sm">
@@ -44,6 +46,19 @@ export function PlagiarismPage() {
                   </ul>
                 )}
               </div>
+              {last_check && similar.length > 0 && (
+                <Panel className="mt-3" flush title="Similar, worth a look" description={`Pairs from ${similar_from}% up to the limit of ${last_check.threshold}%. For information only. They are not on hold, and the judges evaluate them as usual.`}>
+                  <ul className="divide-y border-t">
+                    {similar.map((p) => (
+                      <li key={p.id} className="grid gap-x-3 gap-y-2 px-5 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+                        <span className="font-medium break-words">{p.a.team_name} and {p.b.team_name}</span>
+                        <span className="nums font-medium">{similarLabel(p)}</span>
+                        <Button asChild size="sm" className="justify-self-start"><Link to={p.id} aria-label={`Compare: ${p.a.team_name} and ${p.b.team_name}`}>Compare</Link></Button>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
             </div>
           )}
         </Loaded>

@@ -13,9 +13,8 @@ import { Loaded } from "@/components/ui/loaded";
 import { PageHeader } from "@/components/ui/section";
 import { EmptyState, Notice } from "@/components/ui/states";
 import { HACKATHON_STATUS, type Hackathon, useHackathons } from "@/features/hackathon/data";
-import { AppShell } from "@/layout/app-shell";
 import { api } from "@/lib/api";
-import { type Me, useLogout } from "@/lib/session";
+import type { Me } from "@/lib/session";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(200, "Use at most 200 characters."),
@@ -48,13 +47,12 @@ function CreateForm() {
 
 /** First page after sign-in. */
 export function HomePage({ me }: { me: Me }) {
-  const logout = useLogout();
   const list = useHackathons();
   const [creating, setCreating] = useState(false);
   const isAdmin = me.role === "ADMIN";
   const create = isAdmin && <Button variant="primary" onClick={() => setCreating(true)}><Plus aria-hidden />New hackathon</Button>;
   return (
-    <AppShell user={me} onSignOut={() => logout.mutate()} crumbs={[]}>
+    <>
       <PageHeader title="Hackathons" description="Hackathons you have access to." action={create} />
       <div className="mt-5 rounded-md border bg-surface shadow-sm">
         <Loaded query={list} label="Loading hackathons">
@@ -78,6 +76,6 @@ export function HomePage({ me }: { me: Me }) {
         </Loaded>
       </div>
       <Dialog open={creating} onOpenChange={setCreating} title="New hackathon"><CreateForm /></Dialog>
-    </AppShell>
+    </>
   );
 }

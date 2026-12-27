@@ -36,3 +36,6 @@ playwright-report/
 
 # Downloaded by scripts/get-tokenizers.sh
 /backend/tokenizers/
+
+# Made by tools/get_fonts.py
+/backend/fonts/

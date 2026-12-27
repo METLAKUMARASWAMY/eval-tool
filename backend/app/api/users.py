@@ -1,14 +1,16 @@
+from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.api.deps import AdminUser, Db
 from app.core.errors import AppError, forbidden, not_found
 from app.core.security import hash_password, password_problem
-from app.models import User
-from app.schemas.access import UserCreate, UserOut, UserUpdate
+from app.models import Hackathon, HackathonMember, Role, User
+from app.schemas.access import HackathonName, UserCreate, UserOut, UserUpdate
 from app.schemas.common import Page
 from app.services import audit, sessions
 
@@ -21,6 +23,20 @@ def _checked_hash(password: str, name: str, email: str) -> str:
     return hash_password(password)
 
 
+def _out(db: Session, users: Sequence[User]) -> list[UserOut]:
+    items = [UserOut.model_validate(user) for user in users]
+    people = {item.id: item for item in items if item.role != Role.ADMIN}
+    rows = db.execute(
+        select(HackathonMember.user_id, Hackathon.id, Hackathon.name)
+        .join(Hackathon, Hackathon.id == HackathonMember.hackathon_id)
+        .where(HackathonMember.user_id.in_(people))
+        .order_by(Hackathon.name)
+    )
+    for user_id, hackathon_id, name in rows:
+        people[user_id].hackathons.append(HackathonName(id=hackathon_id, name=name))
+    return items
+
+
 @router.get("")
 def list_users(
     _: AdminUser,
@@ -30,9 +46,9 @@ def list_users(
 ) -> Page[UserOut]:
     rows = db.scalars(
         select(User).order_by(User.name, User.id).offset((page - 1) * page_size).limit(page_size)
-    )
+    ).all()
     return Page(
-        items=[UserOut.model_validate(row) for row in rows],
+        items=_out(db, rows),
         total=db.scalar(select(func.count()).select_from(User)) or 0,
         page=page,
         page_size=page_size,
@@ -87,4 +103,4 @@ def update_user(user_id: UUID, body: UserUpdate, admin: AdminUser, db: Db) -> Us
     if body.temporary_password is not None or after.keys() & {"role", "is_active"}:
         sessions.revoke_all(db, user.id, "ACCOUNT_CHANGED")
     db.commit()
-    return UserOut.model_validate(user)
+    return _out(db, [user])[0]

@@ -8,8 +8,8 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 |---|---|
 | 1. Foundation, sign-in, security, design | Done. Design approved |
 | 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Approved |
-| 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Waiting for review |
-| 4. Manual review, reports, publishing, **user accounts screen** (moved from Phase 5) | Not started |
+| 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Approved |
+| 4. Manual review, reports, publishing, user accounts screen (moved from Phase 5) | Done with the fake server only. Waiting for review |
 | 5. Dashboard, results, exports, usage, calibration, audit log screen | Not started |
 | 6. Full tests, security audit, documentation | Not started |
 
@@ -21,7 +21,11 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The CI workflow. It runs only after a push to GitHub.
 - A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
 - A container image scan, semgrep, and load with many users at once (Phase 6).
-- The dashboard, results and review screens still use sample data. They are connected in Phases 4 and 5.
+- The dashboard and results screens still use sample data. They are connected in Phase 5.
+- **Publishing in the browser.** Only live results can be published, and only the fake server is used. So a successful publish was tested in the backend, with the mode set to live while the fake server still answered, and in the screen with a simulated server. In the browser only the block was tested.
+- PDF reports were opened with one PDF reader (PDFium, as in Chrome) and checked by eye. Not in Preview or Acrobat, not printed, and not checked for screen readers.
+- Names in Indian languages, Arabic, Hebrew, Thai, Chinese, Korean and others were checked by eye by someone who does not read them all.
+- Two people reviewing the same project at the same moment was tested one after the other, not truly in parallel.
 - **Real LLMs.** No real model was called and no code left the computer. Both judges are played by `tools/fake-llm`. So nobody knows yet how good, how fast or how strict the real models are, how often they break the answer format, or what they really cost. Prices and context sizes were read from the public OpenRouter list on 28 December 2026.
 - **Network access for real LLMs.** The worker runs in a network without internet, and Docker Compose passes no keys. Both must change before real models can be used, and only after the owner says so.
 - Provider token limits were tested with made-up limits and use, not with a real provider.
@@ -44,6 +48,9 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 10. Late uploads are allowed until publishing.
 11. Four tables were added to the list in the prompt: `auth_sessions`, `queue_state`, `plagiarism_checks`, `calibration_runs`.
 12. Never push to GitHub without asking.
+13. The similarity limit stays at 50%. Pairs from 40% up to the limit are shown to the Admin as "Similar, worth a look". They are information only: never on hold, never in the way of the evaluation, never sent to Reviewers or Viewers.
+14. `seed.py` line 184 in the old code counts as a real key until the owner confirms. Never use or print it.
+15. DocuMind AI is a separate project. Do not touch it.
 
 ## Decisions made while building Phase 1
 
@@ -90,6 +97,21 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - A late copy withdraws the score of the project it matches, until an Admin decides.
 - Evidence counts as confirmed only if the quote is really in the named lines.
 
+## Decisions made while building Phase 4
+
+- **Final marks by a person are free.** The rule "the higher of the two" is only in the table of the judges' results. Reviews have their own tables, with their own rules in the database: the marks must add up, no mark can be above its maximum, and a changed mark needs a reason.
+- The server adds up the total. A request that contains a total is refused.
+- A change makes a new review and a new report. The app's database user cannot change or delete the old ones, only mark them as replaced.
+- Reviews are possible only after submissions are closed. If two people work on one project, the second one is refused and told to look again.
+- A judge without a complete answer cannot be the start of a review. A ZIP that no judge saw starts from an empty form.
+- After a rubric change, or a late copy, reviews no longer count, like the scores of the judges. They are kept and their reports say "Superseded".
+- **Team version.** It has the final marks, the reasons for changed marks and how to improve. It leaves out the reviewer, the reason codes, the overall justification (treated as an internal note) and the marks of the judges. The review form tells the reviewer which text the team can read. Only Admins can open it. Before publishing it says that it is a preview.
+- Reports come from saved data with a fixed template, never from an LLM. The screen, TXT and PDF draw the same list of parts, so they cannot differ.
+- PDFs are made with fpdf2, which knows no HTML in our use, and loads no files or addresses from the text. Pillow, which it only needs for images, is not installed, because it has a known problem without a fix (CVE-2026-137940).
+- The fonts (Inter and Noto, 21 MB) are downloaded while the image is built, from one fixed version, and checked by hash. A letter without a font is shown as its number, for example [U+13080].
+- Viewers get a score only after publishing.
+- After publishing, everything in the hackathon is read-only.
+
 ## Similarity measurements (limit unchanged at 50%)
 
 From `scripts/measure-similarity.sh`, with 11 small projects. "50% copied" means that half of the lines of the new project come from the other team.
@@ -103,12 +125,10 @@ From `scripts/measure-similarity.sh`, with 11 small projects. "50% copied" means
 | 50% copied, names changed (500) | 38.4 | 54.8 | 72.1 | 82% |
 | 70% copied, names changed (500) | 55.6 | 70.0 | 89.1 | 100% |
 
-A limit of 45% would catch 96% of the half-copied projects, and 40% would catch 99%. But unrelated open-source libraries reached 43.9% in Phase 2, so 40% could put honest teams on hold. The owner decides.
+A limit of 45% would catch 96% of the half-copied projects, and 40% would catch 99%. But unrelated open-source libraries reached 43.9% in Phase 2, so 40% could put honest teams on hold. The owner decided to keep 50% and to show pairs from 40%.
 
 ## To do later
 
-- Phase 4: the user accounts screen comes first, because Reviewer and Viewer accounts are needed to test manual review. Its API works now.
-- Phase 4: publishing must refuse results from test mode. Nothing can be published yet.
 - Phase 5: a screen for the audit log. Its API works now.
 - Before real LLMs: internet access for the worker to the provider only, keys in `.env`, and a small calibration run.
 - Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, load the charts only when needed.

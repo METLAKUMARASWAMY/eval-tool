@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CodeViewer } from "@/features/review/code-viewer";
 import { ReviewView } from "@/features/review/review-view";
 import { gapBetween, sumMarks } from "@/lib/marks";
 import { SAMPLE_REVIEW as data } from "@/preview/sample-review";
@@ -11,7 +12,7 @@ const text = "The payment gap is real but the order flow works.";
 let user: ReturnType<typeof userEvent.setup>;
 
 function open() {
-  const router = createMemoryRouter([{ path: "/", element: <ReviewView data={data} onSubmit={save} /> }, { path: "/other", element: <p>Other page</p> }]);
+  const router = createMemoryRouter([{ path: "/", element: <ReviewView data={data} onSubmit={save} code={(target, onClose) => <CodeViewer files={data.files} target={target} onClose={onClose} />} /> }, { path: "/other", element: <p>Other page</p> }]);
   render(<RouterProvider router={router} />);
   return router;
 }

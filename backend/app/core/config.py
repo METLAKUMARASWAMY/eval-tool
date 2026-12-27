@@ -67,6 +67,7 @@ class CoreSettings(BaseSettings):
 
     data_dir: Path = Path("/data")
     tokenizer_dir: Path = Path("/tokenizers")
+    font_dir: Path = Path("/fonts")
     max_zip_mb: int = Field(default=100, ge=1, le=100)
     max_unpacked_mb: int = Field(default=500, ge=1, le=500)
     max_zip_ratio: int = Field(default=100, ge=2, le=100)

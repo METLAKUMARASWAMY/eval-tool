@@ -1,0 +1,42 @@
+Results for Łukasz, 小明 & నవీన్
+====================================================================================================
+
+Preview for the Admin. The results are not published yet, so do not share this.
+
+Test mode. The judges were a test program, not real models. Do not use these marks.
+
+Hackathon    Review Day 7286
+Team         Łukasz, 小明 & నవీన్
+Final score  74.5 of 100
+
+Your marks
+----------
+
+Criterion                 Max.   Final  Reason for the mark
+                                  mark
+----------------------------------------------------------------------------------------------------
+Working product           60.0    35.0  The budget page works, but the export button does nothing.
+
+Code quality              40.0    39.5  Clear names and small functions, better than both judges
+                                        say.
+----------------------------------------------------------------------------------------------------
+Total                    100.0    74.5
+
+How to improve
+--------------
+
+Working product
+  - Test answer 1 for Working product
+    Evidence: README.md, line 3: "fake-judges: A=78,78 B=85,85"
+    To improve: Nothing to do. This is not a real evaluation.
+  - Test answer 2 for Working product
+    Evidence: app.js, line 1: "const express = require('express')"
+    To improve: Nothing to do. This is not a real evaluation.
+
+Code quality
+  - Test answer 1 for Code quality
+    Evidence: app.js, line 8: "app.use(express.static('public'))"
+    To improve: Nothing to do. This is not a real evaluation.
+  - Test answer 2 for Code quality
+    Evidence: app.js, line 10: "async function read() {"
+    To improve: Nothing to do. This is not a real evaluation.

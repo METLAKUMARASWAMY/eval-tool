@@ -4,6 +4,7 @@
 !backend/alembic
 !backend/alembic.ini
 !backend/requirements.txt
+!tools/get_fonts.py
 !frontend/src
 !frontend/public
 !frontend/index.html

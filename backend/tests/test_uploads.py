@@ -5,6 +5,7 @@ import zlib
 import pytest
 
 from app.core.config import get_core_settings, get_settings
+from app.models import Role
 from tests.conftest import make_zip, project, sample, uploads_folder
 
 
@@ -192,7 +193,6 @@ def test_upload_rate_limit(ready, monkeypatch):
 
 
 def test_hackathon_changes_and_members(ready, as_role):
-    from app.models import Role
 
     admin, hackathon = ready()
     base = f"/hackathons/{hackathon}"
@@ -208,3 +208,27 @@ def test_hackathon_changes_and_members(ready, as_role):
     assert "similarity_threshold" not in viewer.get(base).json()
     assert admin.delete(f"{base}/members/{viewer_id}").status_code == 204
     assert viewer.get(base).status_code == 404
+
+
+def test_the_accounts_list_shows_what_each_person_can_open(ready, as_role):
+    admin, first = ready()
+    second = admin.post("/hackathons", {"name": "Autumn", "problem_statement": "X"}).json()["id"]
+    reviewer, own = as_role(Role.REVIEWER)
+
+    def seen() -> list[str]:
+        rows = {u["id"]: u for u in admin.get("/users?page_size=100").json()["items"]}
+        assert all(u["hackathons"] == [] for u in rows.values() if u["role"] == "ADMIN")
+        return [h["id"] for h in rows[str(own)]["hackathons"]]
+
+    assert seen() == []
+    for hackathon in (first, second):
+        assert reviewer.get(f"/hackathons/{hackathon}").status_code == 404
+        admin.put(f"/hackathons/{hackathon}/members/{own}")
+        assert reviewer.get(f"/hackathons/{hackathon}").status_code == 200
+    assert set(seen()) == {first, second}
+    admin.delete(f"/hackathons/{first}/members/{own}")
+    assert seen() == [second]
+    changed = admin.patch(f"/users/{own}", {"name": "New Name"}).json()
+    assert [h["name"] for h in changed["hackathons"]] == ["Autumn"]
+    # What a person sees about themselves has no such list, and nobody else can read accounts.
+    assert reviewer.get("/users").status_code in (401, 403)

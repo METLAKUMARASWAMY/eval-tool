@@ -154,7 +154,8 @@ function round(number: 1 | 2): Round {
   return { round: number, judges: { A: judge("A"), B: judge("B") } };
 }
 
-export const SAMPLE_REVIEW: ReviewData = {
+/** The preview has complete rounds and its own files. */
+export const SAMPLE_REVIEW: ReviewData & { rounds: Round[]; files: Record<string, string[]> } = {
   submissionId: "SUB-0142",
   team: "Quiet Compilers",
   rubricVersion: 1,

@@ -51,7 +51,13 @@ def similarity(a: Collection[int], b: Collection[int]) -> Decimal:
     return share.quantize(Decimal("0.1"), ROUND_HALF_UP)
 
 
+SIMILAR = "SIMILAR"
+# From here up to the limit of the hackathon, the Admin sees a pair for information.
+SIMILAR_FROM = 40
+
+
 def compare(projects: list[Project], ignored: set[int], threshold: int) -> list[Match]:
+    """Matches at or above the limit. The reason SIMILAR marks pairs a little below it."""
     cleaned = {p.id: p.prints - ignored for p in projects}
     matches = []
     for one, two in combinations(sorted(projects, key=lambda p: p.id), 2):
@@ -61,8 +67,12 @@ def compare(projects: list[Project], ignored: set[int], threshold: int) -> list[
         a, b = cleaned[one.id], cleaned[two.id]
         smaller = min(len(a), len(b))
         # Compare whole numbers, so 49.96% is never rounded up to the limit.
-        if smaller and len(a & b) * 100 >= threshold * smaller:
+        shared = len(a & b) * 100
+        if smaller and shared >= threshold * smaller:
             matches.append(Match(one.id, two.id, "PLAGIARISM", similarity(a, b)))
+        elif smaller and shared >= SIMILAR_FROM * smaller:
+            shown = min(similarity(a, b), threshold - Decimal("0.1"))
+            matches.append(Match(one.id, two.id, SIMILAR, shown))
     return matches
 
 

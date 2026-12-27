@@ -352,7 +352,8 @@ def test_similarity_rules():
         return Project(uuid4(), uuid4().hex, uuid4().hex, frozenset(prints))
 
     def reason(a: set[int], b: set[int]) -> list[Decimal]:
-        return [m.similarity for m in compare([make(a), make(b)], set(), 50)]
+        found = compare([make(a), make(b)], set(), 50)
+        return [m.similarity for m in found if m.reason != "SIMILAR"]
 
     assert reason(set(range(10)), set(range(5, 100))) == [Decimal("50.0")]  # 5 of the smaller 10
     assert reason(set(range(2001)), set(range(1000)) | set(range(5000, 9000))) == []  # 49.98%

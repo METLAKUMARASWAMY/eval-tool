@@ -1,25 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { JudgeName } from "@/components/ui/badge";
 import { Loaded } from "@/components/ui/loaded";
 import { Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
-import { packedFiles, toRounds } from "@/features/evaluation/convert";
+import { toRounds } from "@/features/evaluation/convert";
 import { type ProjectDetail, type Result, useHackathonData } from "@/features/hackathon/data";
-import { CodeViewer } from "@/features/review/code-viewer";
+import { PackedCode } from "@/features/review/packed-code";
 import type { OpenCode } from "@/features/review/judge-column";
 import { JudgeResults } from "@/features/review/judge-results";
 import { type CodeTarget, REASON_TEXT } from "@/features/review/types";
-import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { formatMark } from "@/lib/marks";
 import { usePage } from "@/routes";
-
-function Code({ path, target, onClose }: { path: string; target: CodeTarget; onClose: () => void }) {
-  const text = useQuery({ queryKey: ["packed", path], queryFn: () => api<string>("GET", path, undefined, "text"), staleTime: Infinity });
-  const files = useMemo(() => packedFiles(text.data ?? ""), [text.data]);
-  return <Loaded query={text} label="Loading the code">{() => <CodeViewer files={files} target={target} onClose={onClose} />}</Loaded>;
-}
 
 const how = (rounds: Result["rounds"]) => {
   const last = rounds.at(-1)!;
@@ -59,7 +51,7 @@ export function ResultPanel({ project }: { project: ProjectDetail }) {
                 {last?.outcome === "ROUND_2" && <p>The judges were {formatMark(last.gap!)} marks apart. Both now mark the project again, without knowing why.</p>}
                 {last?.outcome === "REVIEW" && (
                   <div>
-                    <p className="font-medium">No score yet. A person has to decide, because:</p>
+                    {project.score == null ? <p className="font-medium">No score yet. A person has to decide, because:</p> : <p><span className="nums text-3xl font-semibold">{formatMark(project.score)}</span> <span className="text-muted">/ 100, decided by a person, because:</span></p>}
                     <ul className="mt-1 list-disc pl-5">{last.reasons.map((r) => <li key={r}>{REASON_TEXT[r]}</li>)}</ul>
                   </div>
                 )}
@@ -94,7 +86,7 @@ export function ResultPanel({ project }: { project: ProjectDetail }) {
             </Panel>
             {last && (
               <>
-                {code && <Code path={`/hackathons/${hackathon.id}${path}/packed`} target={code} onClose={() => setCode(null)} />}
+                {code && <PackedCode path={`/hackathons/${hackathon.id}${path}/packed`} target={code} onClose={() => setCode(null)} />}
                 <div className={code ? "hidden" : "grid gap-4"}>
                   <JudgeResults rounds={toRounds(data)} onOpen={open} criteria={data.criteria.map((c) => ({ id: c.id, name: c.name, description: c.description, max: c.max_marks }))} />
                 </div>

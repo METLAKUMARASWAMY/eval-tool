@@ -1,0 +1,95 @@
+Review report: Łukasz, 小明 & నవీన్
+====================================================================================================
+
+Test mode. The judges were a test program, not real models. Do not use these marks.
+
+Hackathon       Review Day 7286
+Team            Łukasz, 小明 & నవీన్
+Submission ID   36869103-58cb-421b-b4fe-f03505d49de9
+Rubric version  1
+Report version  1
+Date            27 December 2026, 20:40 UTC
+Status          Manually finalised
+
+Why a person reviewed this project
+----------------------------------
+
+The judges were still more than 5 marks apart in the last round.
+
+Round                                                                          Judge   Judge     Gap
+                                                                                   A       B
+----------------------------------------------------------------------------------------------------
+Round 1                                                                         78.0    85.0     7.0
+Round 2                                                                         78.0    85.0     7.0
+----------------------------------------------------------------------------------------------------
+
+Final marks and changes
+-----------------------
+
+The reviewer started from the marks of Judge A.
+
+Criterion                 Max.   Judge   Judge   Final  Change  Change  Reviewer's reason
+                                     A       B    mark  from A  from B
+----------------------------------------------------------------------------------------------------
+Working product           60.0    46.8    51.0    20.5   -26.3   -30.5  The budget page works, but
+                                                                        the export button does
+                                                                        nothing.
+
+Code quality              40.0    31.2    34.0    39.5    +8.3    +5.5  Clear names and small
+                                                                        functions, better than both
+                                                                        judges say.
+----------------------------------------------------------------------------------------------------
+Total                    100.0    78.0    85.0    60.0   -18.0   -25.0
+
+Why marks were lost
+-------------------
+
+Judge A, Working product
+  - 6.6 marks lost: Test answer 1 for Working product
+    Cause: The fake judge takes marks off here to show how Working product looks.
+    Evidence: README.md, line 3: "fake-judges: A=78,78 B=85,85"
+    To improve: Nothing to do. This is not a real evaluation.
+  - 6.6 marks lost: Test answer 2 for Working product
+    Cause: The fake judge takes marks off here to show how Working product looks.
+    Evidence: app.js, line 1: "const express = require('express')"
+    To improve: Nothing to do. This is not a real evaluation.
+
+Judge A, Code quality
+  - 4.4 marks lost: Test answer 1 for Code quality
+    Cause: The fake judge takes marks off here to show how Code quality looks.
+    Evidence: app.js, line 8: "app.use(express.static('public'))"
+    To improve: Nothing to do. This is not a real evaluation.
+  - 4.4 marks lost: Test answer 2 for Code quality
+    Cause: The fake judge takes marks off here to show how Code quality looks.
+    Evidence: app.js, line 10: "async function read() {"
+    To improve: Nothing to do. This is not a real evaluation.
+
+Judge B, Working product
+  - 4.5 marks lost: Test answer 1 for Working product
+    Cause: The fake judge takes marks off here to show how Working product looks.
+    Evidence: README.md, line 3: "fake-judges: A=78,78 B=85,85"
+    To improve: Nothing to do. This is not a real evaluation.
+  - 4.5 marks lost: Test answer 2 for Working product
+    Cause: The fake judge takes marks off here to show how Working product looks.
+    Evidence: app.js, line 1: "const express = require('express')"
+    To improve: Nothing to do. This is not a real evaluation.
+
+Judge B, Code quality
+  - 3.0 marks lost: Test answer 1 for Code quality
+    Cause: The fake judge takes marks off here to show how Code quality looks.
+    Evidence: app.js, line 8: "app.use(express.static('public'))"
+    To improve: Nothing to do. This is not a real evaluation.
+  - 3.0 marks lost: Test answer 2 for Code quality
+    Cause: The fake judge takes marks off here to show how Code quality looks.
+    Evidence: app.js, line 10: "async function read() {"
+    To improve: Nothing to do. This is not a real evaluation.
+
+Final score
+-----------
+
+60.0 of 100
+
+I ran through both opinions and the code. Private note: ask the mentor about team size.
+
+Reviewer  Riya Reviewer
+Reviewed  27 December 2026, 20:40 UTC

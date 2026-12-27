@@ -16,7 +16,7 @@ def _no_control(value: str) -> str:
     return value.replace("\r\n", "\n")
 
 
-def _long(maximum: int, minimum: int = 0) -> Any:
+def long_text(maximum: int, minimum: int = 0) -> Any:
     return Annotated[
         str,
         StringConstraints(min_length=minimum, max_length=maximum, strip_whitespace=True),
@@ -28,9 +28,9 @@ LineText = Annotated[str, StringConstraints(max_length=120, pattern=r"^[^\x00-\x
 HackathonName = Annotated[
     str, StringConstraints(min_length=1, max_length=200, pattern=r"^[^\x00-\x1f\x7f]+$")
 ]
-Problem = _long(20_000, 1)
-Guide = _long(2_000)
-Reason = _long(4_000, 30)
+Problem = long_text(20_000, 1)
+Guide = long_text(2_000)
+Reason = long_text(4_000, 30)
 Threshold = Annotated[int, Field(ge=10, le=100)]
 Marks = Annotated[Decimal, Field(gt=0, le=100, max_digits=4, decimal_places=1)]
 
@@ -120,6 +120,8 @@ class SubmissionPublic(Out):
     team_name: str
     status: SubmissionStatus
     uploaded_at: datetime
+    # For a Viewer only after publishing.
+    score: float | None = None
 
 
 class SubmissionOut(SubmissionPublic):
@@ -130,8 +132,6 @@ class SubmissionOut(SubmissionPublic):
     is_late: bool
     flags: list[str]
     problem: str | None
-    # Only after the evaluation finished without a person.
-    score: float | None = None
     job_state: JobState | None = None
     job_error: str | None = None
 
@@ -204,9 +204,25 @@ class CheckOut(Out):
     new_matches: int
 
 
+class SimilarSide(Out):
+    id: UUID
+    team_name: str
+    status: SubmissionStatus
+
+
+class SimilarOut(Out):
+    id: UUID
+    similarity: float
+    a: SimilarSide
+    b: SimilarSide
+
+
 class PlagiarismOut(Out):
     last_check: CheckOut | None
     matches: list[MatchOut]
+    # A little below the limit. For information only: not on hold, and evaluated as usual.
+    similar: list[SimilarOut]
+    similar_from: int
 
 
 class JobOut(Out):

@@ -2,12 +2,16 @@ FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eee
 COPY backend/requirements.txt .
 RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt \
     && /venv/bin/pip uninstall -y pip
+# Open fonts for PDF reports, from a fixed version and checked by their hash.
+COPY tools/get_fonts.py .
+RUN /venv/bin/python get_fonts.py /fonts
 
 FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app && pip uninstall -y pip
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /srv
 COPY --from=packages /venv /venv
+COPY --from=packages /fonts /fonts
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY backend/app ./app

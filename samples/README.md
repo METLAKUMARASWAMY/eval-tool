@@ -46,8 +46,24 @@ A fake server on your computer plays both judges. Nothing is sent anywhere. The 
 4. After about 40 seconds, look at the scores on **Projects**. Open a project to see both judges, both rounds and the reasons. Click a file name to see the quoted code.
 5. On **Rubric**, make a new version and activate it. It asks for a reason, then marks all six projects again.
 
-The three `partly-copied` files share code with each other, so use only one of them in each hackathon. Compared with `library-original.zip`, they score 41.7%, 55.0% and 69.6%, so the first one is not put on hold and the other two are. These are typical mixes. Other mixes with the same share score higher or lower, see [PROGRESS.md](../PROGRESS.md).
+The three `partly-copied` files share code with each other, so use only one of them in each hackathon. Compared with `library-original.zip`, they score 41.7%, 55.0% and 69.6%. The first one is only listed under "Similar, worth a look". The other two are put on hold. These are typical mixes. Other mixes with the same share score higher or lower, see [PROGRESS.md](../PROGRESS.md).
 
 Put a line like `fake-judges: A=70,72 B=90,75` into the README of your own ZIP to try other scores.
+
+## Part 3: accounts, reviews and reports
+
+`phase4/no-source-code.zip` has only a text file, so no judge is called and a person decides.
+
+1. On the start page, open **Accounts** and choose **New account**. Create a Reviewer and a Viewer and tick a hackathon for each. Copy each temporary password, because it is shown only once.
+2. Make a hackathon as in part 2. Upload `result-1-close-scores.zip`, `result-3-still-far-apart.zip`, `result-4-no-answer.zip`, `library-original.zip`, `partly-copied-30.zip` and `phase4/no-source-code.zip`. Close submissions.
+3. On **Plagiarism**, the two library projects are under "Similar, worth a look" with 41.7%. Nothing is on hold. Start the evaluation on **Queue**.
+4. Sign in as the Reviewer in a private window and choose an own password. Open **Review queue** and choose **Review** for the project "Result 3 still far apart".
+5. Start from Judge A. Set one mark lower and one higher than both judges, and submit without reasons. The form asks for a reason for each changed mark. Add them and submit.
+6. The report opens. Download it as PDF and TXT. Then go back to the project, choose **Change the review**, and change a mark. With **Report version** you can still open the first report.
+7. Sign in as the Viewer. There is no review queue, no report and no score.
+8. As Admin, open the same report and choose **Team version**. The reviewer's name, the judges and the overall justification are gone.
+9. On **Publish** you see what is missing. Review the other two projects. One line stays: results from test mode can never be published.
+
+Finished examples are in `reports/`.
 
 `python3 scripts/make-samples.py` makes the ZIP files again from `samples/src/`.

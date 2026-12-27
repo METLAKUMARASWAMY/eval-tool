@@ -44,7 +44,7 @@ function refresh(): Promise<boolean> {
 
 const NO_REFRESH = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
-export async function api<T>(method: string, path: string, body?: unknown, reply: "json" | "text" = "json"): Promise<T> {
+async function ask(method: string, path: string, body?: unknown): Promise<Response> {
   let response = await send(method, path, body);
   if (response.status === 401 && !NO_REFRESH.has(path) && cookie("csrf_token")) {
     // Another tab may have refreshed already, so try again even if this refresh was refused.
@@ -52,6 +52,22 @@ export async function api<T>(method: string, path: string, body?: unknown, reply
     response = await send(method, path, body);
   }
   if (!response.ok) throw toError(response.status, await response.json().catch(() => undefined));
+  return response;
+}
+
+/** Downloads a file with the name that the server gives it. A plain link could not refresh the session. */
+export async function download(path: string): Promise<void> {
+  const response = await ask("GET", path);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = name ? decodeURIComponent(name) : "report";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+export async function api<T>(method: string, path: string, body?: unknown, reply: "json" | "text" = "json"): Promise<T> {
+  const response = await ask(method, path, body);
   if (response.status === 204) return undefined as T;
   return (await response[reply]()) as T;
 }

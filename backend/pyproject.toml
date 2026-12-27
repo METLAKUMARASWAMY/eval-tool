@@ -11,6 +11,7 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 "app/cli/*" = ["T201"]
+"../tools/get_fonts.py" = ["S310", "T201"]  # A fixed https address, checked by hash.
 
 [tool.mypy]
 python_version = "3.13"

@@ -34,6 +34,13 @@ DECISION = {
     "match_ids": [str(MATCH)],
 }
 
+REVIEW = {
+    "started_from": "EMPTY",
+    "rubric_version": 1,
+    "items": [{"criterion_id": str(UUID(int=9)), "mark": 1, "reason": "It works."}],
+    "justification": "It works as the problem statement asks.",
+}
+
 # (method, path): (body, expected status for not signed in, Viewer, Reviewer, Admin)
 # Viewer and Reviewer are assigned to {hackathon_id}.
 MATRIX = {
@@ -84,6 +91,19 @@ MATRIX = {
     ("POST", f"{H}/evaluation/continue"): (None, 401, 403, 403, 409),
     ("PUT", f"{H}/evaluation/budget"): ({"max_budget_usd": 5}, 401, 403, 403, 409),
     ("GET", f"{H}/submissions/{{submission_id}}/evaluation"): (None, 401, 403, 200, 200),
+    ("GET", f"{H}/reviews"): (None, 401, 403, 200, 200),
+    ("GET", f"{H}/submissions/{{submission_id}}/reviews"): (None, 401, 403, 200, 200),
+    # 409 and 404: they get in, but this project is on hold and has no score. test_reviews.py and
+    # test_reports.py do the same with a finished project.
+    ("POST", f"{H}/submissions/{{submission_id}}/reviews"): (REVIEW, 401, 403, 409, 409),
+    ("GET", f"{H}/submissions/{{submission_id}}/report"): (None, 401, 403, 404, 404),
+    ("GET", f"{H}/submissions/{{submission_id}}/report/{{kind}}"): (None, 401, 403, 404, 404),
+    ("GET", f"{H}/submissions/{{submission_id}}/team-report"): (None, 401, 403, 403, 404),
+    ("GET", f"{H}/submissions/{{submission_id}}/team-report/{{kind}}"): (
+        None, 401, 403, 403, 404,
+    ),
+    ("GET", f"{H}/publish"): (None, 401, 403, 403, 200),
+    ("POST", f"{H}/publish"): ({"projects": 1}, 401, 403, 403, 409),
     ("GET", f"{H}/queue"): (None, 401, 403, 403, 200),
     ("POST", "/api/v1/queue/pause"): (None, 401, 403, 403, 204),
     ("POST", "/api/v1/queue/resume"): (None, 401, 403, 403, 204),
@@ -189,6 +209,7 @@ def world(db, make_user, make_hackathon):
             "submission_id": teams[0].id,
             "match_id": MATCH,
             "job_id": job.id,
+            "kind": "pdf",
         }
 
     return make
@@ -231,7 +252,10 @@ def test_viewer_gets_no_trace_of_a_hold(browser, world):
     viewer.login("viewer@example.com")
     reviewer.login("reviewer@example.com")
     seen = viewer.get(path)
-    assert set(seen.json()["items"][0]) == {"id", "team_name", "status", "uploaded_at"}
+    assert set(seen.json()["items"][0]) == {
+        "id", "team_name", "status", "uploaded_at", "score",
+    }  # fmt: skip
+    assert {i["score"] for i in seen.json()["items"]} == {None}
     assert {i["status"] for i in seen.json()["items"]} == {"QUEUED"}
     assert not any(w in seen.text for w in ("HOLD", "private-", "flags", "problem", "kept"))
     assert viewer.get(f"{path}?status=ON_HOLD").json()["total"] == 0

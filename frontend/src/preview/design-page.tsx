@@ -98,7 +98,7 @@ export function DesignPage() {
           <State name="Loading"><LoadingRows /></State>
           <State name="Empty"><EmptyState icon={FolderOpen} title="No submissions yet" action={<Button onClick={() => setDialog(true)}>Upload ZIP files</Button>}>Upload the teams' ZIP files to start.</EmptyState></State>
           <State name="Error"><ErrorState message={retried ? `Still not available. Tried ${retried} more ${retried === 1 ? "time" : "times"}.` : "The server took too long to reply."} reference="4f1c09ab" onRetry={() => setRetried(retried + 1)} /></State>
-          <State name="No permission"><NoPermission /></State>
+          <State name="No permission"><NoPermission page={false} /></State>
         </div>
       </Panel>
       <Dialog open={dialog} onOpenChange={setDialog} title="Evaluate 42 projects again?"

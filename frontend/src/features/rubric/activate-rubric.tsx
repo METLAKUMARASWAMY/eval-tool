@@ -40,7 +40,7 @@ export function ActivateRubric({ rubric, hasActive, disabled, describedBy, befor
       <ConfirmDialog open={step === "ask"} onClose={close} title={`Activate version ${rubric.version}?`} confirm="Activate" busy={send.isPending} error={send.error} onConfirm={first}>
         Every project in this hackathon is marked with it. {hasActive && "The rubric that is active now is archived."}
       </ConfirmDialog>
-      <Dialog open={step === "again"} onOpenChange={(open) => !open && close()} title="Evaluate all projects again?" description="Projects were already marked with another version. Versions are never mixed, so all of them start again from round 1. The old results are kept but no longer count.">
+      <Dialog open={step === "again"} onOpenChange={(open) => !open && close()} title="Evaluate all projects again?" description="Projects were already marked with another version. Versions are never mixed, so all of them start again from round 1. The old results and all reviews by people are kept but no longer count.">
         <Loaded query={evaluation} label="Loading the numbers">
           {({ plan_again: plan, reevaluation_round }) => (
             <div className="grid gap-4">
@@ -49,7 +49,7 @@ export function ActivateRubric({ rubric, hasActive, disabled, describedBy, befor
               <Field label="Why does the rubric change?" hint={missing > 0 ? `Write at least ${SHORTEST} characters. ${missing} more to go.` : "It is saved in the audit log."}>{(f) => <Textarea {...f} rows={3} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button disabled={send.isPending} onClick={close}>Cancel</Button>
-                <Button variant="danger" loading={send.isPending} disabled={missing > 0} onClick={() => send.mutate({ projects: plan.projects, reason: reason.trim() })}>Activate and evaluate {plural(plan.projects, "project")} again</Button>
+                <Button variant="danger" loading={send.isPending} disabled={missing > 0} onClick={() => send.mutate({ projects: plan.projects, reason: reason.trim() })}>{plan.projects ? `Activate and evaluate ${plural(plan.projects, "project")} again` : "Activate"}</Button>
               </div>
             </div>
           )}

@@ -4,14 +4,14 @@ import { CodeLines } from "@/components/ui/code-lines";
 import { Field, Select } from "@/components/ui/field";
 import { Loaded } from "@/components/ui/loaded";
 import { PageHeader } from "@/components/ui/section";
-import { EmptyState } from "@/components/ui/states";
-import { type Match, type MatchCode, type Plagiarism, useHackathonData } from "@/features/hackathon/data";
+import { EmptyState, Notice } from "@/components/ui/states";
+import { type Match, type MatchCode, type Plagiarism, type SimilarPair, useHackathonData } from "@/features/hackathon/data";
 import { DecisionForm } from "@/features/plagiarism/decision-form";
-import { matchLabel } from "@/features/plagiarism/plagiarism-page";
+import { matchLabel, similarLabel } from "@/features/plagiarism/plagiarism-page";
 import { formatDate, plural } from "@/lib/format";
 import { usePage } from "@/routes";
 
-function Code({ match }: { match: Match }) {
+function Code({ match }: { match: Match | SimilarPair }) {
   const { hackathon } = usePage();
   const [chosen, setChosen] = useState(0);
   const code = useHackathonData<MatchCode>(hackathon.id, `/plagiarism/${match.id}/code?region=${chosen}`);
@@ -46,8 +46,18 @@ export function ComparePage() {
   const query = useHackathonData<Plagiarism>(hackathon.id, "/plagiarism");
   return (
     <Loaded query={query} label="Loading the match">
-      {({ matches }) => {
+      {({ matches, similar }) => {
         const match = matches.find((m) => m.id === matchId);
+        const pair = similar.find((p) => p.id === matchId);
+        if (pair) {
+          return (
+            <>
+              <PageHeader title={`${pair.a.team_name} and ${pair.b.team_name}`} description={`${similarLabel(pair)}. Marked lines match, even when names, comments or spacing were changed.`} />
+              <Notice className="mt-4">This pair is below the limit. It is shown for information only, so there is nothing to decide and both projects are evaluated as usual.</Notice>
+              <section aria-label="Matching code" className="mt-5 rounded-md border bg-surface shadow-sm"><Code match={pair} /></section>
+            </>
+          );
+        }
         if (!match) return <EmptyState title="Not found">This match does not exist in this hackathon.</EmptyState>;
         const sides = [match.a, match.b];
         return (

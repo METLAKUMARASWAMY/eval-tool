@@ -12,6 +12,7 @@ from app.api import (
     hackathons,
     plagiarism,
     queue,
+    reviews,
     rubrics,
     submissions,
     users,
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
         submissions,
         plagiarism,
         evaluation,
+        reviews,
         queue,
         audit,
     ):
