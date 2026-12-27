@@ -45,8 +45,8 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 |---|---|
 | Backend tests on a throwaway PostgreSQL | `./scripts/test-backend.sh` |
 | Frontend tests | `cd frontend && npm ci && npm test` |
-| Browser and accessibility tests (app must be running with `DESIGN_PREVIEW=1`) | `cd frontend && npx playwright install chromium && npm run e2e` |
-| Outside security checks (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
+| Whole app: browser, accessibility, sign-in and outside security checks. Uses a temporary copy with its own user and database, and deletes it afterwards | `cd frontend && npx playwright install chromium`, then `./scripts/test-app.sh` |
+| Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |
 
 For backend tests, first run `cd backend && python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt`.

@@ -33,7 +33,7 @@ services:
     <<: *hardened
     restart: "no"
     build: { context: ., dockerfile: backend/Dockerfile }
-    image: calibo-evaluation-api
+    image: calibo-evaluation-api${IMAGE_SUFFIX:-}
     command: ["alembic", "upgrade", "head"]
     environment:
       MIGRATION_DATABASE_URL: postgresql+psycopg://calibo_owner:${MIGRATION_DB_PASSWORD}@db:5432/calibo
@@ -42,14 +42,14 @@ services:
 
   api:
     <<: *hardened
-    image: calibo-evaluation-api
+    image: calibo-evaluation-api${IMAGE_SUFFIX:-}
     environment:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://calibo_app:${APP_DB_PASSWORD}@db:5432/calibo
       JWT_SECRET: ${JWT_SECRET:?Set it in .env}
       CORS_ORIGINS: ${CORS_ORIGINS:?Set it in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
-      TRUSTED_PROXIES: 172.30.50.10/32
+      TRUSTED_PROXIES: ${NET_PREFIX:-172.30.50}.10/32
       RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
       RATE_LIMIT_API_PER_MINUTE: ${RATE_LIMIT_API_PER_MINUTE:-100}
     tmpfs: [/tmp]
@@ -69,12 +69,12 @@ services:
       dockerfile: frontend/Dockerfile
       target: local
       args: { VITE_PREVIEW: "${DESIGN_PREVIEW:-0}" }
-    image: calibo-evaluation-web
+    image: calibo-evaluation-web${IMAGE_SUFFIX:-}
     ports: ["127.0.0.1:${WEB_PORT:-8088}:8080"]
     tmpfs: [/tmp]
     networks:
       edge:
-      internal: { ipv4_address: 172.30.50.10 }
+      internal: { ipv4_address: "${NET_PREFIX:-172.30.50}.10" }
     mem_limit: 128m
     depends_on: { api: { condition: service_healthy } }
 
@@ -82,7 +82,7 @@ networks:
   edge:
   internal:
     internal: true
-    ipam: { config: [{ subnet: 172.30.50.0/24 }] }
+    ipam: { config: [{ subnet: "${NET_PREFIX:-172.30.50}.0/24" }] }
 
 volumes:
   db-data:

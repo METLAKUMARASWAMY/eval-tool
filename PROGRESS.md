@@ -6,12 +6,22 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 
 | Phase | State |
 |---|---|
-| 1. Foundation, sign-in, security, design | Built and tested. **Waiting for review and design approval** |
-| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Not started |
+| 1. Foundation, sign-in, security, design | Done. Design approved |
+| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | In progress |
 | 3. Judges, fake LLM server, scoring engine, round 2 | Not started |
 | 4. Manual review, reports, publishing | Not started |
 | 5. Dashboard, results, exports, usage, calibration | Not started |
 | 6. Full tests, security audit, documentation | Not started |
+
+## Not tested yet
+
+- **Safari.** The sign-in tests run only in Chrome. The message for dropped cookies is tested with a simulated browser, not in Safari. With plain http, Safari needs `COOKIE_SECURE=false`; with https it is expected to work, but nobody has tried.
+- Firefox, Edge, and real phones and tablets. Small screens were tested by resizing Chrome.
+- Screen readers. Automated accessibility checks and keyboard tests pass, but nobody has listened to the app.
+- The CI workflow. It runs only after a push to GitHub.
+- A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
+- A container image scan, semgrep, and load with many users at once (Phase 6).
+- The preview screens use sample data. The dashboard and review screen are not connected to the server yet.
 
 ## Approved decisions
 
