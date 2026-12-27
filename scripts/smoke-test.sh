@@ -32,6 +32,9 @@ is "wrong origin gets no CORS header" 0 "$(req -D - -o /dev/null -H 'Origin: htt
 grep -q '"NOT_FOUND"' <<<"$(req "$base/api/v1/none.pdf")" && echo "ok    API addresses with an extension reach the API" || { echo "FAIL  API addresses with an extension are blocked"; failed=1; }
 is "users need sign-in" 401 "$(code "$base/api/v1/users")"
 is "large body refused" 413 "$(head -c 1200000 /dev/zero | code -X POST -H 'Content-Type: application/json' --data-binary @- "$base/api/v1/auth/login")"
+zip="$base/api/v1/hackathons/00000000-0000-0000-0000-000000000000/submissions"
+is "upload needs sign-in" 401 "$(head -c 1200000 /dev/zero | code -X POST --data-binary @- "$zip")"
+is "upload over 101 MB refused" 413 "$(code -X POST -H 'Content-Length: 120000000' -d x "$zip")"
 last=""; for i in 1 2 3 4 5 6; do
   last=$(code -X POST -H 'Content-Type: application/json' -H "X-Forwarded-For: 192.0.2.$i" -H "X-Real-IP: 192.0.2.$i" -d "{\"email\":\"n$i@example.com\",\"password\":\"x\"}" "$base/api/v1/auth/login")
 done

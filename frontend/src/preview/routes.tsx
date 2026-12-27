@@ -15,7 +15,7 @@ import { SAMPLE_HACKATHONS, sampleDashboard, sampleProjects } from "@/preview/sa
 import { SAMPLE_REVIEW } from "@/preview/sample-review";
 
 const BASE = "/preview";
-const PHASE: Record<string, number> = { results: 5, reviews: 4, plagiarism: 2, upload: 2, queue: 2, rubric: 2, setup: 2, usage: 5, calibration: 5, audit: 5, settings: 5 };
+const PHASE: Record<string, number> = { results: 5, reviews: 4, usage: 5, calibration: 5, audit: 5, settings: 5 };
 const BUILT = [...HACKATHON_NAV, ...GENERAL_NAV, DESIGN_NAV];
 interface Context { role: Role; hackathon: (typeof SAMPLE_HACKATHONS)[number] }
 
@@ -93,10 +93,10 @@ function LaterPage() {
     <>
       <PageHeader title={page.label} />
       <div className="mt-5 rounded-md border bg-surface shadow-sm">
-        <EmptyState icon={Hammer} title={`This screen is built in Phase ${PHASE[section]}`}>
+        <EmptyState icon={Hammer} title={PHASE[section] ? `This screen is built in Phase ${PHASE[section]}` : "This screen is ready"}>
           {status && <p>The link will open the list filtered to <StatusBadge status={status} />.</p>}
           {team && <p>The search will open <strong className="font-semibold">{team}</strong>.</p>}
-          <p>It will follow the design you approve here.</p>
+          <p>{PHASE[section] ? "It will follow the design you approve here." : "Sign in and open a hackathon to use it with real data."}</p>
         </EmptyState>
       </div>
     </>

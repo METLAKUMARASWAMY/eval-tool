@@ -65,7 +65,10 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         # Never echo the submitted value: it may be a password.
         fields = [
-            {"field": ".".join(str(p) for p in err["loc"][1:]), "message": err["msg"]}
+            {
+                "field": ".".join(str(p) for p in err["loc"][1:]),
+                "message": err["msg"].removeprefix("Value error, "),
+            }
             for err in exc.errors()
         ]
         return error_response(

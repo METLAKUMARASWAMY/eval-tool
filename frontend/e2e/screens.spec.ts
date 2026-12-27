@@ -1,28 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
-
-const SHOTS = process.env.E2E_SHOTS ?? "test-results/screens";
-const SIZES = [[1440, 900], [768, 1024], [390, 844]] as const;
-
-/** Fails on script errors, blocked resources and anything loaded from another site. */
-function watch(page: Page) {
-  const problems: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !m.text().includes("401") && problems.push(m.text()));
-  page.on("pageerror", (e) => problems.push(e.message));
-  page.on("request", (r) => {
-    if (!r.url().startsWith("data:") && new URL(r.url()).host !== new URL(page.url() === "about:blank" ? r.url() : page.url()).host) problems.push(`external: ${r.url()}`);
-  });
-  return problems;
-}
-
-async function check(page: Page, name: string, fullPage = true) {
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, "sideways scrolling").toBeLessThanOrEqual(0);
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
-  expect(violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual([]);
-}
+import { expect, test } from "@playwright/test";
+import { SIZES, check, watch } from "./helpers";
 
 for (const mode of ["light", "dark"] as const) {
   for (const [width, height] of SIZES) {

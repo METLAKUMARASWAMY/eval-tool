@@ -42,9 +42,9 @@ export E2E_URL=http://localhost:8089 E2E_EMAIL="selftest-$(rand 8 | tr 'A-Z' 'a-
 E2E_PASSWORD=$(rand 28)
 dc exec -T api python -m app.cli create-admin --name "Self test" --email "$E2E_EMAIL" --password-stdin <<<"$E2E_PASSWORD"
 status=0
-(cd frontend && npx playwright test "$@") || status=1
+(cd frontend && npx playwright test "$@") || { status=1; dc logs --tail 60 worker; }
 settings 5 100 > "$work/env"      # The real limits for the outside checks.
 dc up -d --wait api >"$work/up.log" 2>&1 || { tail -20 "$work/up.log"; exit 1; }
 ./scripts/smoke-test.sh "$E2E_URL" || status=1
-if dc logs api web db 2>&1 | grep -qF -e "$E2E_PASSWORD" -e "$jwt" -e "$app"; then echo "FAIL  a secret is in the logs"; status=1; else echo "ok    no password or key in any log"; fi
+if dc logs api worker web db 2>&1 | grep -qF -e "$E2E_PASSWORD" -e "$jwt" -e "$app"; then echo "FAIL  a secret is in the logs"; status=1; else echo "ok    no password or key in any log"; fi
 exit $status

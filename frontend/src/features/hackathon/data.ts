@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Status } from "@/components/ui/badge";
+import { api } from "@/lib/api";
+import type { Role } from "@/lib/session";
+
+export type HackathonStatus = "DRAFT" | "OPEN" | "CLOSED" | "PUBLISHED";
+export interface Hackathon { id: string; name: string; status: HackathonStatus; created_at: string }
+export interface HackathonDetail extends Hackathon { problem_statement: string }
+export interface Setup extends HackathonDetail {
+  closed_at: string | null;
+  similarity_threshold: number;
+  starter_file_name: string | null;
+  starter_state: "NONE" | "PROCESSING" | "READY" | "FAILED";
+  starter_problem: string | null;
+  checked: boolean;
+}
+export interface Member { id: string; name: string; email: string; role: Role; is_active: boolean }
+
+export interface Criterion { id: string; name: string; description: string; max_marks: number; low: string; medium: string; high: string }
+export interface Rubric { id: string; version: number; status: "DRAFT" | "ACTIVE" | "ARCHIVED"; created_at: string; updated_at: string; used: boolean; total: number; problems: string[]; criteria: Criterion[] }
+
+export type JobState = "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+/** Viewers get only the first four fields. The server leaves the others out. */
+export interface Project {
+  id: string;
+  team_name: string;
+  status: Status;
+  uploaded_at: string;
+  version?: number;
+  is_kept?: boolean | null;
+  file_name?: string;
+  size_bytes?: number;
+  is_late?: boolean;
+  flags?: string[];
+  problem?: string | null;
+  job_state?: JobState | null;
+  job_error?: string | null;
+}
+export type FullProject = Required<Project>;
+export interface Decision { decision: "CLEAR" | "DISQUALIFY"; reason: string; decided_by: string; decided_at: string }
+export interface ProjectDetail extends FullProject {
+  zip_sha256: string;
+  tokens: number | null;
+  token_limit: number;
+  details: null | {
+    files: { path: string; kind: string; lines: number; core: boolean }[];
+    removed: { path: string; reason: string }[];
+    removed_total: number;
+    secrets: { path: string; line: number; type: string }[];
+    injection: { path: string; line: number }[];
+    summary: { stack: string[]; packages: string[]; entry_points: string[] };
+  };
+  versions: FullProject[];
+  decisions: Decision[];
+}
+export interface Page<T> { items: T[]; total: number; page: number; page_size: number }
+
+export interface MatchSide { id: string; team_name: string; version: number; is_kept: boolean | null; file_name: string; status: Status; uploaded_at: string; open_match_ids: string[]; decisions: Decision[] }
+export interface Match { id: string; reason: "DUPLICATE" | "PLAGIARISM"; similarity: number; created_at: string; a: MatchSide; b: MatchSide }
+export interface Plagiarism { last_check: null | { finished_at: string; threshold: number; projects: number; pairs: number; new_matches: number }; matches: Match[] }
+export interface MatchCode { regions: { file_a: string; file_b: string; shared: number; lines_a: number[][]; lines_b: number[][] }[]; code_a: string[]; code_b: string[] }
+
+export interface Job { id: number; kind: "PACK" | "CHECK" | "STARTER"; state: JobState; attempts: number; error: string | null; team_name: string | null; submission_id: string | null; created_at: string; started_at: string | null; finished_at: string | null }
+export interface Queue { paused: boolean; worker_online: boolean; waiting: number; running: number; failed: number; done: number; projects: Partial<Record<Status, number>>; undecided_teams: number; blockers: string[]; jobs: Job[] }
+
+export const HACKATHON_STATUS: Record<HackathonStatus, string> = { DRAFT: "Draft", OPEN: "Open for uploads", CLOSED: "Submissions closed", PUBLISHED: "Published" };
+
+/** Everything about one hackathon has a key that starts with ["h", id], so one change can refresh it all. */
+export const useHackathonData = <T,>(id: string, path: string, options: { refetchInterval?: number; enabled?: boolean } = {}) =>
+  useQuery({ queryKey: ["h", id, path], queryFn: () => api<T>("GET", `/hackathons/${id}${path}`), ...options });
+
+export const useHackathons = () =>
+  useQuery({ queryKey: ["hackathons"], queryFn: () => api<Page<Hackathon>>("GET", "/hackathons?page_size=100") });
+
+/** Sends a change, then loads everything about this hackathon again. */
+export function useChange<Input = void, Output = unknown>(id: string, send: (input: Input) => Promise<Output>, onSuccess?: (output: Output, input: Input) => void) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: send,
+    onSuccess: async (output, input) => {
+      onSuccess?.(output, input);
+      await Promise.all([client.invalidateQueries({ queryKey: ["h", id] }), client.invalidateQueries({ queryKey: ["hackathons"] })]);
+    },
+  });
+}

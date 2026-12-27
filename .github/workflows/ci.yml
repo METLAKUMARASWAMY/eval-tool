@@ -22,7 +22,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
-      - run: python -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
+      - run: python -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt
       - run: .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy
       - run: .venv/bin/bandit -q -r app
       - run: .venv/bin/pip-audit --require-hashes --disable-pip -r requirements-dev.txt

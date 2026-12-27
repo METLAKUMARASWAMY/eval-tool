@@ -7,7 +7,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | Phase | State |
 |---|---|
 | 1. Foundation, sign-in, security, design | Done. Design approved |
-| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Not started. Waiting for review of the Phase 1 test results |
+| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Waiting for review |
 | 3. Judges, fake LLM server, scoring engine, round 2 | Not started |
 | 4. Manual review, reports, publishing | Not started |
 | 5. Dashboard, results, exports, usage, calibration | Not started |
@@ -21,7 +21,12 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The CI workflow. It runs only after a push to GitHub.
 - A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
 - A container image scan, semgrep, and load with many users at once (Phase 6).
-- The preview screens use sample data. The dashboard and review screen are not connected to the server yet.
+- The dashboard, results and review screens still use sample data. They are connected in Phases 4 and 5.
+- **Real LLMs.** The gate is tested with a local HTTP server in place of the two judges. No real model was called.
+- Large uploads. The 100 MB limit is tested with a lower limit and a false size header, not with a real 100 MB project.
+- A hackathon with hundreds of projects, and the memory limit of the worker container. The time limit is tested.
+- The similarity limit on real hackathon projects. See the measurements below.
+- Production mode with the new worker service. Only its settings were checked.
 
 ## Approved decisions
 
@@ -56,9 +61,24 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - Dialogs do not use Radix Overlay, and menus are not modal, because both add inline styles that our security policy blocks.
 - The product is called "Hackathon Evaluation" until a name and logo are provided.
 
+## Decisions made while building Phase 2
+
+- **How copies are found.** Names that a project defines itself are replaced by a placeholder before comparing, so renaming does not hide a copy. Names from libraries stay as they are. Replacing every name, as first planned, marked 16 of 66 pairs of unrelated open-source libraries as copies at 50%. With this rule it is 0 of 66 (highest 43.9%), and the renamed sample copy still scores 98.6%.
+- An unsafe ZIP is refused during upload, stored nowhere, and noted in the audit log. A ZIP that turns out to be bad while it is packed (a false size, or no source code) becomes "Needs review" with UNSUPPORTED_SUBMISSION.
+- One request carries one ZIP, so a bad file cannot affect the others.
+- A second upload by the same team is never a match. Nobody's evaluation starts until an Admin chooses which version to keep. A team that is on hold or disqualified cannot escape by uploading again.
+- Submissions cannot be opened again after closing. Late projects are accepted one by one, and are compared with all others first.
+- The similarity limit and starter code cannot change after the first check, so all projects are compared by the same rules.
+- If a check fails or anything changes during it, nothing from it is used, and nothing is evaluated.
+- The judge client accepts only a project ID and asks the gate itself, so no code path can send a held project to a model.
+- The gate looks at matches and decisions, not only at the status. A wrong status in the database does not open it.
+- A decision covers exactly the matches the Admin saw. If there are new ones, it is refused and the Admin has to look again.
+- After evaluation has started, another rubric cannot be activated. Phase 3 adds the confirmation and re-evaluation.
+- The menu shows only pages that work with real data.
+
 ## To do later
 
-- Phase 2: worker service, upload limit of 300 per hour (setting exists, not used yet), larger Nginx body limit for uploads only.
+- Phase 3: start evaluation from the queue, both judges, activation of a new rubric after evaluation has started.
 - Phase 5: screens for accounts and the audit log. Their API works now.
 - Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, load the charts only when needed.
 - Needed from the owner: logo file, LLM keys (in `.env`), production domain and certificate.

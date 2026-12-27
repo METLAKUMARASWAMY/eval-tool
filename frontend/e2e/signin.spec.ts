@@ -1,24 +1,7 @@
-import { type APIRequestContext, type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { call, email, password, signIn, words } from "./helpers";
 
-// scripts/test-app.sh creates this temporary Admin in a temporary database.
-const email = process.env.E2E_EMAIL ?? "";
-const password = process.env.E2E_PASSWORD ?? "";
 test.skip(!email || !password, "run it with scripts/test-app.sh");
-
-const words = () => `${crypto.randomUUID()} ${crypto.randomUUID()}`.slice(0, 60);
-
-async function signIn(page: Page, user: string, secret: string) {
-  await page.goto("/");
-  await page.getByLabel("Email").fill(user);
-  await page.getByLabel("Password").fill(secret);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
-/** Calls the API as the page would, with its cookies and CSRF header. */
-async function call(request: APIRequestContext, page: Page, method: string, path: string, data: unknown) {
-  const csrf = (await page.context().cookies()).find((c) => c.name === "csrf_token")!.value;
-  return request.fetch(`/api/v1${path}`, { method, data, headers: { "x-csrf-token": csrf } });
-}
 
 test("correct login, protected cookies, and a session that renews itself", async ({ page, context }) => {
   await signIn(page, email, password);

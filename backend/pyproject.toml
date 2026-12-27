@@ -5,6 +5,8 @@ extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "C4", "RUF", "T20"]
+# The formatter keeps lines short. Long texts and patterns may stay on one line.
+ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]

@@ -3,11 +3,14 @@
 import re
 from functools import lru_cache
 from ipaddress import ip_network
-from typing import Annotated, Literal
+from pathlib import Path
+from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from app.packer.unzip import ZipLimits
 
 _PLACEHOLDER = re.compile(r"change|replace|example|placeholder|your[-_ ]|secret|password|<|>", re.I)
 MIN_SECRET_LENGTH = 32
@@ -28,11 +31,54 @@ def weak_secret_reason(value: str, minimum: int) -> str | None:
     return None
 
 
-class Settings(BaseSettings):
+class CoreSettings(BaseSettings):
+    """What the worker needs. It never gets the signing key."""
+
     model_config = SettingsConfigDict(extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "production"]
     database_url: SecretStr
+    db_statement_timeout_ms: int = Field(default=10_000, ge=100)
+
+    data_dir: Path = Path("/data")
+    tokenizer_dir: Path = Path("/tokenizers")
+    max_zip_mb: int = Field(default=100, ge=1, le=100)
+    max_unpacked_mb: int = Field(default=500, ge=1, le=500)
+    max_zip_ratio: int = Field(default=100, ge=2, le=100)
+    max_zip_entries: int = Field(default=20_000, ge=1, le=20_000)
+    packed_token_limit: int = Field(default=90_000, ge=1_000)
+    job_timeout_seconds: int = Field(default=300, ge=1)
+    job_attempts: int = Field(default=3, ge=1, le=10)
+
+    def problems(self) -> list[str]:
+        url = urlsplit(self.database_url.get_secret_value())
+        if not url.scheme.startswith("postgresql"):
+            return ["DATABASE_URL must be a PostgreSQL URL"]
+        if reason := weak_secret_reason(url.password or "", MIN_DB_PASSWORD_LENGTH):
+            return [f"The password in DATABASE_URL {reason}"]
+        return []
+
+    @model_validator(mode="after")
+    def refuse_unsafe_values(self) -> Self:
+        if problems := self.problems():
+            raise ValueError("; ".join(problems))
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+    @property
+    def zip_limits(self) -> ZipLimits:
+        return ZipLimits(
+            zip_bytes=self.max_zip_mb * 1_048_576,
+            unpacked_bytes=self.max_unpacked_mb * 1_048_576,
+            ratio=self.max_zip_ratio,
+            entries=self.max_zip_entries,
+        )
+
+
+class Settings(CoreSettings):
     jwt_secret: SecretStr
     cors_origins: CsvList
 
@@ -47,7 +93,6 @@ class Settings(BaseSettings):
     rate_limit_api_per_minute: int = Field(default=100, ge=1)
     rate_limit_upload_per_hour: int = Field(default=300, ge=1)
     max_request_bytes: int = Field(default=1_048_576, ge=1024)
-    db_statement_timeout_ms: int = Field(default=10_000, ge=100)
 
     @field_validator("cors_origins", "trusted_proxies", mode="before")
     @classmethod
@@ -77,38 +122,25 @@ class Settings(BaseSettings):
                 raise ValueError("must contain origins only, without a path")
         return value
 
-    @model_validator(mode="after")
-    def refuse_unsafe_values(self) -> "Settings":
-        problems = []
+    def problems(self) -> list[str]:
+        problems = super().problems()
         if reason := weak_secret_reason(self.jwt_secret.get_secret_value(), MIN_SECRET_LENGTH):
             problems.append(f"JWT_SECRET {reason}")
-        url = urlsplit(self.database_url.get_secret_value())
-        if not url.scheme.startswith("postgresql"):
-            problems.append("DATABASE_URL must be a PostgreSQL URL")
-        elif reason := weak_secret_reason(url.password or "", MIN_DB_PASSWORD_LENGTH):
-            problems.append(f"The password in DATABASE_URL {reason}")
-        if self.app_env == "production":
+        if self.is_production:
             if not self.cookie_secure:
                 problems.append("COOKIE_SECURE must be true in production")
             if any(not origin.startswith("https://") for origin in self.cors_origins):
                 problems.append("CORS_ORIGINS must use https in production")
-        if problems:
-            raise ValueError("; ".join(problems))
-        return self
-
-    @property
-    def is_production(self) -> bool:
-        return self.app_env == "production"
+        return problems
 
 
 class ConfigError(RuntimeError):
     pass
 
 
-@lru_cache
-def get_settings() -> Settings:
+def _load[T: CoreSettings](kind: type[T]) -> T:
     try:
-        return Settings()
+        return kind()
     except ValidationError as exc:
         # Name the variable and the problem. Never include the value.
         lines = [
@@ -116,3 +148,13 @@ def get_settings() -> Settings:
             for err in exc.errors(include_input=False, include_context=False)
         ]
         raise ConfigError("Refusing to start. Fix these settings:\n" + "\n".join(lines)) from None
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return _load(Settings)
+
+
+@lru_cache
+def get_core_settings() -> CoreSettings:
+    return _load(CoreSettings)

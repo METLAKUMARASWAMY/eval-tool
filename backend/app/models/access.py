@@ -11,12 +11,13 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    SmallInteger,
     String,
     Text,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -76,6 +77,7 @@ class Hackathon(Base):
         CheckConstraint(
             "status IN ('DRAFT','OPEN','CLOSED','PUBLISHED')", name="ck_hackathons_status"
         ),
+        CheckConstraint("similarity_threshold BETWEEN 10 AND 100", name="ck_hackathons_threshold"),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
@@ -84,7 +86,15 @@ class Hackathon(Base):
     status: Mapped[str] = mapped_column(String(16), default=HackathonStatus.DRAFT)
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    similarity_threshold: Mapped[int] = mapped_column(
+        SmallInteger, default=50, server_default=text("50")
+    )
+    # Code given to every team. The plagiarism check ignores it.
+    starter_file_name: Mapped[str | None] = mapped_column(String(255))
+    starter_stored_name: Mapped[str | None] = mapped_column(String(64))
+    starter_fingerprints: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger), deferred=True)
 
 
 class HackathonMember(Base):

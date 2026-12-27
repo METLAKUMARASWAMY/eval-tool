@@ -1,19 +1,37 @@
 """Every endpoint against every role, including not signed in."""
 
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
 
-from app.models import Role
-from tests.conftest import NEW_PASSWORD, PASSWORD
+from app.models import (
+    Job,
+    PackedFile,
+    PlagiarismCheck,
+    PlagiarismMatch,
+    Role,
+    Rubric,
+    RubricCriterion,
+    Submission,
+)
+from tests.conftest import CRITERION, NEW_PASSWORD, PASSWORD, criteria, make_zip
 
 USER = {
     "name": "New Person",
     "email": "new@example.com",
     "role": "VIEWER",
     "temporary_password": NEW_PASSWORD,
+}
+
+H = "/api/v1/hackathons/{hackathon_id}"
+ZIP = make_zip({"main.py": "print('hello')"})
+MATCH = UUID(int=7)
+DECISION = {
+    "decision": "CLEAR",
+    "reason": "They showed us their own work.",
+    "match_ids": [str(MATCH)],
 }
 
 # (method, path): (body, expected status for not signed in, Viewer, Reviewer, Admin)
@@ -34,9 +52,42 @@ MATRIX = {
     ("PATCH", "/api/v1/users/{user_id}"): ({"name": "Renamed"}, 401, 403, 403, 200),
     ("GET", "/api/v1/hackathons"): (None, 401, 200, 200, 200),
     ("GET", "/api/v1/hackathons/{hackathon_id}"): (None, 401, 200, 200, 200),
+    ("POST", "/api/v1/hackathons"): (
+        {"name": "New", "problem_statement": "Build it"}, 401, 403, 403, 201,
+    ),
+    ("PATCH", f"{H}"): ({"name": "Renamed"}, 401, 403, 403, 200),
+    ("GET", f"{H}/setup"): (None, 401, 403, 403, 200),
+    ("POST", f"{H}/open"): (None, 401, 403, 403, 200),
+    ("POST", f"{H}/close"): (None, 401, 403, 403, 200),
+    ("PUT", f"{H}/starter"): (ZIP, 401, 403, 403, 200),
+    ("DELETE", f"{H}/starter"): (None, 401, 403, 403, 200),
+    ("GET", f"{H}/members"): (None, 401, 403, 403, 200),
+    ("PUT", f"{H}/members/{{user_id}}"): (None, 401, 403, 403, 204),
+    ("DELETE", f"{H}/members/{{user_id}}"): (None, 401, 403, 403, 204),
+    ("GET", f"{H}/rubrics"): (None, 401, 200, 200, 200),
+    ("POST", f"{H}/rubrics"): ({}, 401, 403, 403, 201),
+    ("PUT", f"{H}/rubrics/{{rubric_id}}"): (criteria({"Idea": 30}), 401, 403, 403, 200),
+    ("DELETE", f"{H}/rubrics/{{rubric_id}}"): (None, 401, 403, 403, 204),
+    ("POST", f"{H}/rubrics/{{rubric_id}}/activate"): (None, 401, 403, 403, 200),
+    ("POST", f"{H}/rubrics/{{rubric_id}}/archive"): (None, 401, 403, 403, 200),
+    ("GET", f"{H}/submissions"): (None, 401, 200, 200, 200),
+    ("POST", f"{H}/submissions"): (ZIP, 401, 403, 403, 201),
+    ("GET", f"{H}/submissions/{{submission_id}}"): (None, 401, 403, 200, 200),
+    ("GET", f"{H}/submissions/{{submission_id}}/packed"): (None, 401, 403, 200, 200),
+    ("POST", f"{H}/submissions/{{submission_id}}/keep"): (None, 401, 403, 403, 200),
+    ("POST", f"{H}/submissions/{{submission_id}}/decision"): (DECISION, 401, 403, 403, 200),
+    ("GET", f"{H}/plagiarism"): (None, 401, 403, 403, 200),
+    ("GET", f"{H}/plagiarism/{{match_id}}/code"): (None, 401, 403, 403, 200),
+    ("GET", f"{H}/queue"): (None, 401, 403, 403, 200),
+    ("POST", "/api/v1/queue/pause"): (None, 401, 403, 403, 204),
+    ("POST", "/api/v1/queue/resume"): (None, 401, 403, 403, 204),
+    ("POST", "/api/v1/queue/jobs/{job_id}/retry"): (None, 401, 403, 403, 204),
     ("GET", "/api/v1/audit"): (None, 401, 403, 403, 200),
     ("GET", "/api/v1/audit/verify"): (None, 401, 403, 403, 200),
 }  # fmt: skip
+# What the hackathon and rubric must look like for an Admin to succeed.
+STATUS = {f"{H}/open": "DRAFT", f"{H}/rubrics/{{rubric_id}}/archive": "OPEN"}
+ACTIVE = {f"{H}/rubrics/{{rubric_id}}/archive"}
 ROLES = [None, Role.VIEWER, Role.REVIEWER, Role.ADMIN]
 
 
@@ -50,22 +101,139 @@ def test_every_endpoint_is_in_the_matrix(app: FastAPI):
     assert found == set(MATRIX)
 
 
+@pytest.fixture
+def world(db, make_user, make_hackathon):
+    """One hackathon that has everything the endpoints need."""
+
+    def make(path: str, members: bool) -> dict[str, object]:
+        users = {r: make_user(r) for r in Role}
+        target = make_user(Role.VIEWER, "target@example.com")
+        inside = (users[Role.VIEWER].id, users[Role.REVIEWER].id) if members else ()
+        # The target is a member too, except where the endpoint has to add them.
+        hackathon = make_hackathon("Open Day", users[Role.ADMIN].id, (*inside, target.id))
+        hackathon.status = STATUS.get(path, "OPEN")
+        hackathon.starter_file_name = hackathon.starter_stored_name = "starter.zip"
+        rubric = Rubric(
+            hackathon_id=hackathon.id,
+            version=1,
+            status="ACTIVE" if path in ACTIVE else "DRAFT",
+            created_by=users[Role.ADMIN].id,
+            criteria=[RubricCriterion(position=0, name="Idea", max_marks=100, **CRITERION)],
+        )
+        teams = [
+            Submission(
+                id=UUID(int=number),
+                hackathon_id=hackathon.id,
+                team_name=f"Team {number}",
+                team_key=f"team {number}",
+                version=1,
+                is_kept=True,
+                status="ON_HOLD",
+                flags=[],
+                file_name=f"private-{number}.zip",
+                size_bytes=1,
+                zip_sha256="0" * 64,
+                stored_name=f"{number}.zip",
+                uploaded_by=users[Role.ADMIN].id,
+            )
+            for number in (1, 2)
+        ]
+        check = PlagiarismCheck(
+            hackathon_id=hackathon.id, threshold=50, projects=2, pairs=1, new_matches=1
+        )
+        db.add_all([rubric, *teams])
+        if not path.endswith("/starter"):  # Starter code is fixed after the first check.
+            db.add(check)
+        db.flush()
+        job = Job(hackathon_id=hackathon.id, submission_id=teams[0].id, kind="PACK", state="FAILED")
+        db.add_all(
+            [
+                PackedFile(
+                    submission_id=teams[0].id,
+                    text="packed",
+                    text_sha256="0" * 64,
+                    content_sha256="0" * 64,
+                    tokens_a=1,
+                    tokens_b=1,
+                    details={},
+                    fingerprints=[],
+                    sources=b"",
+                ),
+                job,
+            ]
+        )
+        if check.id:
+            db.add(
+                PlagiarismMatch(
+                    id=MATCH,
+                    hackathon_id=hackathon.id,
+                    check_id=check.id,
+                    submission_a=teams[0].id,
+                    submission_b=teams[1].id,
+                    reason="DUPLICATE",
+                    similarity=100,
+                    regions=[],
+                )
+            )
+        db.commit()
+        return {
+            "user_id": target.id,
+            "hackathon_id": hackathon.id,
+            "rubric_id": rubric.id,
+            "submission_id": teams[0].id,
+            "match_id": MATCH,
+            "job_id": job.id,
+        }
+
+    return make
+
+
+def call(client, endpoint, ids):
+    method, path = endpoint
+    body = MATRIX[endpoint][0]
+    kwargs = {"json": body} if body is not None else {}
+    if isinstance(body, bytes):
+        headers = {"x-team-name": "Team%20New", "x-file-name": "new.zip"}
+        kwargs = {"content": body, "headers": headers}
+    return client.request(method, path.removeprefix("/api/v1").format(**ids), **kwargs)
+
+
 @pytest.mark.parametrize("role", ROLES, ids=lambda r: r or "not signed in")
 @pytest.mark.parametrize("endpoint", MATRIX, ids=" ".join)
-def test_endpoint_for_role(browser, make_user, make_hackathon, endpoint, role):
-    users = {r: make_user(r) for r in Role}
-    target = make_user(Role.VIEWER, "target@example.com")
-    hackathon = make_hackathon(
-        "Open Day", users[Role.ADMIN].id, (users[Role.VIEWER].id, users[Role.REVIEWER].id)
-    )
+def test_endpoint_for_role(browser, world, endpoint, role):
+    ids = world(endpoint[1], members=True)
     client = browser()
     if role:
-        assert client.login(users[role].email).status_code == 200
-    method, path = endpoint
-    body, *expected = MATRIX[endpoint]
-    path = path.removeprefix("/api/v1").format(user_id=target.id, hackathon_id=hackathon.id)
-    kwargs = {"json": body} if body else {}
-    assert client.request(method, path, **kwargs).status_code == expected[ROLES.index(role)]
+        assert client.login(f"{role.lower()}@example.com").status_code == 200
+    expected = MATRIX[endpoint][1:][ROLES.index(role)]
+    assert call(client, endpoint, ids).status_code == expected
+
+
+@pytest.mark.parametrize("role", [Role.VIEWER, Role.REVIEWER])
+@pytest.mark.parametrize("endpoint", [e for e in MATRIX if e[1].startswith(H)], ids=" ".join)
+def test_every_hackathon_endpoint_hides_other_hackathons(browser, world, endpoint, role):
+    ids = world(endpoint[1], members=False)
+    client = browser()
+    client.login(f"{role.lower()}@example.com")
+    assert call(client, endpoint, ids).status_code == 404
+
+
+def test_viewer_gets_no_trace_of_a_hold(browser, world):
+    ids = world("", members=True)
+    path = f"/hackathons/{ids['hackathon_id']}/submissions"
+    viewer, reviewer = browser(), browser()
+    viewer.login("viewer@example.com")
+    reviewer.login("reviewer@example.com")
+    seen = viewer.get(path)
+    assert set(seen.json()["items"][0]) == {"id", "team_name", "status", "uploaded_at"}
+    assert {i["status"] for i in seen.json()["items"]} == {"QUEUED"}
+    assert not any(w in seen.text for w in ("HOLD", "private-", "flags", "problem", "kept"))
+    assert viewer.get(f"{path}?status=ON_HOLD").json()["total"] == 0
+    assert viewer.get(f"{path}?status=QUEUED").json()["total"] == 2
+    # A Reviewer sees the status, but not the matches, the other team or decisions.
+    assert reviewer.get(f"{path}?status=ON_HOLD").json()["total"] == 2
+    detail = reviewer.get(f"{path}/{ids['submission_id']}")
+    assert detail.json()["decisions"] == [] and "Team 2" not in detail.text
 
 
 @pytest.mark.parametrize("role", [Role.VIEWER, Role.REVIEWER])

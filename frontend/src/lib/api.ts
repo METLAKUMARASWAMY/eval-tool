@@ -44,19 +44,45 @@ function refresh(): Promise<boolean> {
 
 const NO_REFRESH = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T>(method: string, path: string, body?: unknown, reply: "json" | "text" = "json"): Promise<T> {
   let response = await send(method, path, body);
   if (response.status === 401 && !NO_REFRESH.has(path) && cookie("csrf_token")) {
     // Another tab may have refreshed already, so try again even if this refresh was refused.
     await refresh();
     response = await send(method, path, body);
   }
-  if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
-  const error = await response.json().then((b) => b?.error, () => undefined);
-  throw new ApiError(
-    response.status,
-    error?.code ?? "REQUEST_FAILED",
-    error?.message ?? "The server could not complete this. Please try again.",
-    error?.request_id,
-  );
+  if (!response.ok) throw toError(response.status, await response.json().catch(() => undefined));
+  if (response.status === 204) return undefined as T;
+  return (await response[reply]()) as T;
+}
+
+function toError(status: number, body?: { error?: { code?: string; message?: string; request_id?: string } }) {
+  const { code = "REQUEST_FAILED", message = "The server could not complete this. Please try again.", request_id } = body?.error ?? {};
+  return new ApiError(status, code, message, request_id);
+}
+
+/** Sends one ZIP as the request body. XMLHttpRequest, because fetch cannot report upload progress. */
+export async function uploadZip<T>(method: "POST" | "PUT", path: string, file: File, names: Record<string, string>, onProgress: (part: number) => void): Promise<T> {
+  const attempt = () => new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open(method, `/api/v1${path}`);
+    request.setRequestHeader("Content-Type", "application/zip");
+    request.setRequestHeader("X-CSRF-Token", cookie("csrf_token"));
+    for (const [name, value] of Object.entries(names)) request.setRequestHeader(name, encodeURIComponent(value));
+    request.upload.onprogress = (event) => event.lengthComputable && onProgress(event.loaded / event.total);
+    request.onload = () => {
+      let body: unknown;
+      try { body = JSON.parse(request.responseText); } catch { body = undefined; }
+      resolve({ status: request.status, body });
+    };
+    request.onerror = () => reject(new ApiError(0, "OFFLINE", "The upload was interrupted. Check your connection and try again."));
+    request.send(file);
+  });
+  let answer = await attempt();
+  if (answer.status === 401 && cookie("csrf_token")) {
+    await refresh();
+    answer = await attempt();
+  }
+  if (answer.status >= 200 && answer.status < 300) return answer.body as T;
+  throw toError(answer.status, answer.body as Parameters<typeof toError>[1]);
 }

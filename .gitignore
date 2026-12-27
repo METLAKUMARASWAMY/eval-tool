@@ -33,3 +33,6 @@ playwright-report/
 *.dump
 *.log
 .DS_Store
+
+# Downloaded by scripts/get-tokenizers.sh
+/backend/tokenizers/

@@ -1,5 +1,5 @@
 import {
-  BookOpenCheck, ChartColumn, ClipboardCheck, Copy, FileClock, FolderCog, Gauge, LayoutDashboard,
+  BookOpenCheck, ChartColumn, ClipboardCheck, Copy, FileClock, FolderArchive, FolderCog, Gauge, LayoutDashboard,
   ListChecks, ListOrdered, type LucideIcon, Settings, Trophy, Upload,
 } from "lucide-react";
 import type { Role } from "@/lib/session";
@@ -16,6 +16,7 @@ const ALL: Role[] = ["ADMIN", "REVIEWER", "VIEWER"];
 /** The menu shows only what a role can use. The server checks access again on every request. */
 export const HACKATHON_NAV: NavItem[] = [
   { label: "Dashboard", path: "dashboard", icon: LayoutDashboard, roles: ALL },
+  { label: "Projects", path: "projects", icon: FolderArchive, roles: ALL },
   { label: "Results", path: "results", icon: Trophy, roles: ALL },
   { label: "Review queue", path: "reviews", icon: ClipboardCheck, roles: ["ADMIN", "REVIEWER"] },
   { label: "Plagiarism", path: "plagiarism", icon: Copy, roles: ["ADMIN"] },
@@ -24,6 +25,9 @@ export const HACKATHON_NAV: NavItem[] = [
   { label: "Rubric", path: "rubric", icon: ListChecks, roles: ALL },
   { label: "Setup", path: "setup", icon: FolderCog, roles: ["ADMIN"] },
 ];
+
+/** Pages that work with real data. The others are in the design preview until their phase. */
+export const LIVE_PAGES = new Set(["projects", "plagiarism", "upload", "queue", "rubric", "setup"]);
 
 export const GENERAL_NAV: NavItem[] = [
   { label: "Usage", path: "usage", icon: ChartColumn, roles: ["ADMIN"] },

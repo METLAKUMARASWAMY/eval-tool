@@ -1,6 +1,11 @@
+import io
 import os
+import shutil
+import zipfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID
 
 import pytest
@@ -10,16 +15,44 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 from app.core import rate_limit
+from app.core.config import get_core_settings
 from app.core.database import session_factory
 from app.core.security import hash_password
 from app.main import create_app
 from app.models import Hackathon, HackathonMember, Role, User
+from app.worker import stages
 
+SAMPLES = Path(__file__).parents[2] / "samples"
 ORIGIN = "http://localhost:8088"
 # Made-up passphrases for test accounts only.
 PASSWORD = " ".join(["copper", "lantern", "orbit", "fifty"])
 NEW_PASSWORD = " ".join(["violet", "harbor", "kettle", "ninety"])
 _HASH = hash_password(PASSWORD)
+
+
+def uploads_folder() -> Path:
+    return get_core_settings().data_dir / "uploads"
+
+
+def make_zip(files: dict[str, str | bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path, content in files.items():
+            info = zipfile.ZipInfo("x", (2026, 1, 1, 0, 0, 0))
+            info.filename = path  # Set later, so Python does not clean unsafe paths.
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            archive.writestr(info, content)
+    return buffer.getvalue()
+
+
+def sample(name: str) -> bytes:
+    return (SAMPLES / f"{name}.zip").read_bytes()
+
+
+def project(word: str) -> bytes:
+    """A small project that is unlike any other word's project."""
+    calls = "\n".join(f"    out.{word}_{n}(data.{word}{n * 7}, {n})" for n in range(40))
+    return make_zip({"README.md": f"# {word}", "main.py": f"def run(out, data):\n{calls}\n"})
 
 
 @pytest.fixture(scope="session")
@@ -38,10 +71,13 @@ def clean(superuser: Engine) -> None:
         db.execute(text("SET LOCAL session_replication_role = replica"))
         db.execute(
             text(
-                "TRUNCATE users, auth_sessions, hackathons, hackathon_members, audit_log"
-                " RESTART IDENTITY"
+                "TRUNCATE users, auth_sessions, hackathons, hackathon_members, audit_log, rubrics,"
+                " rubric_criteria, submissions, packed_files, jobs, job_events, queue_state,"
+                " plagiarism_checks, plagiarism_matches, plagiarism_decisions RESTART IDENTITY"
             )
         )
+        db.execute(text("INSERT INTO queue_state (id) VALUES (1)"))
+    shutil.rmtree(uploads_folder(), ignore_errors=True)
 
 
 @pytest.fixture(scope="session")
@@ -75,6 +111,17 @@ class Browser:
 
     def patch(self, path: str, json: object = None, **kwargs):
         return self.request("PATCH", path, json=json, **kwargs)
+
+    def put(self, path: str, json: object = None, **kwargs):
+        return self.request("PUT", path, json=json, **kwargs)
+
+    def delete(self, path: str, **kwargs):
+        return self.request("DELETE", path, **kwargs)
+
+    def upload(self, hackathon_id, team: str, data: bytes, name: str = "p.zip", query: str = ""):
+        headers = {"x-team-name": quote(team), "x-file-name": quote(name)}
+        path = f"/hackathons/{hackathon_id}/submissions{query}"
+        return self.request("POST", path, content=data, headers=headers)
 
     def login(self, email: str, password: str = PASSWORD):
         return self.post("/auth/login", {"email": email, "password": password})
@@ -119,5 +166,48 @@ def make_hackathon(db: Session) -> Callable[..., Hackathon]:
         db.add_all(HackathonMember(hackathon_id=hackathon.id, user_id=m) for m in members)
         db.commit()
         return hackathon
+
+    return make
+
+
+@pytest.fixture
+def work(monkeypatch) -> Callable[[], int]:
+    """Do every waiting job now. The separate process has its own tests in test_worker.py."""
+    monkeypatch.setattr(stages, "run_limited", lambda function, *args, seconds: function(*args))
+
+    def run() -> int:
+        done = 0
+        while stages.run_one(session_factory()):
+            done += 1
+        return done
+
+    return run
+
+
+CRITERION = {"description": "What to look at", "low": "Little", "medium": "Some", "high": "All"}
+
+
+def criteria(marks: dict[str, float]) -> dict[str, object]:
+    return {"criteria": [{"name": n, "max_marks": m, **CRITERION} for n, m in marks.items()]}
+
+
+@pytest.fixture
+def ready(as_role) -> Callable[..., tuple[Browser, str]]:
+    """An open hackathon with an active rubric, and a signed-in Admin."""
+    signed_in: list[Browser] = []
+
+    def make(name: str = "Open Day", marks: dict[str, float] | None = None) -> tuple[Browser, str]:
+        if not signed_in:
+            signed_in.append(as_role(Role.ADMIN)[0])
+        admin = signed_in[0]
+        body = {"name": name, "problem_statement": f"Problem of {name}"}
+        hackathon = admin.post("/hackathons", body).json()["id"]
+        base = f"/hackathons/{hackathon}"
+        rubric = admin.post(f"{base}/rubrics", {}).json()["id"]
+        body = criteria(marks or {"Working product": 60, "Idea": 40})
+        assert admin.put(f"{base}/rubrics/{rubric}", body).status_code == 200
+        assert admin.post(f"{base}/rubrics/{rubric}/activate").status_code == 200
+        assert admin.post(f"{base}/open").status_code == 200
+        return admin, hackathon
 
     return make

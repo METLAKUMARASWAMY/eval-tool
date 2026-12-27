@@ -7,7 +7,9 @@ name="calibo-test-db-$$"
 rand() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40 || true; }
 export POSTGRES_PASSWORD MIGRATION_DB_PASSWORD APP_DB_PASSWORD JWT_SECRET
 POSTGRES_PASSWORD=$(rand) MIGRATION_DB_PASSWORD=$(rand) APP_DB_PASSWORD=$(rand) JWT_SECRET=$(rand)
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+../scripts/get-tokenizers.sh >/dev/null
+export DATA_DIR TOKENIZER_DIR="$PWD/tokenizers"; DATA_DIR=$(mktemp -d)
+trap 'rm -rf "$DATA_DIR"; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$name" -p 127.0.0.1::5432 -e POSTGRES_DB=calibo \
   -e POSTGRES_PASSWORD -e MIGRATION_DB_PASSWORD -e APP_DB_PASSWORD \
   -v "$PWD/../deploy/db/10-users.sh:/docker-entrypoint-initdb.d/10-users.sh:ro" \

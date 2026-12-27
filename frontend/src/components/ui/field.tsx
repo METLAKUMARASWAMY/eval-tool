@@ -44,3 +44,7 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
     </div>
   );
 }
+
+export const Select = ({ className, ...props }: ComponentProps<"select">) => (
+  <select className={cn(control, "h-9 px-2.5", className)} {...props} />
+);

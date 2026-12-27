@@ -15,6 +15,8 @@ from app.core.rate_limit import window
 access_log = logging.getLogger("app.access")
 error_log = logging.getLogger("app.error")
 _ID = re.compile(r"^[0-9a-f]{32}$")
+# The only addresses that accept a ZIP. Their body is not kept in memory.
+_UPLOAD = re.compile(r"^/api/v1/hackathons/[^/]+/(?:submissions|starter)$")
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
@@ -58,6 +60,9 @@ class RequestGuard:
         ip = client_ip(peer, headers.get("x-real-ip"), settings.trusted_proxies)
         state = scope.setdefault("state", {})
         state["request_id"], state["client_ip"] = request_id, ip
+        upload = scope["method"] in ("POST", "PUT") and bool(_UPLOAD.match(scope["path"]))
+        state["is_upload"] = upload
+        limit = settings.max_zip_mb * 1_048_576 if upload else settings.max_request_bytes
         started, status, responded = time.perf_counter(), 500, False
 
         async def send_with_headers(message: Message) -> None:
@@ -76,27 +81,44 @@ class RequestGuard:
             )
             await response(scope, receive, send_with_headers)
 
-        too_large = AppError(413, "TOO_LARGE", "This request is too large.")
+        too_large = AppError(
+            413,
+            "TOO_LARGE",
+            f"This file is larger than {settings.max_zip_mb} MB."
+            if upload
+            else "This request is too large.",
+        )
         try:
-            if scope["path"] != "/api/v1/health":
+            if upload:
+                window.check(f"upload-ip:{ip}", settings.rate_limit_upload_per_hour, 3600)
+            elif scope["path"] != "/api/v1/health":
                 window.check(f"ip:{ip}", settings.rate_limit_api_per_minute, 60)
             length = headers.get("content-length", "0")
-            if not length.isdigit() or int(length) > settings.max_request_bytes:
+            if not length.isdigit() or int(length) > limit:
                 raise too_large
             # Read the body here and count real bytes; the header can lie or be missing.
-            body, more = bytearray(), scope["method"] not in ("GET", "HEAD", "OPTIONS")
+            body = bytearray()
+            more = not upload and scope["method"] not in ("GET", "HEAD", "OPTIONS")
             while more:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
                 body.extend(message.get("body", b""))
-                if len(body) > settings.max_request_bytes:
+                if len(body) > limit:
                     raise too_large
                 more = message.get("more_body", False)
         except AppError as error:
             await refuse(error)
         else:
-            sent = False
+            sent, received = False, 0
+
+            async def count_upload() -> Message:
+                nonlocal received
+                message = await receive()
+                received += len(message.get("body", b""))
+                if received > limit:
+                    raise too_large
+                return message
 
             async def replay() -> Message:
                 nonlocal sent
@@ -106,7 +128,7 @@ class RequestGuard:
                 return {"type": "http.request", "body": bytes(body), "more_body": False}
 
             try:
-                await self.app(scope, replay, send_with_headers)
+                await self.app(scope, count_upload if upload else replay, send_with_headers)
             except Exception:
                 # Stack traces stay in the server log. The browser gets a general message.
                 error_log.exception("unhandled error request_id=%s", request_id)

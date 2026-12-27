@@ -2,7 +2,7 @@
 
 Scores hackathon projects for Calibo with two independent AI judges, fixed rules and human review.
 
-**Status: Phase 1 of 6.** Sign-in, roles, audit log, security controls and the design preview work. Hackathons, uploads, judging and reviews come in later phases. See [PROGRESS.md](PROGRESS.md).
+**Status: Phase 2 of 6.** Hackathons, rubrics, safe uploads, the queue, packing and the check for copies work. AI judging, reviews and reports come in later phases. See [PROGRESS.md](PROGRESS.md).
 
 ## Start it on your computer
 
@@ -15,11 +15,23 @@ You need Docker Desktop, running.
 
 Safari does not keep secure cookies on `http://localhost`. Use Chrome, Edge or Firefox, or set `COOKIE_SECURE=false` in `.env` for local use only.
 
-Stop with `docker compose down`. Your data stays. Adding `-v` deletes the database.
+Stop with `docker compose down`. Your data stays. Adding `-v` deletes the database and all uploaded files.
+
+The first build downloads the judges' public tokenizer files (39 MB, fixed versions, checked by hash). They only count tokens. No key is needed.
+
+**Try it:** [samples/README.md](samples/README.md) has five small ZIP files and simple steps.
 
 ## Settings
 
 All settings are in `.env`; [.env.example](.env.example) explains each one. The app refuses to start if a value is missing, weak or still a placeholder. The browser never receives any of them.
+
+## How a project moves
+
+1. An Admin uploads one ZIP for each team. An unsafe ZIP is refused at once. Nothing in a ZIP is ever run.
+2. The worker packs each project into one text file. It leaves out libraries, secrets and generated files.
+3. The Admin closes submissions. Only then are all projects compared with each other.
+4. Matching teams go on hold. An Admin clears or disqualifies each team separately, with a written reason.
+5. Projects that match nobody, and cleared ones, wait for the judges (Phase 3). Held and disqualified projects are never sent to a judge.
 
 ## Roles
 
@@ -49,7 +61,7 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 | Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |
 
-For backend tests, first run `cd backend && python3.13 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt`.
+For backend tests, first run `cd backend && python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt`.
 
 Turn on the secret scan before each commit, once per copy: `git config core.hooksPath .githooks`
 

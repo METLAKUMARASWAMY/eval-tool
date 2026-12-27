@@ -5,7 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.cors import CORSMiddleware
 
-from app.api import audit, auth, hackathons, users
+from app.api import audit, auth, hackathons, plagiarism, queue, rubrics, submissions, users
 from app.api.deps import Db
 from app.core.config import get_settings
 from app.core.errors import AppError, install_error_handlers
@@ -27,7 +27,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        allow_headers=["content-type", "x-csrf-token"],
+        allow_headers=["content-type", "x-csrf-token", "x-team-name", "x-file-name"],
         expose_headers=["x-request-id", "retry-after"],
     )
     app.add_middleware(RequestGuard)  # Added last, so it runs first.
@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
             raise AppError(503, "NOT_READY", "The service is not ready yet.") from None
         return {"status": "ok"}
 
-    for module in (auth, users, hackathons, audit):
+    for module in (auth, users, hackathons, rubrics, submissions, plagiarism, queue, audit):
         api.include_router(module.router)
     app.include_router(api)
     return app

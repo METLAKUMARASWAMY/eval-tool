@@ -74,7 +74,8 @@ def signed_in(request: Request, db: Db) -> Identity:
     )
     if user is None:
         raise unauthenticated()
-    window.check(f"user:{user.id}", get_settings().rate_limit_api_per_minute, 60)
+    if not request.state.is_upload:  # Uploads have their own limit per hour.
+        window.check(f"user:{user.id}", get_settings().rate_limit_api_per_minute, 60)
     if request.method not in SAFE_METHODS:
         check_csrf(request, session_id)
     return Identity(user, session_id, actor_for(request, user.id))
@@ -115,3 +116,22 @@ def hackathon_for_member(hackathon_id: UUID, identity: CurrentUser, db: Db) -> H
 
 
 MemberHackathon = Annotated[Hackathon, Depends(hackathon_for_member)]
+
+
+def hackathon_for_admin(hackathon: MemberHackathon, _: AdminUser) -> Hackathon:
+    return hackathon
+
+
+def hackathon_for_reviewer(hackathon: MemberHackathon, identity: CurrentUser) -> Hackathon:
+    if identity.user.role not in (Role.ADMIN, Role.REVIEWER):
+        raise forbidden()
+    return hackathon
+
+
+AdminHackathon = Annotated[Hackathon, Depends(hackathon_for_admin)]
+ReviewerHackathon = Annotated[Hackathon, Depends(hackathon_for_reviewer)]
+
+
+def lock_hackathon(db: Session, hackathon: Hackathon) -> None:
+    """Take the lock and read the newest values. Every change to projects goes through it."""
+    db.refresh(hackathon, with_for_update=True)
