@@ -7,7 +7,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | Phase | State |
 |---|---|
 | 1. Foundation, sign-in, security, design | Done. Design approved |
-| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | In progress |
+| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Not started. Waiting for review of the Phase 1 test results |
 | 3. Judges, fake LLM server, scoring engine, round 2 | Not started |
 | 4. Manual review, reports, publishing | Not started |
 | 5. Dashboard, results, exports, usage, calibration | Not started |
