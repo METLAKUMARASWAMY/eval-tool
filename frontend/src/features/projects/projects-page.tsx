@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/states";
 import { type Page, type Project, useHackathonData } from "@/features/hackathon/data";
 import { FLAG_LABEL } from "@/features/projects/labels";
 import { formatDate, plural } from "@/lib/format";
+import { formatMark } from "@/lib/marks";
 import { usePage } from "@/routes";
 
 const words = (status: string) => (status.charAt(0) + status.slice(1).toLowerCase()).replaceAll("_", " ");
@@ -58,18 +59,19 @@ export function ProjectsPage() {
               <table className="w-full text-left">
                 <caption className="sr-only">Projects</caption>
                 <thead className="border-b text-[13px] text-muted">
-                  <tr><th className="px-5 py-2.5 font-medium">Team</th><th className="px-3 py-2.5 font-medium">Status</th>{!viewer && <th className="hidden px-3 py-2.5 font-medium md:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
+                  <tr><th className="px-4 py-2.5 font-medium sm:px-5">Team</th><th className="py-2.5 pr-4 font-medium sm:px-3">Status</th>{!viewer && <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Score</th>}{!viewer && <th className="hidden px-3 py-2.5 font-medium md:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
                 </thead>
                 <tbody className="divide-y">
                   {items.map((p) => (
                     <tr key={p.id}>
-                      <td className="px-5 py-2.5">
+                      <td className="px-4 py-2.5 wrap-anywhere sm:px-5">
                         {viewer ? <span className="font-medium break-words">{p.team_name}</span>
                           : <Link to={p.id} className="font-medium break-words text-primary underline underline-offset-3">{p.team_name}</Link>}
                         {!viewer && (p.version! > 1 || p.is_kept !== true) && <span className="text-[13px] text-muted"> version {p.version}</span>}
                         <Notes project={p} className="mt-1 md:hidden" />
                       </td>
-                      <td className="px-3 py-2.5"><ProjectStatus project={p} /></td>
+                      <td className="py-2.5 pr-4 sm:px-3"><ProjectStatus project={p} />{p.score != null && <p className="nums mt-1 font-medium sm:hidden">Score {formatMark(p.score)}</p>}</td>
+                      {!viewer && <td className="nums hidden px-3 py-2.5 text-right font-medium sm:table-cell">{p.score == null ? <span className="text-muted" aria-label="No score">–</span> : formatMark(p.score)}</td>}
                       {!viewer && <td className="hidden px-3 py-2.5 md:table-cell"><Notes project={p} /></td>}
                       <td className="nums hidden px-5 py-2.5 whitespace-nowrap text-muted sm:table-cell">{formatDate(p.uploaded_at)}</td>
                     </tr>

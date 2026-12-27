@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
@@ -11,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Numeric,
     SmallInteger,
     String,
     Text,
@@ -95,6 +97,12 @@ class Hackathon(Base):
     starter_file_name: Mapped[str | None] = mapped_column(String(255))
     starter_stored_name: Mapped[str | None] = mapped_column(String(64))
     starter_fingerprints: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger), deferred=True)
+    evaluation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Judges, mode and rules, fixed at the start so every team is marked in the same way.
+    evaluation_setup: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # BUDGET, JUDGE_SETUP or JUDGES_CHANGED. Only this hackathon stops.
+    evaluation_paused: Mapped[str | None] = mapped_column(String(24))
+    max_budget_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
 
 class HackathonMember(Base):

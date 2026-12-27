@@ -63,6 +63,7 @@ def get_queue(hackathon: AdminHackathon, db: Db) -> QueueOut:
             JobOut(
                 id=job.id,
                 kind=job.kind,
+                round=job.round,
                 state=job.state,
                 attempts=job.attempts,
                 error=job.error,

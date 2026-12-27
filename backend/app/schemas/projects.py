@@ -83,6 +83,13 @@ class RubricCreate(Strict):
     copy_from: UUID | None = None
 
 
+class RubricActivate(Strict):
+    """Needed only when projects were already evaluated with another version."""
+
+    projects: Annotated[int, Field(ge=0)] | None = None
+    reason: Reason | None = None  # type: ignore[valid-type]
+
+
 class CriterionOut(Out):
     id: UUID
     name: str
@@ -123,6 +130,8 @@ class SubmissionOut(SubmissionPublic):
     is_late: bool
     flags: list[str]
     problem: str | None
+    # Only after the evaluation finished without a person.
+    score: float | None = None
     job_state: JobState | None = None
     job_error: str | None = None
 
@@ -203,6 +212,7 @@ class PlagiarismOut(Out):
 class JobOut(Out):
     id: int
     kind: JobKind
+    round: int | None
     state: JobState
     attempts: int
     error: str | None

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Status } from "@/components/ui/badge";
+import type { Judge, Status } from "@/components/ui/badge";
+import type { ReasonCode } from "@/features/review/types";
 import { api } from "@/lib/api";
 import type { Role } from "@/lib/session";
 
@@ -35,6 +36,8 @@ export interface Project {
   problem?: string | null;
   job_state?: JobState | null;
   job_error?: string | null;
+  /** Only after both judges agreed. Not for Viewers before the results are published. */
+  score?: number | null;
 }
 export type FullProject = Required<Project>;
 export interface Decision { decision: "CLEAR" | "DISQUALIFY"; reason: string; decided_by: string; decided_at: string }
@@ -60,8 +63,44 @@ export interface Match { id: string; reason: "DUPLICATE" | "PLAGIARISM"; similar
 export interface Plagiarism { last_check: null | { finished_at: string; threshold: number; projects: number; pairs: number; new_matches: number }; matches: Match[] }
 export interface MatchCode { regions: { file_a: string; file_b: string; shared: number; lines_a: number[][]; lines_b: number[][] }[]; code_a: string[]; code_b: string[] }
 
-export interface Job { id: number; kind: "PACK" | "CHECK" | "STARTER"; state: JobState; attempts: number; error: string | null; team_name: string | null; submission_id: string | null; created_at: string; started_at: string | null; finished_at: string | null }
+export interface Job { id: number; kind: "PACK" | "CHECK" | "STARTER" | "EVALUATE" | "VERIFY"; round: number | null; state: JobState; attempts: number; error: string | null; team_name: string | null; submission_id: string | null; created_at: string; started_at: string | null; finished_at: string | null }
 export interface Queue { paused: boolean; worker_online: boolean; waiting: number; running: number; failed: number; done: number; projects: Partial<Record<Status, number>>; undecided_teams: number; blockers: string[]; jobs: Job[] }
+
+export interface Plan { projects: number; tokens: number; cost: number; tokens_two_rounds: number; cost_two_rounds: number }
+export interface Evaluation {
+  started_at: string | null;
+  paused: "BUDGET" | "JUDGE_SETUP" | "JUDGES_CHANGED" | null;
+  paused_detail: string | null;
+  mode: "fake" | "test" | "live";
+  judges: { judge: Judge; model: string }[];
+  reevaluation_round: boolean;
+  /** For the projects that still wait. */
+  plan: Plan;
+  /** For all clean projects, after a rubric change. */
+  plan_again: Plan;
+  spent_tokens: number;
+  spent_usd: number;
+  max_budget_usd: number | null;
+  limits: { judge: Judge; window: "minute" | "day"; used: number; limit: number }[];
+}
+type RawEvidence = { type: "found"; file: string; lines: string; quote: string; valid: boolean } | { type: "missing"; looked_in: string[]; valid: boolean };
+export interface JudgeRun {
+  model: string;
+  status: "OK" | "MODEL_FAILED" | "INVALID_OUTPUT";
+  problem: string | null;
+  total: number | null;
+  overall_feedback: string | null;
+  evidence_valid: number;
+  evidence_total: number;
+  scores: { criterion_id: string; score: number; strengths: { reason: string; evidence: RawEvidence }[]; deductions: { marks_lost: number; reason: string; cause: string; evidence: RawEvidence; how_to_improve: string }[] }[];
+}
+export interface Result {
+  test_mode: boolean;
+  rubric_version: number | null;
+  criteria: { id: string; name: string; description: string; max_marks: number }[];
+  rounds: { round: 1 | 2; gap: number | null; outcome: "FINAL" | "ROUND_2" | "REVIEW"; reasons: ReasonCode[]; final_score: number | null; judges: Record<Judge, JudgeRun> }[];
+  superseded: { rubric_version: number; round: number; total_a: number | null; total_b: number | null; outcome: string; final_score: number | null; superseded_at: string }[];
+}
 
 export const HACKATHON_STATUS: Record<HackathonStatus, string> = { DRAFT: "Draft", OPEN: "Open for uploads", CLOSED: "Submissions closed", PUBLISHED: "Published" };
 

@@ -97,9 +97,6 @@ def test_a_used_rubric_is_never_changed_or_deleted(base, superuser):
         db.execute(text("UPDATE rubrics SET used_at = now()"))
     assert admin.put(f"{path}/{rubric}", criteria({"B": 100})).status_code == 409
     assert admin.delete(f"{path}/{rubric}").status_code == 409
-    other, _ = draft(admin, path, {"B": 100})
-    refused = admin.post(f"{path}/{other}/activate")
-    assert refused.json()["error"]["code"] == "EVALUATION_STARTED"
 
 
 def test_nothing_changes_after_publishing(base, superuser):

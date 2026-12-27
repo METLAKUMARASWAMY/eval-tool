@@ -5,7 +5,7 @@ import time
 import pytest
 from sqlalchemy import text
 
-from app.core.config import get_core_settings
+from app.core.config import get_core_settings, get_worker_settings
 from app.core.database import session_factory
 from app.packer.unzip import UnsafeZip
 from app.services import jobs
@@ -158,5 +158,5 @@ def test_large_project_is_cut_to_the_limit(ready, work, monkeypatch):
 def test_worker_does_not_start_without_tokenizers(monkeypatch, tmp_path):
     from app.worker import __main__ as worker
 
-    monkeypatch.setattr(get_core_settings(), "tokenizer_dir", tmp_path)
+    monkeypatch.setattr(get_worker_settings(), "tokenizer_dir", tmp_path)
     assert worker.main() == 1

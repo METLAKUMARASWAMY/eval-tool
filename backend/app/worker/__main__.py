@@ -4,28 +4,26 @@ import logging
 import signal
 import sys
 import threading
-from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
-from app.core.config import ConfigError, get_core_settings
+from app.core.config import ConfigError, get_worker_settings
 from app.core.database import get_engine, session_factory
 from app.packer.pack import TOKENIZERS
 from app.services import jobs
+from app.worker.alive import ALIVE
 from app.worker.stages import run_one
 
 log = logging.getLogger("app.worker")
 _ONLY_WORKER = 4_201_979
-# The container health check looks at the age of this empty file.
-ALIVE = Path("/tmp/worker-alive")  # noqa: S108  # nosec B108
 stop = threading.Event()
 
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     try:
-        settings = get_core_settings()
+        settings = get_worker_settings()
     except ConfigError as error:
         sys.stderr.write(f"{error}\n")
         return 1

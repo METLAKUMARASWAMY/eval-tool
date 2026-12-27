@@ -1,19 +1,10 @@
 import { fileURLToPath } from "node:url";
-import { type Page, expect, test } from "@playwright/test";
-import { SIZES, call, check, email, password, signIn, watch, words } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { SIZES, call, check, criterion, email, password, signIn, watch, words } from "./helpers";
 
 test.skip(!email || !password, "run it with scripts/test-app.sh");
 const sample = (name: string) => fileURLToPath(new URL(`../../samples/${name}.zip`, import.meta.url));
 const REASON = "They showed us their commits from both days of the event.";
-
-async function criterion(page: Page, index: number, name: string, marks: string) {
-  await page.getByRole("button", { name: "Add criterion" }).click();
-  const box = page.getByRole("group", { name: `Criterion ${index}` });
-  await box.getByLabel("Name").fill(name);
-  await box.getByLabel("Marks", { exact: true }).fill(marks);
-  await box.getByLabel("What to look at").fill(`How good is the ${name.toLowerCase()}?`);
-  for (const level of ["Low", "Medium", "High"]) await box.getByLabel(`${level} marks when`).fill(`${level} level of ${name.toLowerCase()}.`);
-}
 
 test("from a new hackathon to separate plagiarism decisions, with the sample ZIPs", async ({ page, browser }) => {
   test.setTimeout(420_000);

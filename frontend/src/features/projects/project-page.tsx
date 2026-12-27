@@ -7,6 +7,7 @@ import { Loaded } from "@/components/ui/loaded";
 import { PageHeader, Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
 import { type ProjectDetail, useChange, useHackathonData } from "@/features/hackathon/data";
+import { ResultPanel } from "@/features/evaluation/result-panel";
 import { DecisionList } from "@/features/plagiarism/decision-form";
 import { REMOVED_LABEL, flagText } from "@/features/projects/labels";
 import { Notes, ProjectStatus } from "@/features/projects/projects-page";
@@ -69,6 +70,7 @@ export function ProjectPage() {
               {data.flags.filter((f) => f !== "UNSUPPORTED_SUBMISSION").map((f) => <Notice key={f} tone="warning">{flagText(f)}</Notice>)}
               {(data.versions.length > 1) && <Versions data={data} canChoose={isAdmin && hackathon.status !== "PUBLISHED"} />}
               {data.decisions.length > 0 && <Panel title="Decisions"><DecisionList decisions={data.decisions} /></Panel>}
+              {data.is_kept && details && <ResultPanel project={data} />}
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <Panel title="Upload">
                   <dl>

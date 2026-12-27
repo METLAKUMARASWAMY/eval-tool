@@ -2,7 +2,7 @@
 
 Scores hackathon projects for Calibo with two independent AI judges, fixed rules and human review.
 
-**Status: Phase 2 of 6.** Hackathons, rubrics, safe uploads, the queue, packing and the check for copies work. AI judging, reviews and reports come in later phases. See [PROGRESS.md](PROGRESS.md).
+**Status: Phase 3 of 6.** Hackathons, rubrics, safe uploads, the queue, the check for copies, both judges and the scoring rules work. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Manual review, reports and publishing come in later phases. See [PROGRESS.md](PROGRESS.md).
 
 ## Start it on your computer
 
@@ -19,7 +19,7 @@ Stop with `docker compose down`. Your data stays. Adding `-v` deletes the databa
 
 The first build downloads the judges' public tokenizer files (39 MB, fixed versions, checked by hash). They only count tokens. No key is needed.
 
-**Try it:** [samples/README.md](samples/README.md) has five small ZIP files and simple steps.
+**Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps.
 
 ## Settings
 
@@ -31,7 +31,17 @@ All settings are in `.env`; [.env.example](.env.example) explains each one. The 
 2. The worker packs each project into one text file. It leaves out libraries, secrets and generated files.
 3. The Admin closes submissions. Only then are all projects compared with each other.
 4. Matching teams go on hold. An Admin clears or disqualifies each team separately, with a written reason.
-5. Projects that match nobody, and cleared ones, wait for the judges (Phase 3). Held and disqualified projects are never sent to a judge.
+5. The Admin sees the estimated cost and starts the evaluation. Held and disqualified projects are never sent to a judge.
+6. Both judges mark each project alone, without knowing about each other. Fixed rules then decide, without AI:
+
+| Judges are | Result |
+|---|---|
+| 5 marks apart or less | The higher score is final. Never the average |
+| More than 5 apart in round 1 | Both mark the project once more. Only round 2 counts then |
+| Still more than 5 apart | A person decides |
+| One judge fails, quotes wrong code, or the project is flagged | A person decides |
+
+With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person. Run `docker compose up -d` after changing it. An evaluation that has started keeps its rules.
 
 ## Roles
 
@@ -59,6 +69,7 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 | Frontend tests | `cd frontend && npm ci && npm test` |
 | Whole app: browser, accessibility, sign-in and outside security checks. Uses a temporary copy with its own user and database, and deletes it afterwards | `cd frontend && npx playwright install chromium`, then `./scripts/test-app.sh` |
 | Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
+| Similarity of partly copied and unrelated projects | `./scripts/measure-similarity.sh` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |
 
 For backend tests, first run `cd backend && python3.13 -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r requirements-dev.txt`.

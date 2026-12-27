@@ -1,14 +1,13 @@
 """The gate in front of the LLM judges, tested with a real HTTP server in place of the LLMs."""
 
 import json
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from uuid import UUID
 
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import text
 
+from app.core.config import get_core_settings
 from app.core.database import session_factory
 from app.judges.client import JudgeClient
 from app.services import gate
@@ -18,51 +17,19 @@ from tests.conftest import make_zip, project, sample
 REASON = "Both teams showed us their commit history from the event."
 
 
-class FakeLlm:
-    """Counts and keeps every request that arrives."""
+def send_to_both(submission_id: str) -> str:
+    """Ask both judges to mark a project. Return why it was refused, or an empty text."""
 
-    def __init__(self) -> None:
-        self.requests: list[dict] = []
-        kept = self.requests
+    def release(project: UUID) -> gate.JudgeInput:
+        with session_factory()() as db:
+            return gate.release(db, project)
 
-        class Handler(BaseHTTPRequestHandler):
-            def do_POST(self) -> None:
-                kept.append(json.loads(self.rfile.read(int(self.headers["content-length"]))))
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(b'{"choices": []}')
-
-            def log_message(self, *_: object) -> None:
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        url = f"http://127.0.0.1:{self.server.server_port}/v1"
-
-        def release(submission_id: UUID) -> gate.JudgeInput:
-            with session_factory()() as db:
-                return gate.release(db, submission_id)
-
-        self.judges = [
-            JudgeClient(release, url, model, SecretStr("not-a-real-key"))
-            for model in ("maker-one/judge-a", "maker-two/judge-b")
-        ]
-
-    def send_to_both(self, submission_id: str) -> str:
-        """Ask both judges to mark a project. Return why it was refused, or an empty text."""
-        for judge in self.judges:
-            try:
-                judge.ask(UUID(submission_id))
-            except gate.NotReleased as refused:
-                return str(refused)
-        return ""
-
-
-@pytest.fixture
-def llm():
-    fake = FakeLlm()
-    yield fake
-    fake.server.shutdown()
+    for judge in get_core_settings().judges:
+        try:
+            JudgeClient(release, judge, SecretStr("")).ask(UUID(submission_id))
+        except gate.NotReleased as refused:
+            return str(refused)
+    return ""
 
 
 def teams(admin, hackathon) -> dict[str, dict]:
@@ -104,7 +71,7 @@ def test_flagged_projects_make_zero_llm_calls(samples_checked, llm, superuser):
         "Maple": "QUEUED",
     }
     # Try to send all four. Only the clean one arrives, once per judge.
-    answers = {team: llm.send_to_both(s["id"]) for team, s in found.items()}
+    answers = {team: send_to_both(s["id"]) for team, s in found.items()}
     assert len(llm.requests) == 2
     assert all("study-planner" in json.dumps(r) for r in llm.requests)
     assert answers["Maple"] == "" and all(answers[t] for t in ("River", "Cedar", "Birch"))
@@ -114,7 +81,7 @@ def test_flagged_projects_make_zero_llm_calls(samples_checked, llm, superuser):
         db.execute(text("UPDATE submissions SET status = 'QUEUED'"))
     llm.requests.clear()
     for team in ("River", "Cedar", "Birch"):
-        assert "no Admin has cleared it" in llm.send_to_both(found[team]["id"])
+        assert "no Admin has cleared it" in send_to_both(found[team]["id"])
     assert llm.requests == []
 
 
@@ -124,8 +91,8 @@ def test_cleared_goes_on_disqualified_never_does(samples_checked, llm):
     assert decide(admin, hackathon, "Cedar", "DISQUALIFY").json()["status"] == "DISQUALIFIED"
     found = teams(admin, hackathon)
     assert found["Birch"]["status"] == "ON_HOLD"  # Nobody decided about this team yet.
-    assert llm.send_to_both(found["River"]["id"]) == "" and len(llm.requests) == 2
-    assert llm.send_to_both(found["Cedar"]["id"]) and llm.send_to_both(found["Birch"]["id"])
+    assert send_to_both(found["River"]["id"]) == "" and len(llm.requests) == 2
+    assert send_to_both(found["Cedar"]["id"]) and send_to_both(found["Birch"]["id"])
     assert len(llm.requests) == 2
 
 
@@ -182,7 +149,7 @@ def test_same_team_twice_is_a_choice_not_plagiarism(ready, work, llm):
     assert work() == 0  # The check waits for the choice.
     queue = admin.get(f"{base}/queue").json()
     assert queue["undecided_teams"] == 1 and "Choose which to keep" in queue["blockers"][0]
-    assert llm.send_to_both(teams(admin, hackathon)["Maple"]["id"])
+    assert send_to_both(teams(admin, hackathon)["Maple"]["id"])
 
     assert admin.post(f"{base}/submissions/{second['id']}/keep").json()["is_kept"] is True
     assert work() == 1
@@ -190,8 +157,8 @@ def test_same_team_twice_is_a_choice_not_plagiarism(ready, work, llm):
     status = {s: admin.get(f"{base}/submissions/{s}").json() for s in (first["id"], second["id"])}
     assert status[second["id"]]["status"] == "QUEUED"
     assert (status[first["id"]]["status"], status[first["id"]]["is_kept"]) == ("PACKED", False)
-    assert "not the version" in llm.send_to_both(first["id"]) and llm.requests == []
-    assert llm.send_to_both(second["id"]) == "" and len(llm.requests) == 2
+    assert "not the version" in send_to_both(first["id"]) and llm.requests == []
+    assert send_to_both(second["id"]) == "" and len(llm.requests) == 2
 
 
 def test_nothing_is_evaluated_before_closing_and_checking_everything(ready, work, llm):
@@ -201,7 +168,7 @@ def test_nothing_is_evaluated_before_closing_and_checking_everything(ready, work
 
     def refused_with(words: str) -> bool:
         blockers = " ".join(admin.get(f"{base}/queue").json()["blockers"])
-        return words in blockers and all(llm.send_to_both(i) for i in ids) and not llm.requests
+        return words in blockers and all(send_to_both(i) for i in ids) and not llm.requests
 
     assert refused_with("Submissions are not closed.")
     work()
@@ -210,7 +177,7 @@ def test_nothing_is_evaluated_before_closing_and_checking_everything(ready, work
     admin.post(f"{base}/close")
     assert work() == 2  # Pack the last one, and only then check all three.
     assert admin.get(f"{base}/queue").json()["blockers"] == []
-    assert llm.send_to_both(ids[0]) == "" and len(llm.requests) == 2
+    assert send_to_both(ids[0]) == "" and len(llm.requests) == 2
 
     # A late upload closes the gate for everyone until it was checked too.
     llm.requests.clear()
@@ -222,7 +189,7 @@ def test_nothing_is_evaluated_before_closing_and_checking_everything(ready, work
     assert stages.run_one(session_factory())  # Packed, not checked.
     assert refused_with("1 project is not checked for copies yet.")
     work()
-    assert [llm.send_to_both(i) for i in ids] == [""] * 4 and len(llm.requests) == 8
+    assert [send_to_both(i) for i in ids] == [""] * 4 and len(llm.requests) == 8
 
 
 def test_no_evaluation_without_an_active_rubric(ready, work, llm):
@@ -234,7 +201,7 @@ def test_no_evaluation_without_an_active_rubric(ready, work, llm):
     work()
     rubric = admin.get(f"{base}/rubrics").json()[0]["id"]
     admin.post(f"{base}/rubrics/{rubric}/archive")
-    assert llm.send_to_both(own) == "There is no active rubric." and llm.requests == []
+    assert send_to_both(own) == "There is no active rubric." and llm.requests == []
 
 
 def test_two_hackathons_never_use_each_others_rubric(ready, work, llm):
@@ -252,7 +219,7 @@ def test_two_hackathons_never_use_each_others_rubric(ready, work, llm):
     seen = {}
     for hackathon in (one, two):
         llm.requests.clear()
-        assert llm.send_to_both(ids[hackathon]) == ""
+        assert send_to_both(ids[hackathon]) == ""
         prompts = [r["messages"][1]["content"] for r in llm.requests]
         assert len(prompts) == 2 and prompts[0] == prompts[1]  # Both judges get the same rubric.
         rubric = json.loads(prompts[0].split("Rubric:\n")[1].split("\n\n<submission>")[0])
@@ -271,7 +238,7 @@ def test_judges_get_no_team_name_and_cannot_be_closed_early(ready, work, llm):
     work()
     admin.post(f"/hackathons/{hackathon}/close")
     work()
-    assert llm.send_to_both(own) == ""
+    assert send_to_both(own) == ""
     prompt = json.dumps(llm.requests[0])
     assert "Secret Team" not in prompt and "secret-file" not in prompt
     assert llm.requests[0]["messages"][1]["content"].count("</submission>") == 1
@@ -368,11 +335,11 @@ def test_a_failed_check_evaluates_nothing(ready, work, llm, monkeypatch, superus
     failed = next(j for j in queue["jobs"] if j["state"] == "FAILED")
     assert failed["kind"] == "CHECK" and "/srv" not in failed["error"]
     assert "The check for copies is not finished." in queue["blockers"]
-    assert llm.send_to_both(own) and llm.requests == []
+    assert send_to_both(own) and llm.requests == []
     assert admin.post(f"/queue/jobs/{failed['id']}/retry").status_code == 204
     work()
     assert admin.get(f"{base}/queue").json()["blockers"] == []
-    assert llm.send_to_both(own) == ""
+    assert send_to_both(own) == ""
 
 
 def test_similarity_rules():

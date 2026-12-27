@@ -17,7 +17,7 @@ function EvidenceView({ evidence, onOpen }: { evidence: Evidence; onOpen: OpenCo
         </p>
       )}
       {evidence.type === "missing" && <p className="flex items-center gap-1.5 text-[13px] text-muted"><SearchX className="size-3.5" aria-hidden />Not found after checking:</p>}
-      {evidence.type === "found" && <code className="block rounded-sm bg-subtle px-2 py-1 font-mono text-xs break-words whitespace-pre-wrap">{evidence.quote}</code>}
+      {evidence.type === "found" && <code className="block rounded-sm bg-subtle px-2 py-1 font-mono text-xs wrap-anywhere whitespace-pre-wrap">{evidence.quote}</code>}
       <div className="flex flex-wrap gap-x-4">
         {files.map((file) => {
           const range = evidence.type === "found" ? { from: evidence.from, to: evidence.to } : {};
@@ -37,9 +37,9 @@ export function JudgeColumn({ judge, result, onOpen }: { judge: Judge; result: C
   return (
     <div className="min-w-0">
       {result.deductions.length > 0 && (
-        <ul aria-label={`Judge ${judge}: marks lost`} className="grid gap-4">
-          {result.deductions.map((d) => (
-            <li key={d.reason}>
+        <ul aria-label={`Judge ${judge}: marks lost`} className="grid grid-cols-[minmax(0,1fr)] gap-4 wrap-anywhere">
+          {result.deductions.map((d, index) => (
+            <li key={index}>
               <p className="flex items-start gap-2">
                 <CircleMinus className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
                 <span className="min-w-0 flex-1 font-medium">{d.reason}</span>
@@ -55,9 +55,9 @@ export function JudgeColumn({ judge, result, onOpen }: { judge: Judge; result: C
         </ul>
       )}
       {result.strengths.length > 0 && (
-        <ul aria-label={`Judge ${judge}: strengths`} className="mt-4 grid gap-4 first:mt-0">
-          {result.strengths.map((s) => (
-            <li key={s.reason}>
+        <ul aria-label={`Judge ${judge}: strengths`} className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 wrap-anywhere first:mt-0">
+          {result.strengths.map((s, index) => (
+            <li key={index}>
               <p className="flex items-start gap-2"><CirclePlus className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /><span className="min-w-0 font-medium">{s.reason}</span></p>
               <div className="pl-6"><EvidenceView evidence={s.evidence} onOpen={onOpen} /></div>
             </li>

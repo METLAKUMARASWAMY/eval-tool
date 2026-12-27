@@ -21,9 +21,10 @@ from app.models import (
 )
 from app.packer.pack import Packed, pack, token_counter
 from app.packer.unzip import UnsafeZip, ZipLimits
-from app.services import audit, jobs, plagiarism
+from app.services import audit, evaluation, jobs, plagiarism
 from app.services.gate import open_matches
 from app.services.status import can_move, move
+from app.worker.judging import evaluate_stage, locked, verify_stage
 from app.worker.limited import TooHeavy, run_limited
 
 log = logging.getLogger("app.worker")
@@ -47,15 +48,6 @@ def _pack(settings: CoreSettings, stored_name: str) -> Packed:
     return result
 
 
-def _locked(db: Session, job_id: int) -> tuple[Job, Hackathon]:
-    """Lock the hackathon first, everywhere, so two changes never wait for each other."""
-    hackathon_id = db.scalars(select(Job.hackathon_id).where(Job.id == job_id)).one()
-    hackathon = db.scalars(
-        select(Hackathon).where(Hackathon.id == hackathon_id).with_for_update()
-    ).one()
-    return db.scalars(select(Job).where(Job.id == job_id).with_for_update()).one(), hackathon
-
-
 def pack_stage(make: sessionmaker[Session], job_id: int) -> None:
     settings = get_core_settings()
     with make() as db:
@@ -73,7 +65,7 @@ def pack_stage(make: sessionmaker[Session], job_id: int) -> None:
                 raise
             problem = f"This project is too heavy to process. {error}"
     with make() as db:
-        job, hackathon = _locked(db, job_id)
+        job, hackathon = locked(db, job_id)
         submission = db.get_one(Submission, job.submission_id, with_for_update=True)
         if submission.status != SubmissionStatus.UPLOADED:
             jobs.finish(db, job, "Already done")
@@ -123,7 +115,7 @@ def starter_stage(make: sessionmaker[Session], job_id: int) -> None:
         except UnsafeZip as error:
             problem = str(error)
     with make() as db:
-        job, hackathon = _locked(db, job_id)
+        job, hackathon = locked(db, job_id)
         if hackathon.starter_stored_name != stored_name:
             jobs.finish(db, job, "Replaced by a newer file")
         elif problem:
@@ -198,7 +190,7 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
             shown.append(plagiarism.regions(blobs[match.a], blobs[match.b], ignored))
 
     with make() as db:
-        job, hackathon = _locked(db, job_id)
+        job, hackathon = locked(db, job_id)
         submissions = {s.id: s for s in _kept(db, hackathon.id)}
         changed = (
             hackathon.status != HackathonStatus.CLOSED
@@ -236,6 +228,7 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
                     if can_move(submission.status, SubmissionStatus.ON_HOLD):
                         before = submission.status
                         move(submission, SubmissionStatus.ON_HOLD)
+                        evaluation.withdraw(db, [submission.id])
                         audit.record(
                             db,
                             SYSTEM,
@@ -251,7 +244,8 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
                 submission.checked_at = datetime.now(UTC)
             jobs.finish(db, job, f"{run.pairs} pairs compared, {len(found)} new matches")
         db.flush()
-        jobs.queue_check_if_ready(db, hackathon.id)
+        if not jobs.queue_check_if_ready(db, hackathon.id):
+            evaluation.queue(db, hackathon)
         db.commit()
 
 
@@ -259,6 +253,8 @@ STAGES = {
     JobKind.PACK: pack_stage,
     JobKind.STARTER: starter_stage,
     JobKind.CHECK: check_stage,
+    JobKind.EVALUATE: evaluate_stage,
+    JobKind.VERIFY: verify_stage,
 }
 
 
@@ -276,7 +272,7 @@ def run_one(make: sessionmaker[Session]) -> bool:
         log.exception("job %s (%s) failed", job.id, job.kind)
         message = str(error) if isinstance(error, TooHeavy) else "Something went wrong on our side."
         with make() as db:
-            current, _ = _locked(db, job.id)
+            current, _ = locked(db, job.id)
             jobs.fail(db, current, message, get_core_settings().job_attempts)
             db.commit()
     return True

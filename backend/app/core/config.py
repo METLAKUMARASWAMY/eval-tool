@@ -1,6 +1,8 @@
 """Settings come only from environment variables and are checked at startup."""
 
 import re
+from dataclasses import dataclass
+from decimal import Decimal
 from functools import lru_cache
 from ipaddress import ip_network
 from pathlib import Path
@@ -31,6 +33,29 @@ def weak_secret_reason(value: str, minimum: int) -> str | None:
     return None
 
 
+# The only places a request may go while LLM_MODE is fake.
+FAKE_HOSTS = {"fake-llm", "127.0.0.1", "localhost"}
+Price = Annotated[Decimal, Field(ge=0, le=1000)]
+
+
+@dataclass(frozen=True)
+class Judge:
+    """Everything about one judge except its key."""
+
+    name: Literal["A", "B"]
+    model: str
+    url: str
+    context: int
+    price_in: Decimal  # USD for a million tokens
+    price_out: Decimal
+    tokens_per_minute: int  # 0 means no limit
+    tokens_per_day: int
+
+    @property
+    def maker(self) -> str:
+        return self.model.partition("/")[0].casefold()
+
+
 class CoreSettings(BaseSettings):
     """What the worker needs. It never gets the signing key."""
 
@@ -50,13 +75,77 @@ class CoreSettings(BaseSettings):
     job_timeout_seconds: int = Field(default=300, ge=1)
     job_attempts: int = Field(default=3, ge=1, le=10)
 
+    # fake: only the local fake server. test: cheaper real models. live: the real judges.
+    # Only live results can ever be published.
+    llm_mode: Literal["fake", "test", "live"] = "fake"
+    # False: a gap above 5 goes straight to manual review, without a second round.
+    reevaluation_round: bool = True
+    judge_max_output_tokens: int = Field(default=8_000, ge=500, le=64_000)
+    judge_timeout_seconds: int = Field(default=300, ge=1, le=1_800)
+
+    judge_a_model: str = "openai/gpt-oss-120b"
+    judge_a_url: str = "http://fake-llm:9000/v1"
+    judge_a_context: int = Field(default=131_072, ge=1_000)
+    judge_a_price_in: Price = Decimal("0.09")
+    judge_a_price_out: Price = Decimal("0.36")
+    judge_a_tokens_per_minute: int = Field(default=0, ge=0)
+    judge_a_tokens_per_day: int = Field(default=0, ge=0)
+
+    judge_b_model: str = "qwen/qwen3-235b-a22b-2507"
+    judge_b_url: str = "http://fake-llm:9000/v1"
+    judge_b_context: int = Field(default=262_144, ge=1_000)
+    judge_b_price_in: Price = Decimal("0.14")
+    judge_b_price_out: Price = Decimal("0.80")
+    judge_b_tokens_per_minute: int = Field(default=0, ge=0)
+    judge_b_tokens_per_day: int = Field(default=0, ge=0)
+
+    @property
+    def judges(self) -> tuple[Judge, Judge]:
+        return (
+            Judge(
+                "A", self.judge_a_model, self.judge_a_url, self.judge_a_context,
+                self.judge_a_price_in, self.judge_a_price_out,
+                self.judge_a_tokens_per_minute, self.judge_a_tokens_per_day,
+            ),
+            Judge(
+                "B", self.judge_b_model, self.judge_b_url, self.judge_b_context,
+                self.judge_b_price_in, self.judge_b_price_out,
+                self.judge_b_tokens_per_minute, self.judge_b_tokens_per_day,
+            ),
+        )  # fmt: skip
+
+    def judge_problems(self) -> list[str]:
+        found = []
+        a, b = self.judges
+        # One full request: the project, room for the rubric and instructions, and the answer.
+        need = self.packed_token_limit + 10_000 + self.judge_max_output_tokens
+        for judge in (a, b):
+            name = f"JUDGE_{judge.name}"
+            url = urlsplit(judge.url)
+            if not re.fullmatch(r"[^/\s]+/[^/\s]+", judge.model):
+                found.append(f"{name}_MODEL must look like maker/model")
+            if self.llm_mode == "fake" and url.hostname not in FAKE_HOSTS:
+                found.append(f"{name}_URL must be the local fake server while LLM_MODE is fake")
+            if self.llm_mode != "fake" and url.scheme != "https":
+                found.append(f"{name}_URL must use https")
+            if judge.context < need:
+                found.append(
+                    f"{name} can read {judge.context} tokens, but one request needs {need}"
+                )
+            for limit in (judge.tokens_per_minute, judge.tokens_per_day):
+                if limit and limit < need:
+                    found.append(f"{name} allows {limit} tokens, but one request needs {need}")
+        if a.maker == b.maker:
+            found.append("Both judges come from the same maker. Choose two different ones")
+        return found
+
     def problems(self) -> list[str]:
         url = urlsplit(self.database_url.get_secret_value())
         if not url.scheme.startswith("postgresql"):
             return ["DATABASE_URL must be a PostgreSQL URL"]
         if reason := weak_secret_reason(url.password or "", MIN_DB_PASSWORD_LENGTH):
             return [f"The password in DATABASE_URL {reason}"]
-        return []
+        return self.judge_problems()
 
     @model_validator(mode="after")
     def refuse_unsafe_values(self) -> Self:
@@ -76,6 +165,21 @@ class CoreSettings(BaseSettings):
             ratio=self.max_zip_ratio,
             entries=self.max_zip_entries,
         )
+
+
+class WorkerSettings(CoreSettings):
+    """Only the worker gets the judges' keys."""
+
+    judge_a_api_key: SecretStr = SecretStr("")
+    judge_b_api_key: SecretStr = SecretStr("")
+
+    def problems(self) -> list[str]:
+        problems = super().problems()
+        if self.llm_mode != "fake":
+            for name in ("judge_a_api_key", "judge_b_api_key"):
+                if reason := weak_secret_reason(getattr(self, name).get_secret_value(), 20):
+                    problems.append(f"{name.upper()} {reason}")
+        return problems
 
 
 class Settings(CoreSettings):
@@ -158,3 +262,8 @@ def get_settings() -> Settings:
 @lru_cache
 def get_core_settings() -> CoreSettings:
     return _load(CoreSettings)
+
+
+@lru_cache
+def get_worker_settings() -> WorkerSettings:
+    return _load(WorkerSettings)

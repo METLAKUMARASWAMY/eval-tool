@@ -78,6 +78,12 @@ MATRIX = {
     ("POST", f"{H}/submissions/{{submission_id}}/decision"): (DECISION, 401, 403, 403, 200),
     ("GET", f"{H}/plagiarism"): (None, 401, 403, 403, 200),
     ("GET", f"{H}/plagiarism/{{match_id}}/code"): (None, 401, 403, 403, 200),
+    ("GET", f"{H}/evaluation"): (None, 401, 403, 403, 200),
+    # 409: the Admin gets in, but this small hackathon is not ready. test_judging.py starts it.
+    ("POST", f"{H}/evaluation"): ({"projects": 1}, 401, 403, 403, 409),
+    ("POST", f"{H}/evaluation/continue"): (None, 401, 403, 403, 409),
+    ("PUT", f"{H}/evaluation/budget"): ({"max_budget_usd": 5}, 401, 403, 403, 409),
+    ("GET", f"{H}/submissions/{{submission_id}}/evaluation"): (None, 401, 403, 200, 200),
     ("GET", f"{H}/queue"): (None, 401, 403, 403, 200),
     ("POST", "/api/v1/queue/pause"): (None, 401, 403, 403, 204),
     ("POST", "/api/v1/queue/resume"): (None, 401, 403, 403, 204),

@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from collections.abc import Iterable
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -27,12 +28,14 @@ from app.models import (
     Job,
     JobKind,
     JobState,
+    Outcome,
     PackedFile,
     PlagiarismDecision,
     Role,
     Submission,
     SubmissionStatus,
     User,
+    Verification,
 )
 from app.schemas.common import Page
 from app.schemas.projects import (
@@ -42,7 +45,7 @@ from app.schemas.projects import (
     SubmissionOut,
     SubmissionPublic,
 )
-from app.services import audit, jobs
+from app.services import audit, evaluation, jobs
 from app.services.gate import open_matches
 from app.services.status import move
 
@@ -62,7 +65,19 @@ def with_jobs(db: Session, rows: Iterable[Submission]) -> list[SubmissionOut]:
         .group_by(Job.submission_id)
     )
     states = {job.submission_id: job for job in db.scalars(select(Job).where(Job.id.in_(newest)))}
+    scores: dict[UUID, Decimal] = {
+        row[0]: row[1] or Decimal(0)
+        for row in db.execute(
+            select(Verification.submission_id, Verification.final_score).where(
+                Verification.submission_id.in_([item.id for item in items]),
+                Verification.superseded_at.is_(None),
+                Verification.outcome == Outcome.FINAL,
+            )
+        )
+    }
     for item in items:
+        if item.id in scores:
+            item.score = float(scores[item.id])
         if job := states.get(item.id):
             item.job_state, item.job_error = JobState(job.state), job.error
     return items
@@ -309,7 +324,8 @@ def keep_version(
             before={"version": before},
             after={"team": chosen.team_name, "version": chosen.version},
         )
-        jobs.queue_check_if_ready(db, hackathon.id)
+        if not jobs.queue_check_if_ready(db, hackathon.id):
+            evaluation.queue(db, hackathon)
     db.commit()
     return with_jobs(db, [chosen])[0]
 
@@ -350,5 +366,7 @@ def decide(
         after={"status": submission.status, "matches": [str(m) for m in sorted(matches)]},
         reason=body.reason,
     )
+    db.flush()
+    evaluation.queue(db, hackathon)  # A cleared project goes on if the others already did.
     db.commit()
     return with_jobs(db, [submission])[0]

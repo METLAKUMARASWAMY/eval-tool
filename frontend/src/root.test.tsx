@@ -1,9 +1,9 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, RouterProvider, createMemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
-import { Root, createClient } from "@/root";
+import { Crashed, Root, createClient } from "@/root";
 
 const me = { id: "1", name: "Asha", email: "asha@example.com", role: "ADMIN", must_change_password: false };
 const signedOut = { error: { code: "NOT_AUTHENTICATED", message: "Please sign in to continue." } };
@@ -47,4 +47,12 @@ it("does not say the session ended on a first visit or after a wrong password", 
   await signIn();
   expect((await screen.findByRole("alert")).textContent).toBe("The email or password is not correct.");
   expect(screen.queryByText(/session has ended/)).toBeNull();
+});
+
+it("a crash shows a plain message, not technical details", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const Broken = () => { throw new Error("secret detail"); };
+  render(<RouterProvider router={createMemoryRouter([{ path: "/", element: <Broken />, errorElement: <Crashed /> }])} />);
+  expect(await screen.findByText("This page stopped working")).toBeDefined();
+  expect(document.body.textContent).not.toContain("secret detail");
 });

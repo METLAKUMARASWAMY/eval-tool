@@ -5,7 +5,17 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.cors import CORSMiddleware
 
-from app.api import audit, auth, hackathons, plagiarism, queue, rubrics, submissions, users
+from app.api import (
+    audit,
+    auth,
+    evaluation,
+    hackathons,
+    plagiarism,
+    queue,
+    rubrics,
+    submissions,
+    users,
+)
 from app.api.deps import Db
 from app.core.config import get_settings
 from app.core.errors import AppError, install_error_handlers
@@ -43,7 +53,17 @@ def create_app() -> FastAPI:
             raise AppError(503, "NOT_READY", "The service is not ready yet.") from None
         return {"status": "ok"}
 
-    for module in (auth, users, hackathons, rubrics, submissions, plagiarism, queue, audit):
+    for module in (
+        auth,
+        users,
+        hackathons,
+        rubrics,
+        submissions,
+        plagiarism,
+        evaluation,
+        queue,
+        audit,
+    ):
         api.include_router(module.router)
     app.include_router(api)
     return app

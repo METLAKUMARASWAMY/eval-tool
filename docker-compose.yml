@@ -8,6 +8,11 @@ x-hardened: &hardened
   security_opt: ["no-new-privileges:true"]
   pids_limit: 200
 
+# Judge settings for the API (estimates) and the worker (requests).
+# LLM_MODE and keys are left out on purpose: the app then uses only the fake server below.
+x-judges: &judges
+  REEVALUATION_ROUND: ${REEVALUATION_ROUND:-true}
+
 services:
   db:
     image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
@@ -44,6 +49,7 @@ services:
     <<: *hardened
     image: calibo-evaluation-api${IMAGE_SUFFIX:-}
     environment:
+      <<: *judges
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://calibo_app:${APP_DB_PASSWORD}@db:5432/calibo
       JWT_SECRET: ${JWT_SECRET:?Set it in .env}
@@ -69,6 +75,7 @@ services:
     image: calibo-evaluation-api${IMAGE_SUFFIX:-}
     command: ["python", "-m", "app.worker"]
     environment:
+      <<: *judges
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://calibo_app:${APP_DB_PASSWORD}@db:5432/calibo
     tmpfs: [/tmp]
@@ -77,12 +84,30 @@ services:
     mem_limit: 2g
     cpus: 2
     stop_grace_period: 30s
-    depends_on: { migrate: { condition: service_completed_successfully } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      fake-llm: { condition: service_healthy }
     healthcheck:
-      # One job may take 5 minutes.
+      # Packing one project may take 5 minutes. Waiting for a judge counts as alive.
       test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-alive') > 400)"]
       interval: 10s
       start_period: 20s
+      start_interval: 1s
+
+  # Stands in for the LLM provider. This network has no internet, so no code can leave.
+  fake-llm:
+    <<: *hardened
+    image: python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+    user: "10001"
+    command: ["python", "-B", "/srv/fake_llm.py"]
+    environment: { FAKE_LLM_DELAY: "${FAKE_LLM_DELAY:-1}" }
+    volumes: ["./tools/fake-llm/fake_llm.py:/srv/fake_llm.py:ro"]
+    networks: [internal]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000/', timeout=3)"]
+      interval: 10s
+      start_period: 10s
       start_interval: 1s
 
   web:

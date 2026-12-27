@@ -53,6 +53,8 @@ class JobKind(StrEnum):
     STARTER = "STARTER"
     PACK = "PACK"
     CHECK = "CHECK"
+    EVALUATE = "EVALUATE"
+    VERIFY = "VERIFY"
 
 
 class JobState(StrEnum):
@@ -192,6 +194,7 @@ class Job(Base):
     hackathon_id: Mapped[UUID] = mapped_column(ForeignKey("hackathons.id"))
     submission_id: Mapped[UUID | None] = mapped_column(ForeignKey("submissions.id"), index=True)
     kind: Mapped[str] = mapped_column(String(16))
+    round: Mapped[int | None] = mapped_column(SmallInteger)
     state: Mapped[str] = mapped_column(String(16), default=JobState.QUEUED)
     attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default=text("0"))
     error: Mapped[str | None] = mapped_column(Text)

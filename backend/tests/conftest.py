@@ -9,6 +9,7 @@ from urllib.parse import quote
 from uuid import UUID
 
 import pytest
+from fake_llm import FakeLlm
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
@@ -73,7 +74,8 @@ def clean(superuser: Engine) -> None:
             text(
                 "TRUNCATE users, auth_sessions, hackathons, hackathon_members, audit_log, rubrics,"
                 " rubric_criteria, submissions, packed_files, jobs, job_events, queue_state,"
-                " plagiarism_checks, plagiarism_matches, plagiarism_decisions RESTART IDENTITY"
+                " plagiarism_checks, plagiarism_matches, plagiarism_decisions, model_runs,"
+                " criterion_scores, verifications, llm_usage RESTART IDENTITY"
             )
         )
         db.execute(text("INSERT INTO queue_state (id) VALUES (1)"))
@@ -182,6 +184,20 @@ def work(monkeypatch) -> Callable[[], int]:
         return done
 
     return run
+
+
+@pytest.fixture
+def llm(monkeypatch) -> Iterator[FakeLlm]:
+    """A real HTTP server in place of the two LLMs. It keeps every request."""
+    fake = FakeLlm().start()
+    for judge in "ab":
+        monkeypatch.setattr(get_core_settings(), f"judge_{judge}_url", fake.url)
+    waits: list[float] = []
+    monkeypatch.setattr("app.judges.client.pause", waits.append)
+    fake.waits = waits
+    yield fake
+    fake.server.shutdown()
+    fake.server.server_close()
 
 
 CRITERION = {"description": "What to look at", "low": "Little", "medium": "Some", "high": "All"}

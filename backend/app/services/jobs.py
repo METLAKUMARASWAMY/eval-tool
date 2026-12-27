@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -39,14 +39,23 @@ def claim(db: Session) -> Job | None:
         return None
     job = db.scalar(
         select(Job)
-        .where(Job.state == JobState.QUEUED, Job.run_after <= func.now())
+        .where(
+            Job.state == JobState.QUEUED,
+            Job.run_after <= func.now(),
+            or_(
+                Job.kind != JobKind.EVALUATE,
+                Job.hackathon_id.not_in(
+                    select(Hackathon.id).where(Hackathon.evaluation_paused.is_not(None))
+                ),
+            ),
+        )
         .order_by(Job.id)
         .limit(1)
         .with_for_update(skip_locked=True)
     )
     if job:
         job.state, job.started_at, job.finished_at = JobState.RUNNING, datetime.now(UTC), None
-        job.attempts += 1
+        job.attempts, job.error = job.attempts + 1, None
         note(db, job, "STARTED", f"Attempt {job.attempts}")
     return job
 

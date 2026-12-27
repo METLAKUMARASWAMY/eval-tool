@@ -24,10 +24,19 @@ from app.models.projects import (
     Submission,
     SubmissionStatus,
 )
+from app.models.results import (
+    CriterionScore,
+    LlmUsage,
+    ModelRun,
+    Outcome,
+    RunStatus,
+    Verification,
+)
 
 __all__ = [
     "AuditLog",
     "AuthSession",
+    "CriterionScore",
     "Decision",
     "Hackathon",
     "HackathonMember",
@@ -36,6 +45,9 @@ __all__ = [
     "JobEvent",
     "JobKind",
     "JobState",
+    "LlmUsage",
+    "ModelRun",
+    "Outcome",
     "PackedFile",
     "PlagiarismCheck",
     "PlagiarismDecision",
@@ -45,7 +57,9 @@ __all__ = [
     "Rubric",
     "RubricCriterion",
     "RubricStatus",
+    "RunStatus",
     "Submission",
     "SubmissionStatus",
     "User",
+    "Verification",
 ]

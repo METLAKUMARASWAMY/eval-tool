@@ -10,8 +10,11 @@ export interface CriterionResult { score: number; strengths: Strength[]; deducti
 export interface Criterion { id: string; name: string; max: number; description: string }
 export interface Round { round: 1 | 2; judges: Record<Judge, { total: number; criteria: Record<string, CriterionResult> }> }
 
+/** Like Round, but a judge may have no usable answer. */
+export interface ShownRound { round: 1 | 2; judges: Record<Judge, { total: number | null; problem?: string; criteria: Record<string, CriterionResult> }> }
+
 export const REASON_TEXT = {
-  SCORE_GAP: "The judges were still more than 5 marks apart after two rounds.",
+  SCORE_GAP: "The judges were still more than 5 marks apart in the last round.",
   MODEL_FAILED: "One of the judges could not complete its evaluation.",
   INVALID_OUTPUT: "One of the judges returned an answer that did not follow the rules.",
   WEAK_EVIDENCE: "Too much of the cited evidence could not be found in the project.",

@@ -21,4 +21,4 @@ export const REMOVED_LABEL: Record<string, string> = {
   repeated_path: "Path is in the ZIP twice",
   trimmed_to_fit: "Left out to fit the size limit",
 };
-export const JOB_LABEL: Record<Job["kind"], string> = { PACK: "Prepare project", CHECK: "Compare all projects", STARTER: "Read starter code" };
+export const JOB_LABEL: Record<Job["kind"], string> = { PACK: "Prepare project", CHECK: "Compare all projects", STARTER: "Read starter code", EVALUATE: "Ask both judges", VERIFY: "Compare the judges" };

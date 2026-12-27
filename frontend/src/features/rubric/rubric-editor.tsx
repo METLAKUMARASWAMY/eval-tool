@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/states";
 import { type Rubric, useChange } from "@/features/hackathon/data";
+import { ActivateRubric } from "@/features/rubric/activate-rubric";
 import { EMPTY, type RubricValues, problemsOf, rubricSchema, shortMark, toValues, totalOf } from "@/features/rubric/rules";
 import { api } from "@/lib/api";
 import { usePage } from "@/routes";
@@ -17,7 +18,7 @@ const GUIDES = [["low", "Low marks when"], ["medium", "Medium marks when"], ["hi
 
 export function RubricEditor({ rubric, hasActive }: { rubric: Rubric; hasActive: boolean }) {
   const { hackathon } = usePage();
-  const [asking, setAsking] = useState<"activate" | "archive" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"archive" | "delete" | null>(null);
   const form = useForm<RubricValues>({ resolver: zodResolver(rubricSchema), defaultValues: toValues(rubric.criteria) });
   const rows = useFieldArray({ control: form.control, name: "criteria" });
   const values = useWatch({ control: form.control }) as RubricValues;
@@ -29,15 +30,13 @@ export function RubricEditor({ rubric, hasActive }: { rubric: Rubric; hasActive:
 
   const put = (v: RubricValues) => api<Rubric>("PUT", path, { criteria: v.criteria });
   const save = useChange(hackathon.id, put, (_, sent) => form.reset(sent));
-  const act = useChange(hackathon.id, async (action: "activate" | "archive" | "delete") => {
-    if (action === "delete") return api("DELETE", path);
-    if (action === "activate" && form.formState.isDirty) {
-      const now = form.getValues();
-      await put(now);
-      form.reset(now);
-    }
-    return api("POST", `${path}/${action}`);
-  }, () => setAsking(null));
+  const saveFirst = async () => {
+    if (!form.formState.isDirty) return;
+    const now = form.getValues();
+    await put(now);
+    form.reset(now);
+  };
+  const act = useChange(hackathon.id, (action: "archive" | "delete") => (action === "delete" ? api("DELETE", path) : api("POST", `${path}/archive`)), () => setAsking(null));
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => isDirty && !act.isPending && currentLocation.pathname + currentLocation.search !== nextLocation.pathname + nextLocation.search);
   useEffect(() => {
@@ -86,7 +85,7 @@ export function RubricEditor({ rubric, hasActive }: { rubric: Rubric; hasActive:
           <p role="status" className="mr-auto"><span className="text-muted">Total </span><span className={`nums text-lg font-semibold ${total === 100 ? "text-success" : "text-danger"}`}>{shortMark(total)}</span><span className="text-muted"> / 100{isDirty ? ". Not saved yet" : save.isSuccess ? ". Saved" : ""}</span></p>
           {active ? <Button onClick={() => setAsking("archive")}>Archive</Button> : <Button onClick={() => setAsking("delete")}>Delete draft</Button>}
           <Button type="submit" variant={active ? "primary" : "secondary"} loading={save.isPending} disabled={!isDirty || (active && problems.length > 0)}>{active ? "Save changes" : "Save draft"}</Button>
-          {!active && <Button variant="primary" disabled={problems.length > 0} aria-describedby={problems.length ? "rubric-problems" : undefined} onClick={() => setAsking("activate")}>Activate</Button>}
+          {!active && <ActivateRubric rubric={rubric} hasActive={hasActive} disabled={problems.length > 0} describedBy={problems.length ? "rubric-problems" : undefined} before={saveFirst} />}
         </div>
         {problems.length > 0 && (
           <div id="rubric-problems" className="max-h-28 overflow-y-auto text-[13px]" tabIndex={0} role="region" aria-label="What is missing">
@@ -96,9 +95,6 @@ export function RubricEditor({ rubric, hasActive }: { rubric: Rubric; hasActive:
         )}
       </div>
 
-      <ConfirmDialog open={asking === "activate"} onClose={close} title={`Activate version ${rubric.version}?`} confirm="Activate" busy={act.isPending} error={act.error} onConfirm={() => act.mutate("activate")}>
-        Every project in this hackathon is marked with it. {hasActive && "The rubric that is active now is archived."}
-      </ConfirmDialog>
       <ConfirmDialog open={asking === "archive"} onClose={close} title="Archive the active rubric?" confirm="Archive" busy={act.isPending} error={act.error} onConfirm={() => act.mutate("archive")}>
         This hackathon then has no active rubric, so nothing can be evaluated until you activate another one.
       </ConfirmDialog>

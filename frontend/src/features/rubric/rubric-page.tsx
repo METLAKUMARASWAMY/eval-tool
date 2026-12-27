@@ -10,6 +10,7 @@ import { Loaded } from "@/components/ui/loaded";
 import { PageHeader } from "@/components/ui/section";
 import { EmptyState, Notice } from "@/components/ui/states";
 import { type Rubric, useChange, useHackathonData, useHackathons } from "@/features/hackathon/data";
+import { ActivateRubric } from "@/features/rubric/activate-rubric";
 import { RubricEditor } from "@/features/rubric/rubric-editor";
 import { shortMark } from "@/features/rubric/rules";
 import { api } from "@/lib/api";
@@ -96,6 +97,7 @@ export function RubricPage() {
                   <p className="flex min-h-9 flex-wrap items-center gap-2 text-muted">{all.length === 1 && <span className="font-medium text-text">Version {shown.version}</span>}<Badge tone={tone}>{label}</Badge>Last changed {formatDate(shown.updated_at)}</p>
                 </div>
                 {shown.used && isAdmin && <Notice>This version was used for marking, so it cannot change.</Notice>}
+                {canCreate && shown.status === "ARCHIVED" && !shown.problems.length && <div><ActivateRubric rubric={shown} hasActive={all.some((r) => r.status === "ACTIVE")} /></div>}
                 {editable ? <RubricEditor key={shown.id} rubric={shown} hasActive={all.some((r) => r.status === "ACTIVE" && r.id !== shown.id)} /> : <RubricText rubric={shown} />}
               </div>
             );

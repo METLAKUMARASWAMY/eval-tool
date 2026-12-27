@@ -43,3 +43,13 @@ export async function call(request: APIRequestContext, page: Page, method: strin
   const csrf = (await page.context().cookies()).find((c) => c.name === "csrf_token")!.value;
   return request.fetch(`/api/v1${path}`, { method, data, headers: { "x-csrf-token": csrf } });
 }
+
+/** Adds one complete criterion to the open rubric draft. */
+export async function criterion(page: Page, index: number, name: string, marks: string) {
+  await page.getByRole("button", { name: "Add criterion" }).click();
+  const box = page.getByRole("group", { name: `Criterion ${index}` });
+  await box.getByLabel("Name").fill(name);
+  await box.getByLabel("Marks", { exact: true }).fill(marks);
+  await box.getByLabel("What to look at").fill(`How good is the ${name.toLowerCase()}?`);
+  for (const level of ["Low", "Medium", "High"]) await box.getByLabel(`${level} marks when`).fill(`${level} level of ${name.toLowerCase()}.`);
+}

@@ -2,19 +2,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useBlocker } from "react-router";
-import { Badge, type Judge, JudgeMark, JudgeName, StatusBadge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/ui/section";
-import { Segmented } from "@/components/ui/segmented";
 import { Notice } from "@/components/ui/states";
 import { CodeViewer } from "@/features/review/code-viewer";
-import { JudgeColumn, type OpenCode } from "@/features/review/judge-column";
+import type { OpenCode } from "@/features/review/judge-column";
+import { JudgeResults } from "@/features/review/judge-results";
 import { ReviewForm } from "@/features/review/review-form";
 import { type ReviewValues, reviewSchema, reviewTotal, startingItems } from "@/features/review/rules";
 import { type CodeTarget, REASON_TEXT, type ReviewData } from "@/features/review/types";
-import { cn } from "@/lib/cn";
-import { formatMark, gapBetween } from "@/lib/marks";
+import { formatMark } from "@/lib/marks";
 
 interface Props {
   data: ReviewData;
@@ -44,8 +43,6 @@ function UnsavedChanges({ dirty }: { dirty: boolean }) {
 
 export function ReviewView({ data, onSubmit, submitNote }: Props) {
   const latest = data.rounds.at(-1)!;
-  const [roundNo, setRoundNo] = useState(String(latest.round));
-  const [tab, setTab] = useState<Judge>("A");
   const [code, setCode] = useState<CodeTarget | null>(null);
   const [confirm, setConfirm] = useState<ReviewValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,10 +56,6 @@ export function ReviewView({ data, onSubmit, submitNote }: Props) {
   });
   const items = useWatch({ control: form.control, name: "items" });
   const liveTotal = reviewTotal(items, data.criteria);
-
-  const round = data.rounds.find((r) => String(r.round) === roundNo) ?? latest;
-  const gaps = data.criteria.map(({ id }) => gapBetween(round.judges.A.criteria[id]!.score, round.judges.B.criteria[id]!.score));
-  const widest = Math.max(...gaps);
 
   const openCode: OpenCode = (target, element) => { opener.current = element; setCode(target); };
   const closeCode = () => setCode(null);
@@ -104,47 +97,7 @@ export function ReviewView({ data, onSubmit, submitNote }: Props) {
         <div className="min-w-0">
           {code && <CodeViewer files={data.files} target={code} onClose={closeCode} />}
           <div className={code ? "hidden" : "grid gap-4"}>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md border bg-surface px-5 py-3 shadow-sm">
-              <dl className="nums flex flex-wrap items-center gap-x-6 gap-y-2">
-                {(["A", "B"] as Judge[]).map((j) => (
-                  <div key={j} className="flex items-center gap-2"><dt><JudgeName judge={j} /></dt><dd className="text-xl font-semibold">{formatMark(round.judges[j].total)}</dd></div>
-                ))}
-                <div className="flex items-center gap-2"><dt className="text-muted">Gap</dt><dd className="text-xl font-semibold">{formatMark(gapBetween(round.judges.A.total, round.judges.B.total))}</dd></div>
-              </dl>
-              {data.rounds.length > 1 && (
-                <Segmented legend="Round" hideLegend value={roundNo} onChange={setRoundNo} options={data.rounds.map((r) => ({ value: String(r.round), label: `Round ${r.round}` }))} />
-              )}
-            </div>
-            <Segmented<Judge> className="md:hidden" legend="Judge" hideLegend value={tab} onChange={setTab}
-              options={(["A", "B"] as Judge[]).map((j) => ({ value: j, label: <><JudgeMark judge={j} />Judge {j}</> }))} />
-
-            {data.criteria.map((criterion, index) => {
-              const gap = gaps[index]!;
-              const biggest = gap === widest && gap > 0;
-              return (
-                <section key={criterion.id} aria-labelledby={`c-${criterion.id}`} className={cn("rounded-md border bg-surface shadow-sm", biggest && "border-warning")}>
-                  <header className="border-b px-5 py-3">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h2 id={`c-${criterion.id}`} className="text-base font-semibold">{criterion.name}</h2>
-                      <span className="nums text-muted">out of {criterion.max}</span>
-                      <span className="ml-auto">{biggest ? <Badge tone="warning">Biggest difference: {formatMark(gap)}</Badge> : <span className="nums text-[13px] text-muted">Difference {formatMark(gap)}</span>}</span>
-                    </div>
-                    <p className="text-[13px] text-muted">{criterion.description}</p>
-                  </header>
-                  <div className="grid md:grid-cols-2 md:divide-x">
-                    {(["A", "B"] as Judge[]).map((j) => (
-                      <div key={j} className={cn("min-w-0 px-5 py-4 md:block", tab !== j && "hidden")}>
-                        <div className="mb-3 flex items-center justify-between">
-                          <JudgeName judge={j} />
-                          <span className="nums"><span className="text-lg font-semibold">{formatMark(round.judges[j].criteria[criterion.id]!.score)}</span> <span className="text-muted">/ {criterion.max}</span></span>
-                        </div>
-                        <JudgeColumn judge={j} result={round.judges[j].criteria[criterion.id]!} onOpen={openCode} />
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+            <JudgeResults criteria={data.criteria} rounds={data.rounds} onOpen={openCode} />
           </div>
         </div>
         <ReviewForm form={form} criteria={data.criteria} latest={latest} onSubmit={setConfirm} />

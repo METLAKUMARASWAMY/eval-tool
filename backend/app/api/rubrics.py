@@ -15,10 +15,11 @@ from app.api.deps import (
     MemberHackathon,
     lock_hackathon,
 )
+from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.models import Hackathon, HackathonStatus, Role, Rubric, RubricCriterion, RubricStatus
-from app.schemas.projects import CriterionOut, RubricCreate, RubricIn, RubricOut
-from app.services import audit
+from app.schemas.projects import CriterionOut, RubricActivate, RubricCreate, RubricIn, RubricOut
+from app.services import audit, evaluation
 
 router = APIRouter(prefix="/hackathons/{hackathon_id}/rubrics", tags=["rubrics"])
 
@@ -88,6 +89,7 @@ def _record(
     rubric: Rubric,
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
+    reason: str | None = None,
 ) -> None:
     audit.record(
         db,
@@ -98,6 +100,7 @@ def _record(
         hackathon_id=rubric.hackathon_id,
         before=before,
         after=after,
+        reason=reason,
     )
 
 
@@ -184,19 +187,33 @@ def save_rubric(body: RubricIn, rubric: ChangeRubric, admin: AdminUser, db: Db) 
 
 
 @router.post("/{rubric_id}/activate")
-def activate_rubric(rubric: ChangeRubric, admin: AdminUser, db: Db) -> RubricOut:
+def activate_rubric(
+    rubric: ChangeRubric,
+    hackathon: AdminHackathon,
+    admin: AdminUser,
+    db: Db,
+    body: RubricActivate | None = None,
+) -> RubricOut:
     if rubric.status == RubricStatus.ACTIVE:
         raise AppError(409, "ALREADY_ACTIVE", "This rubric is already active.")
     if found := problems(rubric.criteria):
         raise AppError(409, "RUBRIC_INCOMPLETE", " ".join(found))
     others = db.scalars(select(Rubric).where(Rubric.hackathon_id == rubric.hackathon_id)).all()
-    if any(r.used_at for r in others):
-        # Phase 3 adds the confirmation, and evaluates every project again.
-        raise AppError(
-            409,
-            "EVALUATION_STARTED",
-            "Evaluation has started, so another rubric cannot be activated.",
-        )
+    settings, reason = get_settings(), body.reason if body else None
+    again = evaluation.other_rubric_used(db, hackathon.id, rubric.id)
+    if again:
+        # Rubric versions are never mixed, so every project has to be evaluated again.
+        plan = evaluation.estimate(db, hackathon, settings, again=True)
+        if body is None or reason is None:
+            raise AppError(
+                409,
+                "CONFIRM_REEVALUATION",
+                f"Projects to evaluate again: {plan.projects}. Confirm this and give a reason.",
+            )
+        if body.projects != plan.projects:
+            raise AppError(
+                409, "PLAN_CHANGED", "The number of projects changed. Look at the numbers again."
+            )
     for other in others:
         if other.status == RubricStatus.ACTIVE:
             old = _snapshot(other)
@@ -205,7 +222,14 @@ def activate_rubric(rubric: ChangeRubric, admin: AdminUser, db: Db) -> RubricOut
             _record(db, admin, "RUBRIC_ARCHIVED", other, old, _snapshot(other))
     before = _snapshot(rubric)
     rubric.status = RubricStatus.ACTIVE
-    _record(db, admin, "RUBRIC_ACTIVATED", rubric, before, _snapshot(rubric))
+    after = _snapshot(rubric)
+    if hackathon.evaluation_started_at:
+        rubric.used_at = rubric.used_at or datetime.now(UTC)
+        if again:
+            after["projects_evaluated_again"] = evaluation.restart(db, hackathon, settings)
+        db.flush()
+        evaluation.queue(db, hackathon)
+    _record(db, admin, "RUBRIC_ACTIVATED", rubric, before, after, reason)
     db.commit()
     return _out(rubric)
 

@@ -7,10 +7,10 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | Phase | State |
 |---|---|
 | 1. Foundation, sign-in, security, design | Done. Design approved |
-| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Waiting for review |
-| 3. Judges, fake LLM server, scoring engine, round 2 | Not started |
-| 4. Manual review, reports, publishing | Not started |
-| 5. Dashboard, results, exports, usage, calibration | Not started |
+| 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Approved |
+| 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Waiting for review |
+| 4. Manual review, reports, publishing, **user accounts screen** (moved from Phase 5) | Not started |
+| 5. Dashboard, results, exports, usage, calibration, audit log screen | Not started |
 | 6. Full tests, security audit, documentation | Not started |
 
 ## Not tested yet
@@ -22,10 +22,12 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
 - A container image scan, semgrep, and load with many users at once (Phase 6).
 - The dashboard, results and review screens still use sample data. They are connected in Phases 4 and 5.
-- **Real LLMs.** The gate is tested with a local HTTP server in place of the two judges. No real model was called.
+- **Real LLMs.** No real model was called and no code left the computer. Both judges are played by `tools/fake-llm`. So nobody knows yet how good, how fast or how strict the real models are, how often they break the answer format, or what they really cost. Prices and context sizes were read from the public OpenRouter list on 28 December 2026.
+- **Network access for real LLMs.** The worker runs in a network without internet, and Docker Compose passes no keys. Both must change before real models can be used, and only after the owner says so.
+- Provider token limits were tested with made-up limits and use, not with a real provider.
 - Large uploads. The 100 MB limit is tested with a lower limit and a false size header, not with a real 100 MB project.
 - A hackathon with hundreds of projects, and the memory limit of the worker container. The time limit is tested.
-- The similarity limit on real hackathon projects. See the measurements below.
+- The similarity limit on real hackathon projects. The small projects used for the measurements below were written for this test by one author.
 - Production mode with the new worker service. Only its settings were checked.
 
 ## Approved decisions
@@ -73,12 +75,41 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The judge client accepts only a project ID and asks the gate itself, so no code path can send a held project to a model.
 - The gate looks at matches and decisions, not only at the status. A wrong status in the database does not open it.
 - A decision covers exactly the matches the Admin saw. If there are new ones, it is refused and the Admin has to look again.
-- After evaluation has started, another rubric cannot be activated. Phase 3 adds the confirmation and re-evaluation.
 - The menu shows only pages that work with real data.
+
+## Decisions made while building Phase 3
+
+- **Only the fake LLM server is used.** `LLM_MODE=fake` is the default. In this mode the app refuses to start with any judge address outside this computer. Docker Compose passes no LLM setting or key, and the worker has no internet.
+- **Independent judges.** Each judge runs in its own thread and saves its answer on its own. Only the VERIFY step reads both answers. Round 2 sends the same request plus one fixed sentence: "Check every criterion again against its level guide and the lines you cite, then score." It does not say that this is a second round.
+- **The database also protects the score.** It refuses a final score that is not the higher of the two, or a gap above 5. The app's database user cannot change or delete marks.
+- `REEVALUATION_ROUND` is on by default. When it is off, a gap above 5 goes straight to manual review. A hackathon keeps the value and the judges it started with.
+- A flagged project (possible instructions to judges, or main code left out) is marked once by both judges, then goes to manual review. It never gets a second round.
+- An evaluation starts only when an Admin confirms the estimate. Estimates assume the longest possible answers, so real use is lower. The budget check uses the same numbers, so it stops before the budget is passed.
+- When a provider refuses a key, when the budget is used up or when the judges in the settings change, the hackathon stops and waits for an Admin. Projects are not marked as failed for that. At a token limit it waits and continues by itself.
+- After a rubric change, all clean projects are marked again from round 1. Old results are kept but do not count. An answer that arrives after the change is dropped.
+- A late copy withdraws the score of the project it matches, until an Admin decides.
+- Evidence counts as confirmed only if the quote is really in the named lines.
+
+## Similarity measurements (limit unchanged at 50%)
+
+From `scripts/measure-similarity.sh`, with 11 small projects. "50% copied" means that half of the lines of the new project come from the other team.
+
+| Pairs | Lowest | Middle | Highest | At or above 50% |
+|---|---|---|---|---|
+| Unrelated, both Flask (15) | 10.2 | 15.5 | 26.1 | 0 |
+| Unrelated, both Express (10) | 12.5 | 16.2 | 24.8 | 0 |
+| Unrelated, different frameworks (30) | 0.6 | 2.6 | 5.4 | 0 |
+| 30% copied, names changed (500) | 23.8 | 41.7 | 61.7 | 9% |
+| 50% copied, names changed (500) | 38.4 | 54.8 | 72.1 | 82% |
+| 70% copied, names changed (500) | 55.6 | 70.0 | 89.1 | 100% |
+
+A limit of 45% would catch 96% of the half-copied projects, and 40% would catch 99%. But unrelated open-source libraries reached 43.9% in Phase 2, so 40% could put honest teams on hold. The owner decides.
 
 ## To do later
 
-- Phase 3: start evaluation from the queue, both judges, activation of a new rubric after evaluation has started.
-- Phase 5: screens for accounts and the audit log. Their API works now.
+- Phase 4: the user accounts screen comes first, because Reviewer and Viewer accounts are needed to test manual review. Its API works now.
+- Phase 4: publishing must refuse results from test mode. Nothing can be published yet.
+- Phase 5: a screen for the audit log. Its API works now.
+- Before real LLMs: internet access for the worker to the provider only, keys in `.env`, and a small calibration run.
 - Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, load the charts only when needed.
 - Needed from the owner: logo file, LLM keys (in `.env`), production domain and certificate.

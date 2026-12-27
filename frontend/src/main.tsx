@@ -2,10 +2,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { type RouteObject, RouterProvider, createBrowserRouter } from "react-router";
-import { Root, createClient } from "@/root";
+import { Crashed, Root, createClient } from "@/root";
 import "@/styles.css";
 
-const routes: RouteObject[] = [{ path: "*", element: <Root /> }];
+const routes: RouteObject[] = [{ path: "*", element: <Root />, errorElement: <Crashed /> }];
 
 // Design previews with sample data. Builds without this flag do not contain them at all.
 if (import.meta.env.VITE_PREVIEW === "1") {
