@@ -42,6 +42,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The secret scan is a Git hook that uses Docker, not the pre-commit package, so there is nothing more to install.
 - Judge B is always striped in charts as well as coloured. The two judge colours in the prompt are too alike for colour-blind people.
 - The review form starts empty, so the reviewer chooses which judge to start from.
+- After sign-in the page asks for the account again, to check that the browser kept the cookies. When a session ends on any screen, the app returns to sign-in and says why.
 - Dialogs do not use Radix Overlay, and menus are not modal, because both add inline styles that our security policy blocks.
 - The product is called "Hackathon Evaluation" until a name and logo are provided.
 

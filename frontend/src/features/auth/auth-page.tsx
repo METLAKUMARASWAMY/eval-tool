@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/states";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { type Me, useLogout } from "@/lib/session";
 
 function AuthLayout({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -29,19 +29,34 @@ const loginSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
+const COOKIES_BLOCKED =
+  "Your email and password are correct, but this browser did not keep your sign-in. Allow cookies for this site. If you are using Safari without https, use Chrome, Edge or Firefox.";
+
 export function LoginPage() {
   const client = useQueryClient();
+  const sessionEnded = client.getQueryData(["session-ended"]) === true;
   const form = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
   const login = useMutation({
-    mutationFn: (body: z.infer<typeof loginSchema>) => api<Me>("POST", "/auth/login", body),
-    onSuccess: (me) => client.setQueryData(["me"], me),
+    mutationFn: async (body: z.infer<typeof loginSchema>) => {
+      await api<Me>("POST", "/auth/login", body);
+      // Ask again, to be sure the browser kept the sign-in cookies. Safari drops them on http.
+      return api<Me>("GET", "/auth/me").catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) throw new ApiError(401, "COOKIES_BLOCKED", COOKIES_BLOCKED);
+        throw error;
+      });
+    },
+    onSuccess: (me) => {
+      client.setQueryData(["session-ended"], false);
+      client.setQueryData(["me"], me);
+    },
     onError: () => { form.resetField("password"); form.setFocus("password"); },
   });
   const { errors } = form.formState;
   return (
     <AuthLayout title="Sign in" description="Fair, traceable scoring for Calibo hackathons.">
       <form noValidate className="grid gap-4" onSubmit={form.handleSubmit((values) => login.mutate(values))}>
-        {login.error && <Notice tone="danger" role="alert">{login.error.message}</Notice>}
+        {login.error ? <Notice tone="danger" role="alert">{login.error.message}</Notice>
+          : sessionEnded && <Notice role="status">Your session has ended. Please sign in again.</Notice>}
         <Field label="Email" error={errors.email?.message}>
           {(field) => <Input {...field} type="email" autoComplete="username" autoFocus {...form.register("email")} />}
         </Field>
