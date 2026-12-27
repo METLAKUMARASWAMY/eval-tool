@@ -1,0 +1,17 @@
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  api:
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+  web:
+    build:
+      target: production
+      args: { VITE_PREVIEW: "0" }
+    image: calibo-evaluation-web-prod
+    ports: !override
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+    volumes:
+      # Needs fullchain.pem and privkey.pem, readable by user 101.
+      - ${TLS_CERT_DIR:?Set it in .env}:/etc/nginx/certs:ro

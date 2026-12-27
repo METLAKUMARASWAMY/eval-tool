@@ -1,0 +1,19 @@
+# Allow only what the images need. Everything else, including legacy/ and .env, stays out.
+*
+!backend/app
+!backend/alembic
+!backend/alembic.ini
+!backend/requirements.txt
+!frontend/src
+!frontend/public
+!frontend/index.html
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!deploy/nginx
+**/__pycache__
+**/*.test.ts
+**/*.test.tsx
+**/.env
+**/.env.*

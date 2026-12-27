@@ -1,0 +1,88 @@
+# Local use on this computer. For a server, add docker-compose.prod.yml (see README).
+name: calibo-evaluation
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    <<: *hardened
+    user: "70:70"   # postgres
+    tmpfs: ["/tmp", "/var/run/postgresql:uid=70,gid=70"]
+    environment:
+      POSTGRES_DB: calibo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set it in .env}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Set it in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set it in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./deploy/db/10-users.sh:/docker-entrypoint-initdb.d/10-users.sh:ro
+    networks: [internal]   # No published port.
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres", "-d", "calibo"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *hardened
+    restart: "no"
+    build: { context: ., dockerfile: backend/Dockerfile }
+    image: calibo-evaluation-api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://calibo_owner:${MIGRATION_DB_PASSWORD}@db:5432/calibo
+    networks: [internal]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *hardened
+    image: calibo-evaluation-api
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://calibo_app:${APP_DB_PASSWORD}@db:5432/calibo
+      JWT_SECRET: ${JWT_SECRET:?Set it in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set it in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUSTED_PROXIES: 172.30.50.10/32
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
+      RATE_LIMIT_API_PER_MINUTE: ${RATE_LIMIT_API_PER_MINUTE:-100}
+    tmpfs: [/tmp]
+    networks: [internal]
+    mem_limit: 512m
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      start_period: 10s
+      start_interval: 1s
+
+  web:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: local
+      args: { VITE_PREVIEW: "${DESIGN_PREVIEW:-0}" }
+    image: calibo-evaluation-web
+    ports: ["127.0.0.1:${WEB_PORT:-8088}:8080"]
+    tmpfs: [/tmp]
+    networks:
+      edge:
+      internal: { ipv4_address: 172.30.50.10 }
+    mem_limit: 128m
+    depends_on: { api: { condition: service_healthy } }
+
+networks:
+  edge:
+  internal:
+    internal: true
+    ipam: { config: [{ subnet: 172.30.50.0/24 }] }
+
+volumes:
+  db-data:

@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Every colour in the app is defined here. Components use only the names. */
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --subtle: #eef1f5;
+  --border: #e2e6ec;
+  --control: #7c879a;
+  --text: #18263a;
+  --muted: #56637a;
+  --primary: #1d4f91;
+  --primary-hover: #173f75;
+  --primary-soft: #e9eff7;
+  --on-primary: #ffffff;
+  --success: #1b7a62;
+  --success-soft: #e8f3f0;
+  --warning: #a8540b;
+  --warning-soft: #fbf0e6;
+  --danger: #b3261e;
+  --danger-soft: #fbebea;
+  --on-danger: #ffffff;
+  --judge-a: #2b5f8f;
+  --judge-b: #7a4b8a;
+  --judge-b-stripe: #a583b1;
+  --on-judge-a: #ffffff;
+  --on-judge-b: #ffffff;
+  --grid: #e2e6ec;
+  --overlay: rgb(24 38 58 / 0.45);
+  --shadow: 0 1px 2px rgb(24 38 58 / 0.05);
+  --shadow-pop: 0 8px 24px rgb(24 38 58 / 0.12);
+}
+.dark {
+  color-scheme: dark;
+  --bg: #10161f;
+  --surface: #18202c;
+  --subtle: #222c3a;
+  --border: #2d3848;
+  --control: #728096;
+  --text: #e6ebf2;
+  --muted: #a3afc0;
+  --primary: #7fb0ec;
+  --primary-hover: #9cc2f1;
+  --primary-soft: #1d3049;
+  --on-primary: #0f1722;
+  --success: #5cc2a5;
+  --success-soft: #17332f;
+  --warning: #e5a05c;
+  --warning-soft: #38291c;
+  --danger: #f08a82;
+  --danger-soft: #3b2226;
+  --on-danger: #0f1722;
+  --judge-a: #3978ba;
+  --judge-b: #c27fd2;
+  --judge-b-stripe: #8d5a9a;
+  --on-judge-a: #ffffff;
+  --on-judge-b: #0f1722;
+  --grid: #2d3848;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-control: var(--control);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-judge-a: var(--judge-a);
+  --color-judge-b: var(--judge-b);
+  --color-on-judge-a: var(--on-judge-a);
+  --color-on-judge-b: var(--on-judge-b);
+  --color-overlay: var(--overlay);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --shadow-sm: var(--shadow);
+  --shadow-pop: var(--shadow-pop);
+}
+
+@layer base {
+  *, ::before, ::after { border-color: var(--border); }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  html:has([data-dialog-backdrop]) { overflow: hidden; scrollbar-gutter: stable; }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), [role="button"], label:has(input[type="radio"]) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  input, textarea, select, button { font: inherit; }
+}
+
+@layer base {
+  /* Show code exactly as written: no joined symbols. */
+  .font-mono, code, pre { font-variant-ligatures: none; }
+}
+
+@utility nums { font-variant-numeric: tabular-nums; }
+
+/* Judge B is always striped as well as coloured, so the judges differ without colour. */
+@utility fill-judge-b-stripes {
+  background: repeating-linear-gradient(
+    135deg, var(--judge-b) 0 4px, var(--judge-b-stripe) 4px 7px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

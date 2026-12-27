@@ -1,0 +1,8 @@
+#!/bin/bash
+# Turn on with: git config core.hooksPath .githooks
+if ! docker info >/dev/null 2>&1; then
+  echo "Commit stopped: start Docker so the secret scan can run."; exit 1
+fi
+if ! output=$("$(git rev-parse --show-toplevel)/scripts/scan-secrets.sh" staged 2>&1); then
+  echo "$output"; echo "Commit stopped: a possible secret was found, or the scan failed."; exit 1
+fi
