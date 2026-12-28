@@ -24,14 +24,14 @@ export function PlanTable({ plan, twoRounds }: { plan: Plan; twoRounds: boolean 
   );
 }
 
-const money = (text: string) => {
+export const money = (text: string) => {
   const clean = text.trim();
   if (!clean) return null;
   const value = Number(clean);
   return /^\d+(\.\d{1,2})?$/.test(clean) && value > 0 && value <= 100_000 ? value : undefined;
 };
 
-function BudgetField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+export function BudgetField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
   return (
     <Field label="Most it may cost, in US dollars (optional)" hint="Before a project could go over it, the evaluation stops and waits for you." error={money(value) === undefined ? "Enter an amount like 5 or 2.50" : undefined}>
       {(f) => <Input {...f} inputMode="decimal" autoComplete="off" className="nums max-w-40" value={value} onChange={(e) => onChange(e.target.value)} />}
@@ -65,7 +65,7 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
         const setup = <p className="text-[13px] text-muted">{data.judges.map((j) => `Judge ${j.judge}: ${j.model}`).join(". ")}. {data.reevaluation_round ? "If they are more than 5 marks apart, both mark the project a second time." : "If they are more than 5 marks apart, a person decides. There is no second round."}</p>;
         const near = data.limits.filter((l) => l.used >= l.limit * 0.8);
         return (
-          <Panel title="Evaluation" action={!data.started_at ? <Button variant="primary" disabled={!ready} onClick={() => { setBudget(""); setAsking("start"); }}>Start evaluation</Button>
+          <Panel title="Evaluation" action={!data.started_at ? !hackathon.is_calibration && <Button variant="primary" disabled={!ready} onClick={() => { setBudget(""); setAsking("start"); }}>Start evaluation</Button>
             : <Button size="sm" onClick={() => { setBudget(data.max_budget_usd?.toString() ?? ""); setAsking("budget"); }}>Change budget</Button>}>
             <div className="grid gap-4">
               {data.mode !== "live" && <Notice tone="warning">Test mode. {data.mode === "fake" && "A fake server on this computer plays both judges, and no code is sent anywhere. "}The scores are not real and cannot be published.</Notice>}
@@ -78,10 +78,11 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
                   {data.paused !== "BUDGET" && <Button size="sm" className="mt-2" loading={goOn.isPending} onClick={() => goOn.mutate()}>Continue</Button>}
                 </Notice>
               )}
+              {!data.paused && data.budget_warning && <Notice tone="warning">{formatUsd(data.spent_usd)} of the budget of {formatUsd(data.max_budget_usd!)} is used, which is 80% or more. The evaluation stops before it goes over.</Notice>}
               {near.map((l) => <Notice key={l.judge + l.window} tone="warning">Judge {l.judge} has used {count(l.used)} of {count(l.limit)} tokens for this {l.window}. {l.used >= l.limit ? "It waits and continues by itself." : "At the limit it waits and continues by itself."}</Notice>)}
               {!data.started_at ? (
                 <>
-                  <p>{ready ? `${plural(data.plan.projects, "project is", "projects are")} ready. Nothing is sent to the judges until you start.` : queue.blockers.length ? "It can start when everything below is done." : "No project is ready to be evaluated."}</p>
+                  <p>{hackathon.is_calibration ? "Start a run on the Calibration page of this set." : ready ? `${plural(data.plan.projects, "project is", "projects are")} ready. Nothing is sent to the judges until you start.` : queue.blockers.length ? "It can start when everything below is done." : "No project is ready to be evaluated."}</p>
                   {setup}
                 </>
               ) : (
@@ -91,7 +92,7 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
                   </dl>
                   <p className="nums">Used so far: {count(data.spent_tokens)} tokens, {formatUsd(data.spent_usd)}{data.max_budget_usd !== null && ` of ${formatUsd(data.max_budget_usd)}`}. <span className="text-muted">Started {formatDate(data.started_at)}</span></p>
                   {setup}
-                  <p><Link className="text-primary underline underline-offset-3" to="../projects">See the scores on the Projects page</Link></p>
+                  <p><Link className="text-primary underline underline-offset-3" to={hackathon.is_calibration ? "../calibration" : "../results"}>{hackathon.is_calibration ? "Open the Calibration page" : "See the scores on the Results page"}</Link></p>
                 </>
               )}
             </div>

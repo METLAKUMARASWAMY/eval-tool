@@ -1,4 +1,5 @@
 from app.models.access import (
+    AuditHead,
     AuditLog,
     AuthSession,
     Hackathon,
@@ -7,6 +8,7 @@ from app.models.access import (
     Role,
     User,
 )
+from app.models.calibration import CalibrationResult, CalibrationRun, GoldSample, RunState
 from app.models.projects import (
     Decision,
     Job,
@@ -42,10 +44,14 @@ from app.models.reviews import (
 )
 
 __all__ = [
+    "AuditHead",
     "AuditLog",
     "AuthSession",
+    "CalibrationResult",
+    "CalibrationRun",
     "CriterionScore",
     "Decision",
+    "GoldSample",
     "Hackathon",
     "HackathonMember",
     "HackathonStatus",
@@ -68,6 +74,7 @@ __all__ = [
     "Rubric",
     "RubricCriterion",
     "RubricStatus",
+    "RunState",
     "RunStatus",
     "SimilarPair",
     "Start",

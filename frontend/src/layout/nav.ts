@@ -27,8 +27,14 @@ export const HACKATHON_NAV: NavItem[] = [
   { label: "Setup", path: "setup", icon: FolderCog, roles: ["ADMIN"] },
 ];
 
+/** A calibration set has no results, reviews or publishing, and one page of its own. */
+export const CALIBRATION_NAV: NavItem[] = [
+  { label: "Runs and scores", path: "calibration", icon: Gauge, roles: ["ADMIN"] },
+  ...HACKATHON_NAV.filter((n) => ["projects", "plagiarism", "upload", "queue", "rubric", "setup"].includes(n.path)),
+];
+
 /** Pages that work with real data. The others are in the design preview until their phase. */
-export const LIVE_PAGES = new Set(["projects", "plagiarism", "upload", "queue", "rubric", "setup", "reviews", "publish", "accounts"]);
+export const LIVE_PAGES = new Set(["projects", "plagiarism", "upload", "queue", "rubric", "setup", "reviews", "publish", "accounts", "dashboard", "results", "usage", "calibration", "audit"]);
 
 export const GENERAL_NAV: NavItem[] = [
   { label: "Accounts", path: "accounts", icon: Users, roles: ["ADMIN"] },

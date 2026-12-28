@@ -577,3 +577,16 @@ def test_results_are_hidden_from_viewers_and_other_hackathons(evaluated, as_role
     assert viewer.get(path).status_code == 403
     assert "SCORE_GAP" not in viewer.get(f"{event.base}/submissions").text
     assert reviewer.get(path).json()["rounds"][1]["reasons"] == ["SCORE_GAP"]
+
+
+def test_marks_always_come_in_the_order_of_the_rubric(evaluated, superuser):
+    event, own = evaluated("A=82 B=85")
+    with superuser.begin() as raw:  # A changed row moves to the end of its table.
+        raw.execute(
+            text("""UPDATE criterion_scores SET score = score WHERE criterion_id =
+              (SELECT id FROM rubric_criteria WHERE position = 0 LIMIT 1)""")
+        )
+    result = event.result(own)
+    wanted = [c["id"] for c in result["criteria"]]
+    for run in result["rounds"][0]["judges"].values():
+        assert [s["criterion_id"] for s in run["scores"]] == wanted

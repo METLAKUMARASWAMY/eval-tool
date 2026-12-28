@@ -79,6 +79,9 @@ class Hackathon(Base):
         CheckConstraint(
             "status IN ('DRAFT','OPEN','CLOSED','PUBLISHED')", name="ck_hackathons_status"
         ),
+        CheckConstraint(
+            "NOT (is_calibration AND status = 'PUBLISHED')", name="ck_hackathons_calibration"
+        ),
         CheckConstraint("similarity_threshold BETWEEN 10 AND 100", name="ck_hackathons_threshold"),
     )
 
@@ -98,6 +101,10 @@ class Hackathon(Base):
     starter_stored_name: Mapped[str | None] = mapped_column(String(64))
     starter_fingerprints: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger), deferred=True)
     evaluation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A set of past projects with human scores. It has no members and is never published.
+    is_calibration: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
     # Judges, mode and rules, fixed at the start so every team is marked in the same way.
     evaluation_setup: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     # BUDGET, JUDGE_SETUP or JUDGES_CHANGED. Only this hackathon stops.
@@ -138,3 +145,15 @@ class AuditLog(Base):
     request_id: Mapped[str | None] = mapped_column(String(32))
     prev_hash: Mapped[str] = mapped_column(String(64))
     row_hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class AuditHead(Base):
+    """One row, kept by the database: how many audit entries there are, and the last one."""
+
+    __tablename__ = "audit_head"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_audit_head_one_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    entries: Mapped[int] = mapped_column(BigInteger)
+    last_id: Mapped[int | None] = mapped_column(BigInteger)
+    last_hash: Mapped[str | None] = mapped_column(String(64))

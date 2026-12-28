@@ -43,8 +43,9 @@ from app.schemas.projects import (
     SubmissionOut,
     SubmissionPublic,
 )
-from app.services import audit, evaluation, jobs
+from app.services import audit, calibration, evaluation, jobs
 from app.services.gate import open_matches
+from app.services.results import PUBLIC_STATUS, ShownStatus
 from app.services.scores import final_scores
 from app.services.status import move
 
@@ -78,7 +79,7 @@ def list_submissions(
     hackathon: MemberHackathon,
     identity: CurrentUser,
     db: Db,
-    status: SubmissionStatus | None = None,
+    status: ShownStatus | None = None,
     search: Annotated[str, Query(max_length=120)] = "",
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
@@ -88,7 +89,7 @@ def list_submissions(
     if viewer:
         # One row per team. A held project looks the same as any other waiting project.
         shown = case(
-            (Submission.status == SubmissionStatus.ON_HOLD, SubmissionStatus.QUEUED.value),
+            *((Submission.status == real, shown.value) for real, shown in PUBLIC_STATUS.items()),
             else_=Submission.status,
         )
         other = Submission.__table__.alias("other")
@@ -132,8 +133,7 @@ def list_submissions(
 def _public(row: Submission, score: Decimal | None) -> SubmissionPublic:
     item = SubmissionPublic.model_validate(row)
     item.score = float(score) if score is not None else None
-    if item.status == SubmissionStatus.ON_HOLD:
-        item.status = SubmissionStatus.QUEUED
+    item.status = PUBLIC_STATUS.get(SubmissionStatus(row.status), item.status)
     return item
 
 
@@ -167,6 +167,7 @@ def _save(
     db: Session, hackathon: Hackathon, admin: AdminUser, team: str, upload: Upload, late: bool
 ) -> SubmissionOut:
     lock_hackathon(db, hackathon)
+    calibration.not_running(db, hackathon)
     _accepts_uploads(hackathon, late)
     key = team_key(team)
     same_team = (Submission.hackathon_id == hackathon.id, Submission.team_key == key)
@@ -286,6 +287,7 @@ def keep_version(
     submission_id: UUID, hackathon: AdminHackathon, admin: AdminUser, db: Db
 ) -> SubmissionOut:
     lock_hackathon(db, hackathon)
+    calibration.not_running(db, hackathon)
     chosen = _find(db, hackathon, submission_id)
     if hackathon.status == HackathonStatus.PUBLISHED:
         raise AppError(409, "PUBLISHED", "The results are published, so nothing can change.")
@@ -330,6 +332,7 @@ def decide(
 ) -> SubmissionOut:
     """Clear or disqualify one team. The other team is not changed."""
     lock_hackathon(db, hackathon)
+    calibration.not_running(db, hackathon)
     submission = _find(db, hackathon, submission_id)
     if submission.status != SubmissionStatus.ON_HOLD:
         raise AppError(409, "NOT_ON_HOLD", "This project is not on hold.")

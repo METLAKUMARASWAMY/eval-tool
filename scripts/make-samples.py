@@ -8,6 +8,7 @@ team-birch-exact-duplicate.zip  the same file as team-river.zip
 phase3/partly-copied-*.zip      a parking app with 30%, 50% or 70% of its lines from the library app
 phase3/result-*.zip             scripted scores for the fake judges, one ZIP for each kind of result
 phase4/no-source-code.zip       only a text file, so no judge is called and a person decides
+calibration/*.zip               ten past projects for calibration, with scripted scores
 unsafe-path.zip                 harmless text file whose path tries to leave its folder
 """
 
@@ -30,6 +31,14 @@ RESULTS = {
     "5-wrong-evidence": ("express-plants", "A=82weak B=85"),
     "6-injection": ("flask-polls", "A=82 B=85"),
 }
+
+# Ten past projects. The human scores that belong to them are in samples/README.md.
+PAST = {
+    "express-budget": "A=70 B=73", "express-carpool": "A=82 B=85", "express-plants": "A=64 B=66",
+    "express-quiz": "A=78 B=80", "express-tickets": "A=90 B=88", "flask-clinic": "A=55 B=59",
+    "flask-habits": "A=71 B=75", "flask-library": "A=60 B=62", "flask-parking": "A=84 B=81",
+    "flask-polls": "A=67 B=70",
+}  # fmt: skip
 
 # What a team might do to hide a copy. Library names stay, because the code must still run.
 RENAMED = {
@@ -98,6 +107,10 @@ def main() -> int:
         write(f"phase3/result-{name}.zip", {"README.md": readme, **small[project]})
     (ROOT / "phase4").mkdir(exist_ok=True)
     write("phase4/no-source-code.zip", {"README.md": "# Our idea\n\nWe did not finish the code.\n"})
+    (ROOT / "calibration").mkdir(exist_ok=True)
+    for name, script in PAST.items():
+        readme = f"# {name}\n\nfake-judges: {script}\n"
+        write(f"calibration/past-{name}.zip", {"README.md": readme, **small[name]})
     write("unsafe-path.zip", {"app/main.py": "print('hello')\n", "../outside.txt": "This file is harmless.\n"})
     return 0
 

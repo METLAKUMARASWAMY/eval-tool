@@ -19,7 +19,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.models import Hackathon, HackathonStatus, Role, Rubric, RubricCriterion, RubricStatus
 from app.schemas.projects import CriterionOut, RubricActivate, RubricCreate, RubricIn, RubricOut
-from app.services import audit, evaluation
+from app.services import audit, calibration, evaluation
 
 router = APIRouter(prefix="/hackathons/{hackathon_id}/rubrics", tags=["rubrics"])
 
@@ -112,6 +112,7 @@ def _editable(db: Session, hackathon: Hackathon) -> None:
 
 def rubric_to_change(rubric_id: UUID, hackathon: AdminHackathon, db: Db) -> Rubric:
     _editable(db, hackathon)
+    calibration.not_running(db, hackathon)
     rubric = db.scalar(
         select(Rubric).where(Rubric.id == rubric_id, Rubric.hackathon_id == hackathon.id)
     )

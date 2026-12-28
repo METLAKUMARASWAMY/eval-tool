@@ -66,6 +66,7 @@ class HackathonOut(Out):
 
 class HackathonDetail(HackathonOut):
     problem_statement: str
+    is_calibration: bool
 
 
 class AuditOut(Out):
@@ -77,12 +78,21 @@ class AuditOut(Out):
     entity: str
     entity_id: str | None
     hackathon_id: UUID | None
+    hackathon_name: str | None = None
     before: dict[str, Any] | None
     after: dict[str, Any] | None
     reason: str | None
 
 
+class AuditProblem(Out):
+    # CHANGED, GAP or END
+    kind: str
+    entry_id: int
+
+
 class AuditCheck(BaseModel):
     intact: bool
-    rows_checked: int
-    first_broken_id: int | None
+    entries: int
+    problems: list[AuditProblem]
+    last_hash: str
+    note_matches: bool | None

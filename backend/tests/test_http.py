@@ -68,7 +68,7 @@ def test_large_bodies_are_refused_with_or_without_a_length_header(browser):
 def test_unexpected_errors_hide_details(as_role, monkeypatch, caplog):
     admin, _ = as_role(Role.ADMIN)
 
-    def explode(_db):
+    def explode(*_):
         raise RuntimeError("internal detail /srv/app")
 
     monkeypatch.setattr("app.api.audit.verify_chain", explode)

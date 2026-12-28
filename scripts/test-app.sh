@@ -41,6 +41,7 @@ dc up -d --build --wait >"$work/up.log" 2>&1 || { tail -40 "$work/up.log"; dc lo
 export E2E_URL=http://localhost:8089 E2E_EMAIL="selftest-$(rand 8 | tr 'A-Z' 'a-z')@example.com" E2E_PASSWORD
 E2E_PASSWORD=$(rand 28)
 dc exec -T api python -m app.cli create-admin --name "Self test" --email "$E2E_EMAIL" --password-stdin <<<"$E2E_PASSWORD"
+E2E_SEEDED=$(dc exec -T api python - < tools/seed/many.py); export E2E_SEEDED   # 200 made-up teams.
 status=0
 (cd frontend && npx playwright test "$@") || { status=1; dc logs --tail 60 worker; }
 settings 5 100 > "$work/env"      # The real limits for the outside checks.

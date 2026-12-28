@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Judge, Status } from "@/components/ui/badge";
 import type { ReasonCode } from "@/features/review/types";
 import { api } from "@/lib/api";
@@ -6,7 +6,7 @@ import type { Role } from "@/lib/session";
 
 export type HackathonStatus = "DRAFT" | "OPEN" | "CLOSED" | "PUBLISHED";
 export interface Hackathon { id: string; name: string; status: HackathonStatus; created_at: string }
-export interface HackathonDetail extends Hackathon { problem_statement: string }
+export interface HackathonDetail extends Hackathon { problem_statement: string; is_calibration: boolean }
 export interface Setup extends HackathonDetail {
   closed_at: string | null;
   similarity_threshold: number;
@@ -83,6 +83,8 @@ export interface Evaluation {
   spent_tokens: number;
   spent_usd: number;
   max_budget_usd: number | null;
+  /** 80% or more of the budget is used. */
+  budget_warning: boolean;
   limits: { judge: Judge; window: "minute" | "day"; used: number; limit: number }[];
 }
 type RawEvidence = { type: "found"; file: string; lines: string; quote: string; valid: boolean } | { type: "missing"; looked_in: string[]; valid: boolean };
@@ -132,8 +134,8 @@ export interface Report { title: string; blocks: ReportBlock[] }
 export const HACKATHON_STATUS: Record<HackathonStatus, string> = { DRAFT: "Draft", OPEN: "Open for uploads", CLOSED: "Submissions closed", PUBLISHED: "Published" };
 
 /** Everything about one hackathon has a key that starts with ["h", id], so one change can refresh it all. */
-export const useHackathonData = <T,>(id: string, path: string, options: { refetchInterval?: number; enabled?: boolean } = {}) =>
-  useQuery({ queryKey: ["h", id, path], queryFn: () => api<T>("GET", `/hackathons/${id}${path}`), ...options });
+export const useHackathonData = <T,>(id: string, path: string, { keepPrevious, ...options }: { refetchInterval?: number; enabled?: boolean; /** Show the old rows until the new ones are there. */ keepPrevious?: boolean } = {}) =>
+  useQuery({ queryKey: ["h", id, path], queryFn: () => api<T>("GET", `/hackathons/${id}${path}`), ...options, ...(keepPrevious && { placeholderData: keepPreviousData }) });
 
 export const useHackathons = () =>
   useQuery({ queryKey: ["hackathons"], queryFn: () => api<Page<Hackathon>>("GET", "/hackathons?page_size=100") });

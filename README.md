@@ -2,7 +2,7 @@
 
 Scores hackathon projects for Calibo with two independent AI judges, fixed rules and human review.
 
-**Status: Phase 4 of 6.** Accounts, hackathons, rubrics, safe uploads, the queue, the check for copies, both judges, the scoring rules, reviews by people, reports and publishing work. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Results from the fake server can never be published. The dashboard, leaderboard and exports come in Phase 5. See [PROGRESS.md](PROGRESS.md).
+**Status: Phase 5 of 6.** The dashboard, results, leaderboard, CSV export, usage, calibration and audit log work. Accounts, hackathons, rubrics, safe uploads, the queue, the check for copies, both judges, the scoring rules, reviews by people, reports and publishing work too. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Results from the fake server can never be published. [REAL_LLM_CHECKLIST.md](REAL_LLM_CHECKLIST.md) lists what is needed for real judges. The security audit and backups come in Phase 6. See [PROGRESS.md](PROGRESS.md).
 
 ## Start it on your computer
 
@@ -48,13 +48,17 @@ Every project with a final score has a report on the screen, as TXT and as PDF. 
 
 With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person. Run `docker compose up -d` after changing it. An evaluation that has started keeps its rules.
 
+## Is it accurate?
+
+Admins can check this on the **Calibration** page. Add at least 10 past projects with the scores that people gave. The app marks each one three times and shows how close it comes, also when it misses a target. Results from the fake server are labelled "Test mode, not real accuracy".
+
 ## Roles
 
 | Role | Can do |
 |---|---|
 | Admin | Everything, including accounts and the audit log |
 | Reviewer | View and review projects and download full reports, only in assigned hackathons |
-| Viewer | See teams, statuses and, after publishing, scores, only in assigned hackathons |
+| Viewer | See the dashboard, teams and statuses, and after publishing scores and the leaderboard, only in assigned hackathons |
 
 There is no sign-up. Admins create accounts on the **Accounts** page with a temporary password that must be changed at first sign-in.
 

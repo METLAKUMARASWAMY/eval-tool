@@ -58,6 +58,8 @@ class EvaluationOut(Out):
     spent_tokens: int
     spent_usd: float
     max_budget_usd: float | None
+    # 80% or more of the budget is used.
+    budget_warning: bool
     limits: list[LimitOut]
 
 

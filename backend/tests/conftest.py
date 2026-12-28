@@ -76,10 +76,12 @@ def clean(superuser: Engine) -> None:
                 " rubric_criteria, submissions, packed_files, jobs, job_events, queue_state,"
                 " plagiarism_checks, plagiarism_matches, plagiarism_decisions, model_runs,"
                 " criterion_scores, verifications, llm_usage, manual_reviews, manual_review_criteria,"
-                " review_reports, similar_pairs RESTART IDENTITY"
+                " review_reports, similar_pairs, gold_samples, calibration_runs, calibration_results"
+                " RESTART IDENTITY"
             )
         )
         db.execute(text("INSERT INTO queue_state (id) VALUES (1)"))
+        db.execute(text("UPDATE audit_head SET entries = 0, last_id = NULL, last_hash = NULL"))
     shutil.rmtree(uploads_folder(), ignore_errors=True)
 
 

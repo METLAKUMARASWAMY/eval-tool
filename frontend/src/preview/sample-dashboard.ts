@@ -56,39 +56,43 @@ export function sampleDashboard(hackathon: SampleHackathon, viewer: boolean): Da
   const projects = sampleProjects(hackathon);
   const next = random(hackathon.seed + 1);
   const counts = { ...hackathon.counts };
-  const onHold = counts.ON_HOLD ?? 0;
   if (viewer) {
-    // What the server will do for Viewers: held projects look like any other waiting project.
-    counts.QUEUED = (counts.QUEUED ?? 0) + onHold;
+    // What the server does for Viewers: held projects look like any other waiting project.
+    counts.QUEUED = (counts.QUEUED ?? 0) + (counts.ON_HOLD ?? 0) + (counts.FAILED ?? 0);
     delete counts.ON_HOLD;
+    delete counts.FAILED;
   }
   const waiting = projects.filter((p) => p.status === "QUEUED");
   const running = projects.find((p) => p.status === "EVALUATING");
-  const scored = projects.flatMap((p): ScoredProject[] =>
-    p.a === null || p.b === null ? [] : [{ team: p.team, a: p.a, b: p.b, gap: gapBetween(p.a, p.b), final: p.final }]);
-  const calls = scored.length + 9;
-  return {
+  const points = projects.flatMap((p): ScoredProject[] =>
+    p.a === null || p.b === null ? [] : [{ team_name: p.team, judge_a: p.a, judge_b: p.b, gap: gapBetween(p.a, p.b) }]);
+  const calls = points.length + 9;
+  const shared = {
     total: projects.length,
-    projects: Object.entries(counts).map(([status, count]) => ({ status: status as Status, count })),
-    onHold: viewer ? null : onHold,
-    scored,
-    criteria: hackathon.criteria.map(([name, max]) => {
+    statuses: Object.entries(counts).filter(([, count]) => count).map(([status, count]) => ({ status: status as Status, count })),
+    provisional: true, published_at: null, rubric_version: 1,
+    scores: viewer ? [] : projects.flatMap((p) => (p.final === null ? [] : [p.final])),
+  };
+  if (viewer) return shared;
+  const usage = { mode: "live", calls, failed: 0, output_tokens: calls * 3_000, milliseconds: 21_000 };
+  return {
+    ...shared,
+    points,
+    criteria: hackathon.criteria.map(([name, max_marks]) => {
       const share = 0.58 + next() * 0.2;
       const round = (v: number) => Math.round(v * 10) / 10;
-      return { name, max, a: round(max * share), b: round(max * (share + next() * 0.08 - 0.02)) };
+      return { name, max_marks, a: round(max_marks * share), b: round(max_marks * (share + next() * 0.08 - 0.02)) };
     }),
     queue: {
-      current: running ? { team: running.team, stage: "Evaluate", round: 1, elapsed: "1 min 12 s" } : null,
-      next: waiting.slice(0, 4).map((p) => ({ team: p.team, stage: "Ready to evaluate" })),
-      waiting: waiting.length,
-      finishesAt: "16:40",
+      waiting: waiting.length, paused: false, finishes_at: "2026-12-28T16:40:00Z",
+      current: running ? { team_name: running.team, kind: "EVALUATE", round: 1, started_at: "2026-12-28T15:58:00Z" } : null,
+      next: waiting.slice(0, 4).map((p) => ({ team_name: p.team, kind: "EVALUATE" as const, round: 1, started_at: null })),
     },
-    usage: viewer ? null : {
-      spent: calls * 0.024,
-      budget: 6,
+    usage: {
+      spent_usd: calls * 0.024, max_budget_usd: 6, warning: calls * 0.024 >= 4.8, paused: null,
       judges: [
-        { judge: "A", model: "openai/gpt-oss-120b", calls, tokens: calls * 61_000, cost: calls * 0.008 },
-        { judge: "B", model: "qwen/qwen3-235b-a22b-2507", calls, tokens: calls * 63_500, cost: calls * 0.016 },
+        { ...usage, judge: "A", model: "openai/gpt-oss-120b", input_tokens: calls * 58_000, cost: calls * 0.008 },
+        { ...usage, judge: "B", model: "qwen/qwen3-235b-a22b-2507", input_tokens: calls * 60_500, cost: calls * 0.016 },
       ],
     },
   };

@@ -8,6 +8,7 @@ from pydantic import AfterValidator, Field, StringConstraints
 from app.models import Decision, JobKind, JobState, Role, RubricStatus, SubmissionStatus
 from app.schemas.access import HackathonDetail
 from app.schemas.common import Out, Strict
+from app.services.results import ShownStatus
 
 
 def _no_control(value: str) -> str:
@@ -38,6 +39,7 @@ Marks = Annotated[Decimal, Field(gt=0, le=100, max_digits=4, decimal_places=1)]
 class HackathonCreate(Strict):
     name: HackathonName
     problem_statement: Problem  # type: ignore[valid-type]
+    is_calibration: bool = False
 
 
 class HackathonUpdate(Strict):
@@ -118,7 +120,7 @@ class SubmissionPublic(Out):
 
     id: UUID
     team_name: str
-    status: SubmissionStatus
+    status: ShownStatus
     uploaded_at: datetime
     # For a Viewer only after publishing.
     score: float | None = None

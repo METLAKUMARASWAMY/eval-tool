@@ -43,7 +43,7 @@ export function ProjectsPage() {
           {(f) => (
             <Select {...f} value={status ?? ""} onChange={(e) => go({ status: e.target.value })}>
               <option value="">All</option>
-              {STATUSES.filter((s) => s !== "FAILED" && !(viewer && s === "ON_HOLD")).map((s) => <option key={s} value={s}>{words(s)}</option>)}
+              {STATUSES.filter((s) => s !== "FAILED" && !(viewer ? ["ON_HOLD", "DISQUALIFIED"] : ["NOT_RANKED"]).includes(s)).map((s) => <option key={s} value={s}>{words(s)}</option>)}
             </Select>
           )}
         </Field>

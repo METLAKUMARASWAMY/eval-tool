@@ -35,6 +35,8 @@ const STATUS = {
   MANUALLY_FINALISED: ["Manually finalised", "success", UserCheck],
   PUBLISHED: ["Published", "success", Globe],
   FAILED: ["Failed", "danger", CircleX],
+  /** Only Viewers get this one. */
+  NOT_RANKED: ["Not ranked", "neutral", CircleDashed],
 } as const satisfies Record<string, readonly [string, Tone, LucideIcon]>;
 export type Status = keyof typeof STATUS;
 export const STATUSES = Object.keys(STATUS) as Status[];

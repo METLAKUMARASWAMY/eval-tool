@@ -9,8 +9,8 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | 1. Foundation, sign-in, security, design | Done. Design approved |
 | 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Approved |
 | 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Approved |
-| 4. Manual review, reports, publishing, user accounts screen (moved from Phase 5) | Done with the fake server only. Waiting for review |
-| 5. Dashboard, results, exports, usage, calibration, audit log screen | Not started |
+| 4. Manual review, reports, publishing, user accounts screen (moved from Phase 5) | Done with the fake server only. Approved |
+| 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Waiting for review |
 | 6. Full tests, security audit, documentation | Not started |
 
 ## Not tested yet
@@ -21,7 +21,10 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The CI workflow. It runs only after a push to GitHub.
 - A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
 - A container image scan, semgrep, and load with many users at once (Phase 6).
-- The dashboard and results screens still use sample data. They are connected in Phase 5.
+- **Accuracy.** Every calibration so far used the fake server. It proves the calculation, not that the real judges are good.
+- The CSV file was checked by reading it as text. It was not opened in Excel, Numbers or Google Sheets.
+- Speed was measured with 200 made-up teams on one Mac with one user, not on a server and not with many users.
+- The finish time in the live queue was tested only with fast fake answers.
 - **Publishing in the browser.** Only live results can be published, and only the fake server is used. So a successful publish was tested in the backend, with the mode set to live while the fake server still answered, and in the screen with a simulated server. In the browser only the block was tested.
 - PDF reports were opened with one PDF reader (PDFium, as in Chrome) and checked by eye. Not in Preview or Acrobat, not printed, and not checked for screen readers.
 - Names in Indian languages, Arabic, Hebrew, Thai, Chinese, Korean and others were checked by eye by someone who does not read them all.
@@ -51,6 +54,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 13. The similarity limit stays at 50%. Pairs from 40% up to the limit are shown to the Admin as "Similar, worth a look". They are information only: never on hold, never in the way of the evaluation, never sent to Reviewers or Viewers.
 14. `seed.py` line 184 in the old code counts as a real key until the owner confirms. Never use or print it.
 15. DocuMind AI is a separate project. Do not touch it.
+16. Teams see the reasons for changed marks. Reviews open only after submissions close.
 
 ## Decisions made while building Phase 1
 
@@ -112,6 +116,26 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - Viewers get a score only after publishing.
 - After publishing, everything in the hackathon is read-only.
 
+## Decisions made while building Phase 5
+
+- **One source for all numbers.** `services/results.py` makes one list of teams. The dashboard, results page, leaderboard and CSV file are made from it, so they cannot differ. A bar, a number and a link use the same filters.
+- **Viewers.** Private values are removed from that list before it is counted, sorted or filtered, so even the order of the rows says nothing. The replies for Viewers have their own classes without fields for judges, reasons or matches.
+- **"Disqualified" is now "Not ranked" for Viewers**, also on the Projects page. A team is disqualified only as a copy, so the word itself is plagiarism information.
+- Results count one row for each team. The Projects page still lists every upload.
+- The leaderboard uses one rubric version: the active one. Equal scores share a rank and the next one is skipped (1, 2, 2, 4). The rank is the place in the whole hackathon, also in a filtered list.
+- Viewers can export CSV with the columns they can see. Every export is in the audit log.
+- CSV: a cell that starts with = + - @ (also their wide forms, and after spaces) gets an apostrophe in front.
+- The warning at 80% is there for the budget of a hackathon and for the token limits of a provider. The evaluation stops before a request that could go over the budget, so it can stop below 100%.
+- **A calibration set is a hackathon that only Admins see.** So it uses the same gate, judges, rules, queue and budget. It has no members, is never on a leaderboard and can never be published.
+- Calibration: at least 10 projects, 3 repeats. Errors use every repeat, the order (Spearman) uses the average of each project. Results without an automatic score are counted and shown, not hidden. There is no report from a part of a run, and finished results cannot be changed or deleted, not even by the app.
+- **Audit log.** The hash chain could not see that the newest entries were deleted. Now the database also keeps the number of entries and the last hash. Somebody who controls the whole database could still forge everything, so the screen shows a code to save elsewhere, which finds that as well.
+- The charts are loaded only with the pages that show them.
+- The Settings screen and the search in the top bar were not part of this phase. They are proposed for Phase 6.
+
+## Before real LLMs
+
+The full list for the owner is in [REAL_LLM_CHECKLIST.md](REAL_LLM_CHECKLIST.md). Nothing on it was done yet.
+
 ## Similarity measurements (limit unchanged at 50%)
 
 From `scripts/measure-similarity.sh`, with 11 small projects. "50% copied" means that half of the lines of the new project come from the other team.
@@ -129,7 +153,6 @@ A limit of 45% would catch 96% of the half-copied projects, and 40% would catch 
 
 ## To do later
 
-- Phase 5: a screen for the audit log. Its API works now.
-- Before real LLMs: internet access for the worker to the provider only, keys in `.env`, and a small calibration run.
-- Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, load the charts only when needed.
+- Before real LLMs: see REAL_LLM_CHECKLIST.md.
+- Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, the Settings screen and the search in the top bar.
 - Needed from the owner: logo file, LLM keys (in `.env`), production domain and certificate.

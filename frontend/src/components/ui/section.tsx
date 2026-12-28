@@ -18,7 +18,7 @@ export function Panel({ title, description, action, children, className, flush }
   return (
     <section aria-labelledby={id} className={cn("min-w-0 rounded-md border bg-surface shadow-sm", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-48">
           <h2 id={id} className="text-base font-semibold">{title}</h2>
           {description && <p className="text-[13px] text-muted">{description}</p>}
         </div>

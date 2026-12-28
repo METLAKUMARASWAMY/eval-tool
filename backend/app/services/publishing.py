@@ -58,6 +58,8 @@ def blockers(db: Session, hackathon: Hackathon) -> list[str]:
     if hackathon.status == HackathonStatus.PUBLISHED:
         return ["The results are already published."]
     found = []
+    if hackathon.is_calibration:
+        found.append("A calibration set can never be published.")
     if hackathon.status != HackathonStatus.CLOSED:
         found.append("Submissions are not closed.")
     undecided = db.scalar(

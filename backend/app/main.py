@@ -8,13 +8,16 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api import (
     audit,
     auth,
+    calibration,
     evaluation,
     hackathons,
     plagiarism,
     queue,
+    results,
     reviews,
     rubrics,
     submissions,
+    usage,
     users,
 )
 from app.api.deps import Db
@@ -63,6 +66,9 @@ def create_app() -> FastAPI:
         plagiarism,
         evaluation,
         reviews,
+        results,
+        calibration,
+        usage,
         queue,
         audit,
     ):

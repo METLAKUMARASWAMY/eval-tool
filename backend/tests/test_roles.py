@@ -41,6 +41,8 @@ REVIEW = {
     "justification": "It works as the problem statement asks.",
 }
 
+SCORES = {"scores": [{"submission_id": str(UUID(int=1)), "human_score": 70}]}
+
 # (method, path): (body, expected status for not signed in, Viewer, Reviewer, Admin)
 # Viewer and Reviewer are assigned to {hackathon_id}.
 MATRIX = {
@@ -102,6 +104,15 @@ MATRIX = {
     ("GET", f"{H}/submissions/{{submission_id}}/team-report/{{kind}}"): (
         None, 401, 403, 403, 404,
     ),
+    ("GET", f"{H}/dashboard"): (None, 401, 200, 200, 200),
+    ("GET", f"{H}/results"): (None, 401, 200, 200, 200),
+    ("GET", f"{H}/results/csv"): (None, 401, 200, 200, 200),
+    # 404: the Admin gets in, but this is not a calibration set. test_calibration.py uses one.
+    ("GET", f"{H}/calibration"): (None, 401, 403, 403, 404),
+    ("PUT", f"{H}/calibration/scores"): (SCORES, 401, 403, 403, 404),
+    ("POST", f"{H}/calibration"): ({"projects": 10}, 401, 403, 403, 404),
+    ("POST", f"{H}/calibration/stop"): (None, 401, 403, 403, 404),
+    ("GET", "/api/v1/usage"): (None, 401, 403, 403, 200),
     ("GET", f"{H}/publish"): (None, 401, 403, 403, 200),
     ("POST", f"{H}/publish"): ({"projects": 1}, 401, 403, 403, 409),
     ("GET", f"{H}/queue"): (None, 401, 403, 403, 200),

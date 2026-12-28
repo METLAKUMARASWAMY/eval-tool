@@ -31,7 +31,7 @@ from app.models import (
     SubmissionStatus,
     Verification,
 )
-from app.services import audit, evaluation, gate, jobs
+from app.services import audit, calibration, evaluation, gate, jobs
 from app.services.evidence import is_valid, packed_files
 from app.services.scoring import Marks, decide
 from app.services.status import move
@@ -314,21 +314,20 @@ def verify_stage(make: sessionmaker[Session], job_id: int) -> None:
         result = decide(
             number, marks_a, marks_b, submission.flags, rules.get("reevaluation_round", True)
         )
-        db.add(
-            Verification(
-                submission_id=submission.id,
-                rubric_id=a.rubric_id,
-                round=number,
-                run_a=a.id,
-                run_b=b.id,
-                total_a=marks_a.total,
-                total_b=marks_b.total,
-                gap=result.gap,
-                outcome=result.outcome,
-                reasons=list(result.reasons),
-                final_score=result.final_score,
-            )
+        check = Verification(
+            submission_id=submission.id,
+            rubric_id=a.rubric_id,
+            round=number,
+            run_a=a.id,
+            run_b=b.id,
+            total_a=marks_a.total,
+            total_b=marks_b.total,
+            gap=result.gap,
+            outcome=result.outcome,
+            reasons=list(result.reasons),
+            final_score=result.final_score,
         )
+        db.add(check)
         if result.outcome == Outcome.ROUND_2:
             move(submission, SubmissionStatus.EVALUATING)
             jobs.add(db, JobKind.EVALUATE, hackathon.id, submission.id).round = 2
@@ -352,5 +351,7 @@ def verify_stage(make: sessionmaker[Session], job_id: int) -> None:
                     "rubric_version": db.get_one(Rubric, a.rubric_id).version,
                 },
             )
+            if hackathon.is_calibration:
+                calibration.record(db, hackathon, check, get_core_settings())
         jobs.finish(db, job, result.outcome.value)
         db.commit()

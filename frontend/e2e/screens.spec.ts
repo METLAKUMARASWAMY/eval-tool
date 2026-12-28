@@ -84,5 +84,5 @@ test("keyboard only: menu, search and hackathon switcher", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitemcheckbox").nth(1)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Health Access Sprint. 41 submissions")).toBeVisible();
+  await expect(page.getByText("Health Access Sprint. 41 projects")).toBeVisible();
 });

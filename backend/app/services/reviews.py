@@ -53,6 +53,8 @@ def why_not(hackathon: Hackathon, submission: Submission, rubric: Rubric | None)
     """Why this project cannot be reviewed now. None when it can."""
     if hackathon.status == HackathonStatus.PUBLISHED:
         return "The results are published, so nothing can change."
+    if hackathon.is_calibration:
+        return "Projects of a calibration set are not reviewed."
     if submission.status not in OPEN:
         return "This project does not need a review."
     if submission.is_kept is not True:

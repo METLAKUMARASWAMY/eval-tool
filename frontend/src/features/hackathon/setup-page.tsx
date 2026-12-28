@@ -160,7 +160,7 @@ export function SetupPage() {
           {(data) => (
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <Details setup={data} />
-              <div className="grid gap-4"><StatusPanel setup={data} /><Starter setup={data} /><Members id={data.id} /></div>
+              <div className="grid gap-4"><StatusPanel setup={data} /><Starter setup={data} />{!hackathon.is_calibration && <Members id={data.id} />}</div>
             </div>
           )}
         </Loaded>

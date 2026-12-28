@@ -119,8 +119,9 @@ test("from a new hackathon to separate plagiarism decisions, with the sample ZIP
     await other.getByLabel("New password", { exact: true }).fill(own);
     await other.getByLabel("Repeat new password").fill(own);
     await other.getByRole("button", { name: "Save password" }).click();
-    const reply = other.waitForResponse((r) => r.url().includes("/submissions?"));
     await other.getByRole("link", { name: new RegExp(name) }).click();
+    const reply = other.waitForResponse((r) => r.url().includes("/submissions?"));
+    await other.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
     const text = await (await reply).text();
     expect(text).toContain("Birch");
     expect(text).not.toMatch(/HOLD|flags|problem|file_name|is_kept/);

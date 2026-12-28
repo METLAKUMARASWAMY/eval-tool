@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
+import { useNavigate } from "react-router";
 import { JudgeMark } from "@/components/ui/badge";
 import { ChartFrame } from "@/features/dashboard/chart-frame";
 import type { DashboardData, ScoredProject } from "@/features/dashboard/types";
+import { type Filters, LEADERBOARD, gapBins, scoreBins } from "@/features/results/filters";
 import { formatMark } from "@/lib/marks";
 
 const axis = { stroke: "var(--grid)", tick: { fill: "var(--muted)", fontSize: 12 }, tickLine: false };
@@ -14,7 +16,9 @@ const Tip = ({ children }: { children: ReactNode }) => (
   <div className="nums rounded-md border bg-surface px-3 py-2 text-[13px] shadow-pop">{children}</div>
 );
 
-interface Bin { label: string; range: string; count: number }
+interface Bin { label: string; range: string; count: number; filters: Filters }
+/** Turns filters into the address of the results page. */
+export type ResultsHref = (filters: Filters) => string;
 
 /** Whole, round steps: 1, 2, 5, 10, 20, 50 ... */
 function countTicks(max: number): number[] {
@@ -24,7 +28,8 @@ function countTicks(max: number): number[] {
   return Array.from({ length: Math.ceil(Math.max(1, max) / step) + 1 }, (_, i) => i * step);
 }
 
-function Histogram({ bins, unit, limitAfter }: { bins: Bin[]; unit: string; limitAfter?: string }) {
+function Histogram({ bins, unit, limitAfter, href }: { bins: Bin[]; unit: string; limitAfter?: string; href: ResultsHref }) {
+  const navigate = useNavigate();
   const ticks = countTicks(Math.max(...bins.map((b) => b.count)));
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -40,7 +45,7 @@ function Histogram({ bins, unit, limitAfter }: { bins: Bin[]; unit: string; limi
             return active && bin ? <Tip><strong className="font-semibold">{plural(bin.count)}</strong><br />{bin.range}</Tip> : null;
           }}
         />
-        <Bar dataKey="count" fill="var(--primary)" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+        <Bar dataKey="count" fill="var(--primary)" className="cursor-pointer" onClick={(bar) => { const bin = bar.payload as Bin | undefined; if (bin) void navigate(href(bin.filters)); }} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
         {limitAfter && (
           <ReferenceLine x={limitAfter} position="end" stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="6 4"
             label={{ value: "Limit 5.0", position: "top", fill: "var(--muted)", fontSize: 12 }} />
@@ -50,34 +55,25 @@ function Histogram({ bins, unit, limitAfter }: { bins: Bin[]; unit: string; limi
   );
 }
 
-export function ScoreDistribution({ projects }: { projects: ScoredProject[] }) {
-  const finals = projects.flatMap((p) => (p.final === null ? [] : [p.final]));
-  const start = Math.min(...finals.map((f) => Math.floor(f / 5) * 5), 95);
-  const bins: Bin[] = [];
-  for (let low = start; low < 100; low += 5) {
-    const last = low === 95;
-    const count = finals.filter((f) => f >= low && (f < low + 5 || last)).length;
-    bins.push({ label: String(low), range: last ? "95.0 to 100" : `${low}.0 to ${low + 4}.9`, count });
-  }
+export function ScoreDistribution({ scores, provisional, href }: { scores: number[]; provisional: boolean; href: ResultsHref }) {
+  const bins = scoreBins(scores);
   return (
-    <ChartFrame title="Final scores" description={`${plural(finals.length)} with a final score`} columns={["Score", "Projects"]} rows={bins.map((b) => [b.range, b.count])}>
-      <Histogram bins={bins} unit="Final score, in groups of 5" />
+    <ChartFrame title="Final scores" description={`${plural(scores.length)} with a final score${provisional && scores.length ? ". Provisional until published" : ""}`} columns={["Score", "Projects"]}
+      rows={bins.map((b) => [b.range, b.count])} hrefs={bins.map((b) => (b.count ? href(b.filters) : undefined))}
+      open={{ href: href(LEADERBOARD), label: `Open the leaderboard with ${plural(scores.length)}` }} empty={scores.length ? undefined : "No project has a final score yet."}>
+      <Histogram bins={bins} unit="Final score, in groups of 5" href={href} />
     </ChartFrame>
   );
 }
 
-export function GapDistribution({ projects }: { projects: ScoredProject[] }) {
-  // Each bar holds gaps above the previous whole number, so a gap of exactly 5.0 is within the limit.
-  const top = Math.max(8, Math.ceil(Math.max(...projects.map((p) => p.gap), 0)));
-  const bins = Array.from({ length: top }, (_, i): Bin => ({
-    label: String(i + 1),
-    range: i ? `Gap of ${i}.1 to ${i + 1}.0` : "Gap of 0.0 to 1.0",
-    count: projects.filter((p) => (p.gap > i || (i === 0 && p.gap === 0)) && p.gap <= i + 1).length,
-  }));
+export function GapDistribution({ projects, href }: { projects: ScoredProject[]; href: ResultsHref }) {
+  const bins = gapBins(projects.map((p) => p.gap));
   const over = projects.filter((p) => p.gap > 5).length;
   return (
-    <ChartFrame title="Gap between judges" description={`Latest round. ${plural(over)} above the 5.0 limit`} columns={["Gap", "Projects"]} rows={bins.map((b) => [b.range, b.count])}>
-      <Histogram bins={bins} unit="Gap in marks, up to" limitAfter="5" />
+    <ChartFrame title="Gap between judges" description={`Latest round. ${plural(over)} above the 5.0 limit`} columns={["Gap", "Projects"]}
+      rows={bins.map((b) => [b.range, b.count])} hrefs={bins.map((b) => (b.count ? href(b.filters) : undefined))}
+      open={{ href: href({ has: "judges", sort: "gap", descending: "true" }), label: `Open ${plural(projects.length)} by gap` }} empty={projects.length ? undefined : "No project was marked by both judges yet."}>
+      <Histogram bins={bins} unit="Gap in marks, up to" limitAfter="5" href={href} />
     </ChartFrame>
   );
 }
@@ -89,8 +85,8 @@ const Triangle = ({ cx = 0, cy = 0 }: { cx?: number; cy?: number }) => (
   <path d={`M${cx} ${cy - 6}l5.5 10h-11z`} fill="var(--warning)" stroke="var(--surface)" strokeWidth={1} />
 );
 
-export function JudgeAgreement({ projects }: { projects: ScoredProject[] }) {
-  const low = Math.min(90, Math.floor(Math.min(...projects.flatMap((p) => [p.a, p.b])) / 10) * 10);
+export function JudgeAgreement({ projects, href }: { projects: ScoredProject[]; href: ResultsHref }) {
+  const low = Math.min(90, Math.floor(Math.min(...projects.flatMap((p) => [p.judge_a, p.judge_b])) / 10) * 10);
   const ticks = Array.from({ length: (100 - low) / 10 + 1 }, (_, i) => low + i * 10);
   const within = projects.filter((p) => p.gap <= 5);
   const over = projects.filter((p) => p.gap > 5);
@@ -99,7 +95,9 @@ export function JudgeAgreement({ projects }: { projects: ScoredProject[] }) {
       title="Judge A against Judge B"
       description="Each mark is one project. On the line, both judges agree"
       columns={["Team", "Judge A", "Judge B", "Gap"]}
-      rows={projects.map((p) => [p.team, formatMark(p.a), formatMark(p.b), formatMark(p.gap)])}
+      rows={projects.map((p) => [p.team_name, formatMark(p.judge_a), formatMark(p.judge_b), formatMark(p.gap)])}
+      open={{ href: href({ has: "judges" }), label: `Open ${plural(projects.length)} with marks from both judges` }}
+      empty={projects.length ? undefined : "No project was marked by both judges yet."}
       legend={
         <div className="flex flex-wrap gap-x-5 text-[13px] text-muted">
           <span className="flex items-center gap-1.5"><svg className="size-3" viewBox="0 0 12 12" aria-hidden><Dot cx={6} cy={6} /></svg>Gap up to 5.0</span>
@@ -110,8 +108,8 @@ export function JudgeAgreement({ projects }: { projects: ScoredProject[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ ...margin, left: 4 }} accessibilityLayer={false}>
           <CartesianGrid stroke="var(--grid)" />
-          <XAxis type="number" dataKey="a" domain={[low, 100]} ticks={ticks} {...axis} label={axisLabel("Judge A total")} />
-          <YAxis type="number" dataKey="b" domain={[low, 100]} ticks={ticks} {...axis} axisLine={false} width={52}
+          <XAxis type="number" dataKey="judge_a" domain={[low, 100]} ticks={ticks} {...axis} label={axisLabel("Judge A total")} />
+          <YAxis type="number" dataKey="judge_b" domain={[low, 100]} ticks={ticks} {...axis} axisLine={false} width={52}
             label={{ value: "Judge B total", angle: -90, position: "insideLeft", offset: 4, fill: "var(--muted)", fontSize: 12, style: { textAnchor: "middle" } }} />
           <ReferenceLine segment={[{ x: low, y: low }, { x: 100, y: 100 }]} stroke="var(--control)" strokeWidth={1.5} />
           <Tooltip
@@ -119,7 +117,7 @@ export function JudgeAgreement({ projects }: { projects: ScoredProject[] }) {
             isAnimationActive={false}
             content={({ active, payload }) => {
               const p = payload?.[0]?.payload as ScoredProject | undefined;
-              return active && p ? <Tip><strong className="font-semibold">{p.team}</strong><br />Judge A {formatMark(p.a)}, Judge B {formatMark(p.b)}<br />Gap {formatMark(p.gap)}</Tip> : null;
+              return active && p ? <Tip><strong className="font-semibold">{p.team_name}</strong><br />Judge A {formatMark(p.judge_a)}, Judge B {formatMark(p.judge_b)}<br />Gap {formatMark(p.gap)}</Tip> : null;
             }}
           />
           <Scatter data={within} shape={<Dot />} isAnimationActive={false} />
@@ -130,13 +128,15 @@ export function JudgeAgreement({ projects }: { projects: ScoredProject[] }) {
   );
 }
 
-export function CriterionAverages({ criteria }: { criteria: DashboardData["criteria"] }) {
+export function CriterionAverages({ criteria, count, href }: { criteria: NonNullable<DashboardData["criteria"]>; count: number; href: ResultsHref }) {
   return (
     <ChartFrame
       title="Average mark by criterion"
-      description="Bar length is the share of that criterion's maximum"
+      description={`From ${plural(count)}. Bars show the share of the maximum`}
+      open={{ href: href({ has: "judges" }), label: `Open ${plural(count)} behind these averages` }}
+      empty={criteria.length ? undefined : "No project was marked by both judges yet."}
       columns={["Criterion", "Maximum", "Judge A", "Judge B"]}
-      rows={criteria.map((c) => [c.name, c.max, formatMark(c.a), formatMark(c.b)])}
+      rows={criteria.map((c) => [c.name, c.max_marks, formatMark(c.a), formatMark(c.b)])}
       legend={
         <div className="flex gap-5 text-[13px] text-muted">
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-5 rounded-sm bg-judge-a" />Judge A</span>
@@ -144,14 +144,14 @@ export function CriterionAverages({ criteria }: { criteria: DashboardData["crite
         </div>
       }
     >
-      <ul className="flex h-full flex-col justify-between">
+      <ul className="flex h-full flex-col justify-between gap-1 overflow-y-auto" tabIndex={0} aria-label="Average mark by criterion">
         {criteria.map((c) => (
           <li key={c.name} className="grid grid-cols-[7.5rem_1fr] items-center gap-3 sm:grid-cols-[10rem_1fr]">
-            <span className="text-[13px] leading-tight">{c.name} <span className="text-muted">/ {c.max}</span></span>
+            <span className="text-[13px] leading-tight">{c.name} <span className="text-muted">/ {c.max_marks}</span></span>
             <span className="grid gap-0.5">
               {(["a", "b"] as const).map((key) => (
                 <span key={key} className="flex items-center gap-2">
-                  <span className={`h-2.5 rounded-r-sm ${key === "a" ? "bg-judge-a" : "fill-judge-b-stripes"}`} style={{ width: `calc(${(c[key] / c.max) * 100}% - 3.5rem * ${c[key] / c.max})` }} />
+                  <span className={`h-2.5 rounded-r-sm ${key === "a" ? "bg-judge-a" : "fill-judge-b-stripes"}`} style={{ width: `calc(${(c[key] / c.max_marks) * 100}% - 3.5rem * ${c[key] / c.max_marks})` }} />
                   <span className="nums text-xs leading-none text-muted"><span className="sr-only">Judge {key.toUpperCase()} </span>{formatMark(c[key])}</span>
                 </span>
               ))}

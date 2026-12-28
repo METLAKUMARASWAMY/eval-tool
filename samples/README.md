@@ -66,4 +66,35 @@ Put a line like `fake-judges: A=70,72 B=90,75` into the README of your own ZIP t
 
 Finished examples are in `reports/`.
 
+## Part 4: dashboard, results, calibration and audit log
+
+Use the hackathon from part 2 or 3.
+
+1. Open **Dashboard**. Click a number, a bar or a link under a chart. The list that opens has the same number of projects.
+2. Open **Results** and choose **Leaderboard**. All scores are marked "Provisional". Sort a column, hide one with **Columns**, and choose **Export CSV**.
+3. Sign in as the Viewer. The dashboard shows only counts. There are no judges, holds, costs or scores.
+4. As Admin, open **Usage**. It shows what real judges would have cost.
+5. On **Queue**, choose **Change budget** and enter a little more than what is used. A yellow warning appears at 80%.
+6. Open **Audit log** and choose **Check the log**.
+
+### Calibration
+
+1. Open **Calibration** and choose **New calibration set**. Make a rubric (60 and 40 marks), open the set on **Setup**, upload all ten files from `calibration/`, and close submissions.
+2. On **Runs and scores**, enter these made-up human scores and save them:
+
+| Project | Human score | Fake judges A, B |
+|---|---|---|
+| Past express budget | 70 | 70, 73 |
+| Past express carpool | 84 | 82, 85 |
+| Past express plants | 58 | 64, 66 |
+| Past express quiz | 77 | 78, 80 |
+| Past express tickets | 91 | 90, 88 |
+| Past flask clinic | 50 | 55, 59 |
+| Past flask habits | 72 | 71, 75 |
+| Past flask library | 65 | 60, 62 |
+| Past flask parking | 74 | 84, 81 |
+| Past flask polls | 68 | 67, 70 |
+
+3. Choose **Start a run**. It takes about a minute. The result for the app: average distance 4.30 (met), within 5 marks 70% (**missed**, the target is 80%), average difference +3.50, so a little too generous.
+
 `python3 scripts/make-samples.py` makes the ZIP files again from `samples/src/`.

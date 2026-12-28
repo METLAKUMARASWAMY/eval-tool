@@ -7,6 +7,7 @@ import { EmptyState, NoPermission, Notice } from "@/components/ui/states";
 import { DashboardView } from "@/features/dashboard/dashboard-view";
 import { CodeViewer } from "@/features/review/code-viewer";
 import { ReviewView } from "@/features/review/review-view";
+import { query } from "@/features/results/filters";
 import { AppShell } from "@/layout/app-shell";
 import { DESIGN_NAV, GENERAL_NAV, HACKATHON_NAV, type NavItem } from "@/layout/nav";
 import { formatMark } from "@/lib/marks";
@@ -16,7 +17,7 @@ import { SAMPLE_HACKATHONS, sampleDashboard, sampleProjects } from "@/preview/sa
 import { SAMPLE_REVIEW } from "@/preview/sample-review";
 
 const BASE = "/preview";
-const PHASE: Record<string, number> = { results: 5, usage: 5, calibration: 5, audit: 5, settings: 5 };
+const PHASE: Record<string, number> = { settings: 6 };
 const BUILT = [...HACKATHON_NAV, ...GENERAL_NAV, DESIGN_NAV];
 interface Context { role: Role; hackathon: (typeof SAMPLE_HACKATHONS)[number] }
 
@@ -37,7 +38,7 @@ function PreviewShell() {
       onSignOut={() => navigate("/")}
       navGroups={[{ label: "This hackathon", items: links(HACKATHON_NAV) }, ...(general.length ? [{ label: "Organisation", items: general }] : []), { label: "Preview", items: links([DESIGN_NAV]) }]}
       hackathons={{ items: SAMPLE_HACKATHONS, currentId: hackathonId, onSelect: setHackathonId }}
-      search={sampleProjects(hackathon).map((p) => ({ id: p.id, label: p.team, detail: p.final === null ? "No final score" : formatMark(p.final), href: `${BASE}/results?team=${encodeURIComponent(p.team)}` }))}
+      search={sampleProjects(hackathon).map((p) => ({ id: p.id, label: p.team, detail: p.final === null ? "No final score" : formatMark(p.final), href: `${BASE}/results?search=${encodeURIComponent(p.team)}` }))}
       crumbs={
         isReview
           ? [{ label: hackathon.name, href: `${BASE}/dashboard` }, { label: "Review queue", href: `${BASE}/reviews` }, { label: SAMPLE_REVIEW.team }]
@@ -66,7 +67,7 @@ function DashboardPreview() {
       key={hackathon.id}
       hackathon={hackathon.name}
       data={sampleDashboard(hackathon, role === "VIEWER")}
-      resultsHref={(status) => `${BASE}/results${status ? `?status=${status}` : ""}`}
+      resultsHref={(filters) => `${BASE}/results?${query(filters)}`}
       reviewHref={role === "VIEWER" ? undefined : `${BASE}/reviews/sample`}
     />
   );
@@ -86,11 +87,11 @@ function ReviewPreview() {
 
 function LaterPage() {
   const { section = "" } = useParams();
-  const [query] = useSearchParams();
+  const [params] = useSearchParams();
   const page = BUILT.find((item) => item.path === section);
   if (!page) return <Navigate to={`${BASE}/dashboard`} replace />;
-  const status = STATUSES.find((s) => s === query.get("status")) as Status | undefined;
-  const team = query.get("team");
+  const status = STATUSES.find((s) => s === params.get("status")) as Status | undefined;
+  const team = params.get("search");
   return (
     <>
       <PageHeader title={page.label} />

@@ -29,7 +29,7 @@ from app.schemas.results import (
     RoundOut,
     RunOut,
 )
-from app.services import audit, evaluation
+from app.services import audit, evaluation, usage
 
 router = APIRouter(prefix="/hackathons/{hackathon_id}", tags=["evaluation"])
 
@@ -62,6 +62,7 @@ def _out(db: Db, hackathon: Hackathon) -> EvaluationOut:
         spent_tokens=tokens,
         spent_usd=float(money),
         max_budget_usd=hackathon.max_budget_usd,
+        budget_warning=usage.near(money, hackathon.max_budget_usd),
         limits=[
             LimitOut.model_validate(limit)
             for judge in settings.judges
@@ -88,6 +89,8 @@ def start_evaluation(
     body: EvaluationStart, hackathon: AdminHackathon, admin: AdminUser, db: Db
 ) -> EvaluationOut:
     _changeable(db, hackathon, started=False)
+    if hackathon.is_calibration:
+        raise AppError(409, "CALIBRATION", "Start this set on its Calibration page.")
     plan = evaluation.start(db, hackathon, get_settings(), body.projects, body.max_budget_usd)
     audit.record(
         db,
@@ -168,6 +171,14 @@ def get_result(submission_id: UUID, hackathon: ReviewerHackathon, db: Db) -> Res
     ).all()
     current = [row[0] for row in rows if row[0].superseded_at is None]
     rubric = db.get(Rubric, current[0].rubric_id) if current else None
+    place = {c.id: n for n, c in enumerate(rubric.criteria)} if rubric else {}
+
+    def run_out(run: ModelRun) -> RunOut:
+        """The marks in the order of the rubric. The database returns them in any order."""
+        shown = RunOut.model_validate(run)
+        shown.scores.sort(key=lambda score: place[score.criterion_id])
+        return shown
+
     rounds, modes = [], set()
     for check in current:
         runs = {"A": db.get_one(ModelRun, check.run_a), "B": db.get_one(ModelRun, check.run_b)}
@@ -179,7 +190,7 @@ def get_result(submission_id: UUID, hackathon: ReviewerHackathon, db: Db) -> Res
                 outcome=check.outcome,
                 reasons=check.reasons,
                 final_score=check.final_score,
-                judges={name: RunOut.model_validate(run) for name, run in runs.items()},
+                judges={name: run_out(run) for name, run in runs.items()},
             )
         )
     return ResultOut(

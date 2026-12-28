@@ -185,6 +185,7 @@ test("accounts, reviews, reports and publishing, with the sample ZIPs", async ({
   await test.step("a Viewer cannot review, or open or download reports", async () => {
     const viewer = await firstSignIn(browser, people.viewer, temporary.viewer!);
     await viewer.getByRole("link", { name }).click();
+    await viewer.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
     await expect(viewer.getByRole("cell", { name: /Łukasz/ })).toBeVisible();
     await expect(viewer.getByRole("columnheader", { name: "Score" })).toHaveCount(0);
     for (const path of ["reviews", `reviews/${far}`, "publish", "plagiarism"]) {

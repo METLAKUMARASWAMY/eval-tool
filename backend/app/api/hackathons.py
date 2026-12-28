@@ -42,8 +42,10 @@ def list_hackathons(
     db: Db,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+    calibration: bool = False,
 ) -> Page[HackathonOut]:
-    query = select(Hackathon)
+    # Calibration sets have no members, so only an Admin ever finds one.
+    query = select(Hackathon).where(Hackathon.is_calibration.is_(calibration))
     if identity.user.role != Role.ADMIN:
         query = query.join(HackathonMember).where(HackathonMember.user_id == identity.user.id)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
@@ -72,7 +74,10 @@ def _free_name(db: Session, name: str, own_id: UUID | None = None) -> None:
 def create_hackathon(body: HackathonCreate, admin: AdminUser, db: Db) -> HackathonOut:
     _free_name(db, body.name)
     hackathon = Hackathon(
-        name=body.name, problem_statement=body.problem_statement, created_by=admin.user.id
+        name=body.name,
+        problem_statement=body.problem_statement,
+        is_calibration=body.is_calibration,
+        created_by=admin.user.id,
     )
     db.add(hackathon)
     db.flush()
@@ -283,6 +288,8 @@ def list_members(hackathon: AdminHackathon, db: Db) -> list[MemberOut]:
 
 @router.put("/{hackathon_id}/members/{user_id}", status_code=204)
 def add_member(user_id: UUID, hackathon: AdminHackathon, admin: AdminUser, db: Db) -> None:
+    if hackathon.is_calibration:
+        raise AppError(409, "CALIBRATION", "Only Admins can open a calibration set.")
     user = db.get(User, user_id)
     if user is None:
         raise not_found("user")

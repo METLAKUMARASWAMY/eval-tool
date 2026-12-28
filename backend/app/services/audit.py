@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog
+from app.models import AuditHead, AuditLog
 
 GENESIS = "0" * 64
 _CHAIN_LOCK = 4_201_977  # Any fixed number; it makes audit writers take turns.
@@ -75,13 +75,47 @@ def record(
     db.flush()
 
 
-def verify_chain(db: Session) -> tuple[int, int | None]:
-    """Return how many rows were checked and the ID of the first broken row, if any."""
-    expected, checked = GENESIS, 0
-    query = select(AuditLog).order_by(AuditLog.id).execution_options(yield_per=500)
-    for row in db.scalars(query):
-        checked += 1
-        if row.prev_hash != expected or _row_hash(row) != row.row_hash:
-            return checked, row.id
+MAX_PROBLEMS = 50
+
+
+@dataclass(frozen=True)
+class Problem:
+    """CHANGED: this entry is not what was written. GAP: something before it is missing or was
+    replaced. END: the newest entries are missing."""
+
+    kind: str
+    entry_id: int
+
+
+@dataclass(frozen=True)
+class Check:
+    entries: int
+    problems: list[Problem]
+    # The hash of the last entry. Written down elsewhere, it proves later that nothing changed.
+    last_hash: str
+    # Whether an entry number and hash from such a note are still true. None: nothing to compare.
+    note_matches: bool | None = None
+
+
+def verify_chain(db: Session, note: tuple[int, str] | None = None) -> Check:
+    """Calculate every hash again and compare it with the chain and with the head."""
+    head = db.execute(select(AuditHead.entries, AuditHead.last_id, AuditHead.last_hash)).one()
+    expected, entries, last_id = GENESIS, 0, 0
+    problems: list[Problem] = []
+    matches = False if note else None
+    # Entries that are written while this runs are after the head, so they are left out.
+    query = select(AuditLog).where(AuditLog.id <= (head.last_id or 0)).order_by(AuditLog.id)
+    for row in db.scalars(query.execution_options(yield_per=500)):
+        entries, last_id = entries + 1, row.id
+        if row.prev_hash != expected:
+            problems.append(Problem("GAP", row.id))
+        if _row_hash(row) != row.row_hash:
+            problems.append(Problem("CHANGED", row.id))
+        elif note == (entries, row.row_hash):
+            matches = True
         expected = row.row_hash
-    return checked, None
+    as_expected = head.entries == entries and head.last_hash == (expected if entries else None)
+    # A gap in the middle also changes the number of entries. That is reported above already.
+    if not as_expected and (head.last_id != last_id or not problems):
+        problems.append(Problem("END", last_id))
+    return Check(entries, problems[:MAX_PROBLEMS], expected, matches)
