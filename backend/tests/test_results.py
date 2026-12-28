@@ -462,6 +462,15 @@ def test_normal_names_stay_as_they_are(ready, team):
     assert next(csv.DictReader(io.StringIO(raw)))["Team"] == team
 
 
+def test_empty_cells_stay_empty(many):
+    assert safe_cell("") == ""
+    rows = many.csv()
+    for row in rows:
+        assert "'" not in {value for name, value in row.items() if name != "Team"}
+        assert bool(row["Reasons for review"]) == (row["Status"] == "Needs review" or
+                                                   row["Decided by"] == "Person")  # fmt: skip
+
+
 @pytest.mark.parametrize("cell", ["  =1+1", "\t@x", "\u00a0+1", "\r=1", "\n-1", "\tplain"])
 def test_hidden_spaces_do_not_help_a_formula(cell):
     """Team names cannot start like this, because they are trimmed. The rule does not rely on it."""

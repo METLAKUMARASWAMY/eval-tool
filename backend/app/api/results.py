@@ -102,7 +102,11 @@ _FORMULA = ("=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20")
 
 def safe_cell(text: str) -> str:
     """An apostrophe in front makes a spreadsheet show the text instead of running it."""
-    return f"'{text}" if text.lstrip().startswith(_FORMULA) or text[:1] in "\t\r\n" else text
+    return (
+        f"'{text}"
+        if text.lstrip().startswith(_FORMULA) or text.startswith(("\t", "\r", "\n"))
+        else text
+    )
 
 
 def _number(value: Decimal | int | None) -> str:
