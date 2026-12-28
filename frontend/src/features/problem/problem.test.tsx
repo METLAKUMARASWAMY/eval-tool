@@ -41,9 +41,11 @@ function open(page: React.ReactNode, role: Role = "ADMIN", status = "CLOSED") {
   const router = createMemoryRouter([{ element: <Outlet context={context} />, children: [{ path: "/h/h1/page", element: page }, { path: "*", element: <p>Other</p> }] }], { initialEntries: ["/h/h1/page"] });
   render(<QueryClientProvider client={createClient()}><RouterProvider router={router} /></QueryClientProvider>);
 }
-const box = () => screen.getByLabelText("Problem statement") as HTMLTextAreaElement;
+const tab = (name: "Preview" | "Edit text") => userEvent.click(screen.getByRole("radio", { name }));
+const shown = (name: "Preview" | "Edit text") => (screen.getByRole("radio", { name }) as HTMLInputElement).checked;
+/** The text for the judges, from the "Edit text" tab. */
+const box = async () => { if (!shown("Edit text")) await tab("Edit text"); return screen.getByRole("textbox", { name: "Problem statement" }) as HTMLTextAreaElement; };
 const drop = (...names: string[]) => fireEvent.change(document.querySelector("input[type=file]")!, { target: { files: names.map((n) => new File(["x"], n)) } });
-const insert = (n: string) => userEvent.click(screen.getByRole("button", { name: `Put the text of ${n} into the box` }));
 
 describe("texts", () => {
   it("puts each text under its file name and joins without losing anything", () => {
@@ -60,38 +62,107 @@ describe("texts", () => {
   });
 });
 
-describe("new hackathon", () => {
-  it("reads files, orders them and sends the text with its files", async () => {
-    known = { "a.txt": file("a.txt", "a.txt", "First"), "b.pdf": file("b.pdf", "b.pdf", "Second", { notes: ["Page 2 has no readable text."] }) };
+const csv = (id: string, rows: number) => {
+  const of = (n: number) => `CSV data: 30 rows and 2 columns. ${n ? `Showing the first ${n} rows.` : "No rows are shown."}\n\n| Column | Type | Empty values | Example |\n| --- | --- | --- | --- |\n| id | whole number | 0 | 1 |\n| note | text | 1 | Hi |${n ? `\n\n| id | note |\n| --- | --- |\n${Array.from({ length: n }, (_, i) => `| ${i + 1} | ${i ? "Hi" : ""} |`).join("\n")}` : ""}`;
+  return file(id, id, of(rows), { kind: "CSV", rows: { 0: of(0), 5: of(5), 20: of(20) }, row_count: 30 });
+};
+
+describe("the box fills itself", () => {
+  it("adds the text by itself, opens the Preview and says so", async () => {
+    known = { "a.txt": file("a.txt", "a.txt", "First"), "b.pdf": file("b.pdf", "b.pdf", "Second") };
+    open(<CreateForm />);
+    expect(shown("Edit text")).toBe(true);
+    drop("a.txt", "b.pdf");
+    expect(await screen.findByText("Text added from 2 files. Please check it.")).toBeDefined();
+    expect(shown("Preview")).toBe(true);
+    expect(within(screen.getByRole("group", { name: "Preview" })).getByRole("heading", { name: "a.txt" })).toBeDefined();
+    expect((await box()).value).toBe("# a.txt\n\nFirst\n\n# b.pdf\n\nSecond");
+  });
+
+  it("follows ticks and order as long as nobody edited the text", async () => {
+    known = { "a.txt": file("a.txt", "a.txt", "First"), "b.pdf": file("b.pdf", "b.pdf", "Second") };
+    open(<CreateForm />);
+    drop("a.txt", "b.pdf");
+    await userEvent.click(await screen.findByRole("button", { name: "Move b.pdf up" }));
+    expect((await box()).value).toBe("# b.pdf\n\nSecond\n\n# a.txt\n\nFirst");
+    await userEvent.click(screen.getByRole("checkbox", { name: /b.pdf/ }));
+    expect((await box()).value).toBe("# a.txt\n\nFirst");
+    await userEvent.click(screen.getByRole("checkbox", { name: /a.txt/ }));
+    expect((await box()).value).toBe("");
+    await userEvent.click(screen.getByRole("checkbox", { name: /a.txt/ }));
+    expect((await box()).value).toBe("# a.txt\n\nFirst");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it.each([["Add below", "Typed\n\n# a.txt\n\nFirst"], ["Replace the text", "# a.txt\n\nFirst"], ["Keep my text", "Typed"]])("never overwrites typed text, but asks: %s", async (button, result) => {
+    known = { "a.txt": file("a.txt", "a.txt", "First") };
+    open(<CreateForm />);
+    await userEvent.type(await box(), "Typed");
+    drop("a.txt");
+    const question = within(await screen.findByRole("alert"));
+    expect((await box()).value).toBe("Typed");
+    await userEvent.click(question.getByRole("button", { name: button }));
+    expect((await box()).value).toBe(result);
+    expect(screen.queryByText("The box already has your own text.")).toBeNull();
+  });
+
+  it("asks again when the ticks change after an edit", async () => {
+    known = { "a.txt": file("a.txt", "a.txt", "First"), "b.txt": file("b.txt", "b.txt", "Second") };
+    open(<CreateForm />);
+    drop("a.txt", "b.txt");
+    await screen.findByText(/Text added from 2 files/);
+    await userEvent.type(await box(), " and mine");
+    expect(screen.queryByText("The box already has your own text.")).toBeNull();
+    await userEvent.click(screen.getByRole("checkbox", { name: /b.txt/ }));
+    expect(screen.getByText("The box already has your own text.")).toBeDefined();
+    expect((await box()).value).toMatch(/and mine$/);
+  });
+
+  it("sends the text with its files, and only after it is confirmed", async () => {
+    known = { "a.txt": file("a.txt", "a.txt", "First") };
     answers["POST /hackathons"] = { id: "h9" };
     open(<CreateForm />);
     await userEvent.type(screen.getByLabelText("Name"), "City Day");
-    drop("a.txt", "b.pdf");
-    expect(await screen.findByText("Page 2 has no readable text.")).toBeDefined();
-    await userEvent.click(await screen.findByRole("button", { name: "Move b.pdf up" }));
-    await insert("2 files");
-    expect(box().value).toBe("# b.pdf\n\nSecond\n\n# a.txt\n\nFirst");
-    await userEvent.click(screen.getByRole("button", { name: "Create hackathon" }));
+    drop("a.txt");
+    await screen.findByText(/Text added from 1 file/);
+    const create = screen.getByRole("button", { name: "Create hackathon" });
+    await userEvent.click(create);
     expect(screen.getByText("Read the text and confirm it.")).toBeDefined();
-    await userEvent.click(screen.getByRole("checkbox", { name: /I have read this text/ }));
-    await userEvent.type(box(), "!");
+    const confirm = screen.getByRole("checkbox", { name: /I have read this text/ });
+    await userEvent.click(confirm);
+    await userEvent.type(await box(), "!");
     // A change after the confirmation needs a new one.
-    await userEvent.click(screen.getByRole("button", { name: "Create hackathon" }));
+    await userEvent.click(create);
     expect(sent).toEqual([]);
-    await userEvent.click(screen.getByRole("checkbox", { name: /I have read this text/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Create hackathon" }));
-    await waitFor(() => expect(sent).toEqual([["POST", "/hackathons", { name: "City Day", problem_statement: "# b.pdf\n\nSecond\n\n# a.txt\n\nFirst!", files: ["b.pdf", "a.txt"], starter_from: null, confirmed: true, is_calibration: false }]]));
+    await userEvent.click(confirm);
+    await userEvent.click(create);
+    await waitFor(() => expect(sent).toEqual([["POST", "/hackathons", { name: "City Day", problem_statement: "# a.txt\n\nFirst!", files: ["a.txt"], starter_from: null, confirmed: true, is_calibration: false }]]));
   });
 
-  it.each([["Add below", "Typed\n\n# a.txt\n\nFirst"], ["Replace the text", "# a.txt\n\nFirst"], ["Cancel", "Typed"]])("asks when the box has text: %s", async (button, result) => {
-    known = { "a.txt": file("a.txt", "a.txt", "First") };
+  it("shows no error while files are read or before the Admin tries to save", async () => {
+    known = { "a.txt": file("a.txt", "a.txt", null, { state: "READING" }) };
     open(<CreateForm />);
-    await userEvent.type(box(), "Typed");
+    expect(screen.queryByText(/Type the problem statement/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Create hackathon" }));
+    expect(screen.getByText(/Type the problem statement/)).toBeDefined();
     drop("a.txt");
-    await screen.findByText("Text read");
-    await insert("1 file");
-    await userEvent.click(within(screen.getByRole("dialog", { name: "The box already has text" })).getByRole("button", { name: button }));
-    expect(box().value).toBe(result);
+    expect(await screen.findByText("Reading the text…")).toBeDefined();
+    expect(screen.queryByText(/Type the problem statement/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Create hackathon" })).toHaveProperty("disabled", true);
+  });
+
+  it("lets the Admin choose 0, 5 or 20 rows of a CSV", async () => {
+    known = { "t.csv": csv("t.csv", 5) };
+    open(<CreateForm />);
+    drop("t.csv");
+    const select = await screen.findByRole("combobox", { name: "Rows for the judges from t.csv" });
+    expect([(select as HTMLSelectElement).value, ...within(select).getAllByRole("option").map((o) => o.textContent)]).toEqual(["5", "0", "5", "20"]);
+    expect(screen.getByText(/Showing the first 5 of 30 rows/)).toBeDefined();
+    await userEvent.selectOptions(select, "20");
+    expect(screen.getByText(/Showing the first 20 of 30 rows/)).toBeDefined();
+    await userEvent.selectOptions(select, "0");
+    expect(screen.getByText(/Showing 0 of 30 rows/)).toBeDefined();
+    expect((await box()).value).toBe(`# t.csv\n\n${known["t.csv"]!.rows!["0"]}`);
   });
 
   it("shows what a ZIP holds, what is skipped, and offers starter code", async () => {
@@ -102,12 +173,18 @@ describe("new hackathon", () => {
     expect(screen.getByText("Pictures and media are not used")).toBeDefined();
     expect(screen.getByRole("checkbox", { name: /scan.pdf/ })).toHaveProperty("disabled", true);
     await userEvent.click(screen.getByRole("checkbox", { name: /old.txt/ }));
-    await insert("1 file");
-    expect(box().value).toBe("# Task.txt\n\nTask");
+    expect((await box()).value).toBe("# Task.txt\n\nTask");
     const starter = screen.getByRole("checkbox", { name: /Use as starter code/ });
     expect(starter).toHaveProperty("checked", false);
     await userEvent.click(starter);
     expect(screen.getByRole("checkbox", { name: /Use as starter code/ })).toHaveProperty("checked", true);
+  });
+
+  it("warns about emails and phone numbers", async () => {
+    open(<CreateForm />);
+    await userEvent.type(await box(), "Ask help@example.com or +44 20 7946 0958.");
+    expect(screen.getByText("This text seems to contain 1 email address and 1 phone number.")).toBeDefined();
+    expect(screen.getByText(/It will be sent to the LLMs.*help@example.com, \+44 20 7946 0958/)).toBeDefined();
   });
 
   it("goes on after a bad file, and offers to try again or remove it", async () => {
@@ -128,9 +205,9 @@ describe("new hackathon", () => {
   it("warns about a text that is too long and never cuts it", async () => {
     check = { tokens: 9000, limit: 8000, plan: null };
     open(<CreateForm />);
-    await userEvent.type(box(), "A long text");
+    await userEvent.type(await box(), "A long text");
     expect(await screen.findByText(/9,000 of 8,000 tokens. The text is too long/)).toBeDefined();
-    expect(box().value).toBe("A long text");
+    expect((await box()).value).toBe("A long text");
   });
 });
 
@@ -141,7 +218,9 @@ describe("changing it later", () => {
     answers["PUT /hackathons/h1/problem"] = { ...saved, version: 2, text: "Old text!" };
     check = { tokens: 4, limit: 8000, plan: { projects: 7, tokens: 1000, cost: 0.5, tokens_two_rounds: 2000, cost_two_rounds: 1 } };
     open(<ProblemPanel />);
-    await userEvent.type(await screen.findByRole("textbox", { name: "Problem statement" }), "!");
+    await screen.findByRole("radio", { name: "Preview" });
+    expect(shown("Preview")).toBe(true);
+    await userEvent.type(await box(), "!");
     await userEvent.click(screen.getByRole("checkbox", { name: /I have read this text/ }));
     expect(await screen.findByText(/it becomes version 2, and 7 projects are evaluated again/, {}, { timeout: 4000 })).toBeDefined();
     const save = screen.getByRole("button", { name: "Save problem statement" });

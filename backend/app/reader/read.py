@@ -48,12 +48,16 @@ class Part:
     text: str | None = None
     notes: list[str] = field(default_factory=list)
     problem: str | None = None
+    rows: dict[str, str] = field(default_factory=dict)
+    row_count: int = 0
 
 
 @dataclass
 class Result:
     text: str | None = None
     notes: list[str] = field(default_factory=list)
+    rows: dict[str, str] = field(default_factory=dict)
+    row_count: int = 0
     parts: list[Part] = field(default_factory=list)
     skipped: list[tuple[str, str]] = field(default_factory=list)
     skipped_total: int = 0
@@ -71,6 +75,7 @@ def _document(kind: FileKind, path: Path, limits: ReadLimits) -> Document:
     else:
         found = decode(path.read_bytes())
     found.text = clean(found.text)
+    found.rows = {n: clean(text) for n, text in found.rows.items()}
     if not found.text.strip():
         raise Unreadable("There is no readable text in this file. Type or paste the text instead.")
     if len(found.text) > MAX_CHARACTERS:
@@ -125,6 +130,7 @@ def _archive(path: Path, limits: ReadLimits, scratch: Path) -> Result:
             scratch.write_bytes(data)
             found = _document(kind, scratch, limits)
             part.text, part.notes = found.text, found.notes
+            part.rows, part.row_count = found.rows, found.row_count
         except Unreadable as error:
             part.problem = str(error)
         finally:
@@ -164,4 +170,4 @@ def read_file(path: Path, kind: str, limits: ReadLimits, scratch: Path) -> Resul
     if FileKind(kind) == FileKind.ZIP:
         return _archive(path, limits, scratch)
     found = _document(FileKind(kind), path, limits)
-    return Result(text=found.text, notes=found.notes)
+    return Result(found.text, found.notes, found.rows, found.row_count)

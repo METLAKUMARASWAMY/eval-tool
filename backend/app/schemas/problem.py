@@ -49,6 +49,9 @@ class PartOut(Out):
     problem: str | None
     notes: list[str]
     text: str | None
+    # Only for a CSV: the text with 0, 5 or 20 rows, and how many rows the file has.
+    rows: dict[str, str] | None
+    row_count: int | None
 
 
 class ProblemFileOut(PartOut):

@@ -96,7 +96,7 @@ def _files(db: Session, rows: list[ProblemFile]) -> list[ProblemFileOut]:
         ProblemFileOut(
             **PartOut.model_validate(row).model_dump(),
             parts=[PartOut.model_validate(p) for p in parts[row.id]],
-            **(row.listing or {}),
+            **((row.listing or {}) if row.kind == FileKind.ZIP else {}),
         )
         for row in rows
     ]

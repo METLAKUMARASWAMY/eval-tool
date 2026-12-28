@@ -21,7 +21,7 @@ from app.core.config import CoreSettings, get_core_settings
 from app.models import FileKind, FileState, ProblemFile
 from app.packer.unzip import UnsafeZip
 from app.reader.common import ReadLimits
-from app.reader.read import Result, read_file
+from app.reader.read import Part, Result, read_file
 from app.services import problem
 from app.worker.limited import TooHeavy, run_limited
 
@@ -48,9 +48,14 @@ def _store(folder: Path, data: bytes) -> str:
     return name
 
 
+def _rows(found: Result | Part) -> dict[str, object] | None:
+    return {"rows": found.rows, "row_count": found.row_count} if found.rows else None
+
+
 def _save(db: Session, file: ProblemFile, result: Result, folder: Path) -> None:
     file.state, file.text, file.notes = FileState.READY, result.text, result.notes
     if file.kind != FileKind.ZIP:
+        file.listing = _rows(result)
         return
     file.listing = {
         "skipped": [{"path": p, "reason": reason} for p, reason in result.skipped],
@@ -58,10 +63,10 @@ def _save(db: Session, file: ProblemFile, result: Result, folder: Path) -> None:
         "code": result.code[:500],
         "code_total": len(result.code),
     }
-    parts = [(p.name, p.kind, p.data, p.text, p.notes, p.problem) for p in result.parts]
+    parts = [(p.name, p.kind, p.data, p.text, p.notes, p.problem, _rows(p)) for p in result.parts]
     if result.starter and result.code:
-        parts.append(("starter-code.zip", FileKind.STARTER, result.starter, None, [], None))
-    for number, (name, kind, data, text, notes, why) in enumerate(parts):
+        parts.append(("starter-code.zip", FileKind.STARTER, result.starter, None, [], None, None))
+    for number, (name, kind, data, text, notes, why, rows) in enumerate(parts):
         db.add(
             ProblemFile(
                 uploaded_by=file.uploaded_by,
@@ -75,6 +80,7 @@ def _save(db: Session, file: ProblemFile, result: Result, folder: Path) -> None:
                 problem=why,
                 text=text,
                 notes=notes,
+                listing=rows,
                 # Keeps the order of the files in the ZIP.
                 created_at=file.created_at + timedelta(microseconds=number + 1),
             )

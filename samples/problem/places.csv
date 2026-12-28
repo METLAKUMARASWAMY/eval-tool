@@ -1,121 +1,121 @@
-id,name,type,lat,lon
-1,Place 1,library,18.01,73.01
-2,Place 2,clinic,18.02,73.02
-3,Place 3,park,18.03,73.03
-4,Place 4,library,18.04,73.04
-5,Place 5,clinic,18.05,73.05
-6,Place 6,park,18.06,73.06
-7,Place 7,library,18.07,73.07
-8,Place 8,clinic,18.08,73.08
-9,Place 9,park,18.09,73.09
-10,Place 10,library,18.10,73.10
-11,Place 11,clinic,18.11,73.11
-12,Place 12,park,18.12,73.12
-13,Place 13,library,18.13,73.13
-14,Place 14,clinic,18.14,73.14
-15,Place 15,park,18.15,73.15
-16,Place 16,library,18.16,73.16
-17,Place 17,clinic,18.17,73.17
-18,Place 18,park,18.18,73.18
-19,Place 19,library,18.19,73.19
-20,Place 20,clinic,18.20,73.20
-21,Place 21,park,18.21,73.21
-22,Place 22,library,18.22,73.22
-23,Place 23,clinic,18.23,73.23
-24,Place 24,park,18.24,73.24
-25,Place 25,library,18.25,73.25
-26,Place 26,clinic,18.26,73.26
-27,Place 27,park,18.27,73.27
-28,Place 28,library,18.28,73.28
-29,Place 29,clinic,18.29,73.29
-30,Place 30,park,18.30,73.30
-31,Place 31,library,18.31,73.31
-32,Place 32,clinic,18.32,73.32
-33,Place 33,park,18.33,73.33
-34,Place 34,library,18.34,73.34
-35,Place 35,clinic,18.35,73.35
-36,Place 36,park,18.36,73.36
-37,Place 37,library,18.37,73.37
-38,Place 38,clinic,18.38,73.38
-39,Place 39,park,18.39,73.39
-40,Place 40,library,18.40,73.40
-41,Place 41,clinic,18.41,73.41
-42,Place 42,park,18.42,73.42
-43,Place 43,library,18.43,73.43
-44,Place 44,clinic,18.44,73.44
-45,Place 45,park,18.45,73.45
-46,Place 46,library,18.46,73.46
-47,Place 47,clinic,18.47,73.47
-48,Place 48,park,18.48,73.48
-49,Place 49,library,18.49,73.49
-50,Place 50,clinic,18.50,73.50
-51,Place 51,park,18.51,73.51
-52,Place 52,library,18.52,73.52
-53,Place 53,clinic,18.53,73.53
-54,Place 54,park,18.54,73.54
-55,Place 55,library,18.55,73.55
-56,Place 56,clinic,18.56,73.56
-57,Place 57,park,18.57,73.57
-58,Place 58,library,18.58,73.58
-59,Place 59,clinic,18.59,73.59
-60,Place 60,park,18.60,73.60
-61,Place 61,library,18.61,73.61
-62,Place 62,clinic,18.62,73.62
-63,Place 63,park,18.63,73.63
-64,Place 64,library,18.64,73.64
-65,Place 65,clinic,18.65,73.65
-66,Place 66,park,18.66,73.66
-67,Place 67,library,18.67,73.67
-68,Place 68,clinic,18.68,73.68
-69,Place 69,park,18.69,73.69
-70,Place 70,library,18.70,73.70
-71,Place 71,clinic,18.71,73.71
-72,Place 72,park,18.72,73.72
-73,Place 73,library,18.73,73.73
-74,Place 74,clinic,18.74,73.74
-75,Place 75,park,18.75,73.75
-76,Place 76,library,18.76,73.76
-77,Place 77,clinic,18.77,73.77
-78,Place 78,park,18.78,73.78
-79,Place 79,library,18.79,73.79
-80,Place 80,clinic,18.80,73.80
-81,Place 81,park,18.81,73.81
-82,Place 82,library,18.82,73.82
-83,Place 83,clinic,18.83,73.83
-84,Place 84,park,18.84,73.84
-85,Place 85,library,18.85,73.85
-86,Place 86,clinic,18.86,73.86
-87,Place 87,park,18.87,73.87
-88,Place 88,library,18.88,73.88
-89,Place 89,clinic,18.89,73.89
-90,Place 90,park,18.90,73.90
-91,Place 91,library,18.91,73.91
-92,Place 92,clinic,18.92,73.92
-93,Place 93,park,18.93,73.93
-94,Place 94,library,18.94,73.94
-95,Place 95,clinic,18.95,73.95
-96,Place 96,park,18.96,73.96
-97,Place 97,library,18.97,73.97
-98,Place 98,clinic,18.98,73.98
-99,Place 99,park,18.99,73.99
-100,Place 100,library,19.00,74.00
-101,Place 101,clinic,19.01,74.01
-102,Place 102,park,19.02,74.02
-103,Place 103,library,19.03,74.03
-104,Place 104,clinic,19.04,74.04
-105,Place 105,park,19.05,74.05
-106,Place 106,library,19.06,74.06
-107,Place 107,clinic,19.07,74.07
-108,Place 108,park,19.08,74.08
-109,Place 109,library,19.09,74.09
-110,Place 110,clinic,19.10,74.10
-111,Place 111,park,19.11,74.11
-112,Place 112,library,19.12,74.12
-113,Place 113,clinic,19.13,74.13
-114,Place 114,park,19.14,74.14
-115,Place 115,library,19.15,74.15
-116,Place 116,clinic,19.16,74.16
-117,Place 117,park,19.17,74.17
-118,Place 118,library,19.18,74.18
-119,Place 119,clinic,19.19,74.19
-120,Place 120,park,19.20,74.20
+id,name,type,latitude,longitude,opened,wheelchair access,visitors per week,note
+1,Place 1,library,18.01,73.01,2011-02-15,yes,137,
+2,Place 2,clinic,18.02,73.02,2012-03-15,no,274,
+3,Place 3,museum,18.03,73.03,,yes,411,
+4,Place 4,park,18.04,73.04,2014-05-15,no,548,"Closed on Mondays, open late on Fridays"
+5,Place 5,library,18.05,73.05,2015-06-15,yes,,
+6,Place 6,clinic,18.06,73.06,,no,822,
+7,Place 7,museum,18.07,73.07,2017-08-15,yes,959,
+8,Place 8,park,18.08,73.08,2018-09-15,no,1096,"Closed on Mondays, open late on Fridays"
+9,Place 9,library,18.09,73.09,,yes,1233,
+10,Place 10,clinic,18.10,73.10,2020-02-15,no,,
+11,Place 11,museum,18.11,73.11,2021-03-15,yes,1507,
+12,Place 12,park,18.12,73.12,,no,1644,"Closed on Mondays, open late on Fridays"
+13,Place 13,library,18.13,73.13,2023-05-15,yes,1781,
+14,Place 14,clinic,18.14,73.14,2024-06-15,no,1918,
+15,Place 15,museum,18.15,73.15,,yes,,
+16,Place 16,park,18.16,73.16,2011-08-15,no,2192,"Closed on Mondays, open late on Fridays"
+17,Place 17,library,18.17,73.17,2012-09-15,yes,2329,
+18,Place 18,clinic,18.18,73.18,,no,2466,
+19,Place 19,museum,18.19,73.19,2014-02-15,yes,2603,
+20,Place 20,park,18.20,73.20,2015-03-15,no,,"Closed on Mondays, open late on Fridays"
+21,Place 21,library,18.21,73.21,,yes,2877,
+22,Place 22,clinic,18.22,73.22,2017-05-15,no,3014,
+23,Place 23,museum,18.23,73.23,2018-06-15,yes,3151,
+24,Place 24,park,18.24,73.24,,no,3288,"Closed on Mondays, open late on Fridays"
+25,Place 25,library,18.25,73.25,2020-08-15,yes,,
+26,Place 26,clinic,18.26,73.26,2021-09-15,no,3562,
+27,Place 27,museum,18.27,73.27,,yes,3699,
+28,Place 28,park,18.28,73.28,2023-02-15,no,3836,"Closed on Mondays, open late on Fridays"
+29,Place 29,library,18.29,73.29,2024-03-15,yes,3973,
+30,Place 30,clinic,18.30,73.30,,no,,
+31,Place 31,museum,18.31,73.31,2011-05-15,yes,4247,
+32,Place 32,park,18.32,73.32,2012-06-15,no,4384,"Closed on Mondays, open late on Fridays"
+33,Place 33,library,18.33,73.33,,yes,4521,
+34,Place 34,clinic,18.34,73.34,2014-08-15,no,4658,
+35,Place 35,museum,18.35,73.35,2015-09-15,yes,,
+36,Place 36,park,18.36,73.36,,no,4932,"Closed on Mondays, open late on Fridays"
+37,Place 37,library,18.37,73.37,2017-02-15,yes,5069,
+38,Place 38,clinic,18.38,73.38,2018-03-15,no,5206,
+39,Place 39,museum,18.39,73.39,,yes,5343,
+40,Place 40,park,18.40,73.40,2020-05-15,no,,"Closed on Mondays, open late on Fridays"
+41,Place 41,library,18.41,73.41,2021-06-15,yes,5617,
+42,Place 42,clinic,18.42,73.42,,no,5754,
+43,Place 43,museum,18.43,73.43,2023-08-15,yes,5891,
+44,Place 44,park,18.44,73.44,2024-09-15,no,6028,"Closed on Mondays, open late on Fridays"
+45,Place 45,library,18.45,73.45,,yes,,
+46,Place 46,clinic,18.46,73.46,2011-02-15,no,6302,
+47,Place 47,museum,18.47,73.47,2012-03-15,yes,6439,
+48,Place 48,park,18.48,73.48,,no,6576,"Closed on Mondays, open late on Fridays"
+49,Place 49,library,18.49,73.49,2014-05-15,yes,6713,
+50,Place 50,clinic,18.50,73.50,2015-06-15,no,,
+51,Place 51,museum,18.51,73.51,,yes,6987,
+52,Place 52,park,18.52,73.52,2017-08-15,no,7124,"Closed on Mondays, open late on Fridays"
+53,Place 53,library,18.53,73.53,2018-09-15,yes,7261,
+54,Place 54,clinic,18.54,73.54,,no,7398,
+55,Place 55,museum,18.55,73.55,2020-02-15,yes,,
+56,Place 56,park,18.56,73.56,2021-03-15,no,7672,"Closed on Mondays, open late on Fridays"
+57,Place 57,library,18.57,73.57,,yes,7809,
+58,Place 58,clinic,18.58,73.58,2023-05-15,no,7946,
+59,Place 59,museum,18.59,73.59,2024-06-15,yes,8083,
+60,Place 60,park,18.60,73.60,,no,,"Closed on Mondays, open late on Fridays"
+61,Place 61,library,18.61,73.61,2011-08-15,yes,8357,
+62,Place 62,clinic,18.62,73.62,2012-09-15,no,8494,
+63,Place 63,museum,18.63,73.63,,yes,8631,
+64,Place 64,park,18.64,73.64,2014-02-15,no,8768,"Closed on Mondays, open late on Fridays"
+65,Place 65,library,18.65,73.65,2015-03-15,yes,,
+66,Place 66,clinic,18.66,73.66,,no,42,
+67,Place 67,museum,18.67,73.67,2017-05-15,yes,179,
+68,Place 68,park,18.68,73.68,2018-06-15,no,316,"Closed on Mondays, open late on Fridays"
+69,Place 69,library,18.69,73.69,,yes,453,
+70,Place 70,clinic,18.70,73.70,2020-08-15,no,,
+71,Place 71,museum,18.71,73.71,2021-09-15,yes,727,
+72,Place 72,park,18.72,73.72,,no,864,"Closed on Mondays, open late on Fridays"
+73,Place 73,library,18.73,73.73,2023-02-15,yes,1001,
+74,Place 74,clinic,18.74,73.74,2024-03-15,no,1138,
+75,Place 75,museum,18.75,73.75,,yes,,
+76,Place 76,park,18.76,73.76,2011-05-15,no,1412,"Closed on Mondays, open late on Fridays"
+77,Place 77,library,18.77,73.77,2012-06-15,yes,1549,
+78,Place 78,clinic,18.78,73.78,,no,1686,
+79,Place 79,museum,18.79,73.79,2014-08-15,yes,1823,
+80,Place 80,park,18.80,73.80,2015-09-15,no,,"Closed on Mondays, open late on Fridays"
+81,Place 81,library,18.81,73.81,,yes,2097,
+82,Place 82,clinic,18.82,73.82,2017-02-15,no,2234,
+83,Place 83,museum,18.83,73.83,2018-03-15,yes,2371,
+84,Place 84,park,18.84,73.84,,no,2508,"Closed on Mondays, open late on Fridays"
+85,Place 85,library,18.85,73.85,2020-05-15,yes,,
+86,Place 86,clinic,18.86,73.86,2021-06-15,no,2782,
+87,Place 87,museum,18.87,73.87,,yes,2919,
+88,Place 88,park,18.88,73.88,2023-08-15,no,3056,"Closed on Mondays, open late on Fridays"
+89,Place 89,library,18.89,73.89,2024-09-15,yes,3193,
+90,Place 90,clinic,18.90,73.90,,no,,
+91,Place 91,museum,18.91,73.91,2011-02-15,yes,3467,
+92,Place 92,park,18.92,73.92,2012-03-15,no,3604,"Closed on Mondays, open late on Fridays"
+93,Place 93,library,18.93,73.93,,yes,3741,
+94,Place 94,clinic,18.94,73.94,2014-05-15,no,3878,
+95,Place 95,museum,18.95,73.95,2015-06-15,yes,,
+96,Place 96,park,18.96,73.96,,no,4152,"Closed on Mondays, open late on Fridays"
+97,Place 97,library,18.97,73.97,2017-08-15,yes,4289,
+98,Place 98,clinic,18.98,73.98,2018-09-15,no,4426,
+99,Place 99,museum,18.99,73.99,,yes,4563,
+100,Place 100,park,19.00,74.00,2020-02-15,no,,"Closed on Mondays, open late on Fridays"
+101,Place 101,library,19.01,74.01,2021-03-15,yes,4837,
+102,Place 102,clinic,19.02,74.02,,no,4974,
+103,Place 103,museum,19.03,74.03,2023-05-15,yes,5111,
+104,Place 104,park,19.04,74.04,2024-06-15,no,5248,"Closed on Mondays, open late on Fridays"
+105,Place 105,library,19.05,74.05,,yes,,
+106,Place 106,clinic,19.06,74.06,2011-08-15,no,5522,
+107,Place 107,museum,19.07,74.07,2012-09-15,yes,5659,
+108,Place 108,park,19.08,74.08,,no,5796,"Closed on Mondays, open late on Fridays"
+109,Place 109,library,19.09,74.09,2014-02-15,yes,5933,
+110,Place 110,clinic,19.10,74.10,2015-03-15,no,,
+111,Place 111,museum,19.11,74.11,,yes,6207,
+112,Place 112,park,19.12,74.12,2017-05-15,no,6344,"Closed on Mondays, open late on Fridays"
+113,Place 113,library,19.13,74.13,2018-06-15,yes,6481,
+114,Place 114,clinic,19.14,74.14,,no,6618,
+115,Place 115,museum,19.15,74.15,2020-08-15,yes,,
+116,Place 116,park,19.16,74.16,2021-09-15,no,6892,"Closed on Mondays, open late on Fridays"
+117,Place 117,library,19.17,74.17,,yes,7029,
+118,Place 118,clinic,19.18,74.18,2023-02-15,no,7166,
+119,Place 119,museum,19.19,74.19,2024-03-15,yes,7303,
+120,Place 120,park,19.20,74.20,,no,,"Closed on Mondays, open late on Fridays"

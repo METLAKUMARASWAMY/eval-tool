@@ -26,18 +26,64 @@ test("a problem statement from files, starter code and a change after the start"
     await input.setInputFiles({ name: "photo.pdf", mimeType: "application/pdf", buffer: Buffer.from("\x89PNG not a pdf", "latin1") });
     await expect(page.getByText("Text read")).toHaveCount(4, { timeout: 60_000 });
     await expect(page.getByText("This is not a PDF file, even if its name ends in .pdf.")).toBeVisible();
-    await expect(page.getByText("Only the column names and the first 20 of 120 rows are used.")).toBeVisible();
     await page.getByRole("button", { name: "Remove photo.pdf" }).click();
+    // The box filled itself, and the Preview is open. Nobody has tried to save, so there is no error.
+    await expect(page.getByText("Text added from 4 files. Please check it.")).toBeVisible();
+    await expect(page.getByText(/Type the problem statement/)).toHaveCount(0);
+    const preview = page.getByRole("dialog").getByRole("group", { name: "Preview" });
+    await expect(page.getByRole("radio", { name: "Preview" })).toBeChecked();
+    await expect(preview.getByRole("heading", { name: "City Helper Challenge" })).toBeVisible();
+    await expect(preview.getByText("120 rows, 9 columns. Showing the first 5 of 120 rows")).toBeVisible();
+    await expect(page.getByText("This text seems to contain 1 email address and 1 phone number.")).toBeVisible();
+
+    const rows = preview.getByRole("group", { name: "Rows of places.csv" });
+    await expect(rows.getByRole("columnheader").first()).toHaveText("Row");
+    await expect(rows.getByText("empty").first()).toBeVisible();
+    await expect(rows.getByRole("cell", { name: "18.01" })).toHaveCSS("text-align", "right");
+    await preview.getByText("Columns (9)").click();
+    await expect(preview.getByRole("group", { name: "Columns of places.csv" }).getByRole("row", { name: /^opened/ })).toHaveText(/opened\s*date\s*40\s*2011-02-15/);
+    for (const colorScheme of ["light", "dark"] as const) {
+      // The page is open already, so switch it as the button in the top bar does.
+      await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), colorScheme === "dark");
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        await rows.scrollIntoViewIfNeeded();
+        // Only the table moves sideways. The header stays when it is scrolled down.
+        if (width === 390) expect(await rows.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+        await check(page, `problem-csv-${width}-${colorScheme}`, false);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
+    const choice = page.getByRole("combobox", { name: "Rows for the judges from places.csv" });
+    await choice.selectOption("20");
+    await expect(preview.getByText("Showing the first 20 of 120 rows", { exact: false })).toBeVisible();
+    const header = rows.getByRole("columnheader", { name: "name" });
+    await rows.evaluate((e) => e.scrollTo(0, 300));
+    expect(Math.abs((await header.boundingBox())!.y - (await rows.boundingBox())!.y)).toBeLessThan(3);
+    await choice.selectOption("0");
+    await expect(preview.getByText("Showing 0 of 120 rows", { exact: false })).toBeVisible();
+
+    // The box follows the ticks and the order.
     await page.getByRole("checkbox", { name: /places.csv/ }).uncheck();
     await page.getByRole("button", { name: "Move contact.txt up" }).click();
-    await box.fill("Welcome to the event.");
-    await page.getByRole("button", { name: "Put the text of 3 files into the box" }).click();
-    await expect(page.getByRole("dialog", { name: "The box already has text" })).toBeVisible();
+    await page.getByText("Edit text", { exact: true }).click();
+    let text = await box.inputValue();
+    for (const part of ["# statement.pdf\n\n## City Helper Challenge", "- Show places on a map", "Working product | It runs from start to finish | 60", "1. Choose one city.\n2. Tell the mentor its name.", "| Final ZIP | Sunday, 15:00 |"]) expect(text).toContain(part);
+    expect(text).not.toContain("places.csv");
+    expect(text.indexOf("# contact.txt")).toBeLessThan(text.indexOf("# rules.docx"));
+
+    // After an edit it asks, and changes nothing by itself.
+    await box.fill(`Welcome to the event.\n\n${text}`);
+    await page.getByRole("checkbox", { name: /places.csv/ }).check();
+    await expect(page.getByText("The box already has your own text.")).toBeVisible();
+    expect(await box.inputValue()).toBe(`Welcome to the event.\n\n${text}`);
     await check(page, "problem-add-or-replace", false);
     await page.getByRole("button", { name: "Add below" }).click();
-    const text = await box.inputValue();
-    for (const part of ["Welcome to the event.\n\n# statement.pdf\n\n## City Helper Challenge", "- Show places on a map", "Working product | It runs from start to finish | 60", "1. Choose one city.\n2. Tell the mentor its name.", "| Final ZIP | Sunday, 15:00 |"]) expect(text).toContain(part);
-    expect(text.indexOf("# contact.txt")).toBeLessThan(text.indexOf("# rules.docx"));
+    await page.getByText("Edit text", { exact: true }).click();
+    text = await box.inputValue();
+    expect(text).toMatch(/^Welcome to the event\./);
+    expect(text).toContain("CSV data: 120 rows and 9 columns. No rows are shown.");
     await expect(page.getByText(/^\d+ of 8,000 tokens/)).toBeVisible();
     await page.getByRole("button", { name: "Create hackathon" }).click();
     await expect(page.getByText("Read the text and confirm it.")).toBeVisible();
@@ -57,8 +103,8 @@ test("a problem statement from files, starter code and a change after the start"
     await expect(page.getByText("Datasets are not used")).toBeVisible();
     await page.getByRole("checkbox", { name: /Use as starter code/ }).check();
     await page.getByRole("button", { name: "Move statement.pdf up" }).click();
-    await page.getByRole("button", { name: "Put the text of 2 files into the box" }).click();
     await page.getByRole("button", { name: "Replace the text" }).click();
+    await page.getByText("Edit text", { exact: true }).click();
     expect(await box.inputValue()).toMatch(/^# statement\.pdf/);
     await page.getByRole("checkbox", CONFIRM).check();
     await check(page, "problem-zip", false);
@@ -116,7 +162,8 @@ test("a problem statement from files, starter code and a change after the start"
     await nav("Problem statement");
     await page.getByRole("link", { name: "Change" }).click();
     const panel = page.getByRole("region", { name: "Problem statement" });
-    const field = panel.getByLabel("Problem statement");
+    await panel.getByText("Edit text", { exact: true }).click();
+    const field = panel.getByRole("textbox", { name: "Problem statement" });
     await field.fill(`${await field.inputValue()}\n\n## New\n\nThe app must also work offline.`);
     await panel.getByRole("checkbox", CONFIRM).check();
     await expect(panel.getByText(/it becomes version 2, and 2 projects are evaluated again/)).toBeVisible();

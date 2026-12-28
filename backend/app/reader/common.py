@@ -18,6 +18,9 @@ class Unreadable(UnsafeZip):
 class Document:
     text: str
     notes: list[str] = field(default_factory=list)
+    # Only for CSV: the text with 0, 5 or 20 rows, and how many rows the file has.
+    rows: dict[str, str] = field(default_factory=dict)
+    row_count: int = 0
 
 
 @dataclass(frozen=True)

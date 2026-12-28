@@ -9,13 +9,11 @@ import { Loaded } from "@/components/ui/loaded";
 import { PageHeader, Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
 import { useHackathonData } from "@/features/hackathon/data";
-import type { OriginalFile, Problem, Starter } from "@/features/problem/types";
+import { ProblemPreview } from "@/features/problem/problem-preview";
+import { type OriginalFile, type Problem, type Starter, baseName } from "@/features/problem/types";
 import { download } from "@/lib/api";
 import { formatDate, formatSize, plural } from "@/lib/format";
 import { usePage } from "@/routes";
-
-/** Always plain text. Nothing in it can become a part of this page. */
-const PlainText = ({ children }: { children: string }) => <div className="wrap-anywhere whitespace-pre-wrap">{children}</div>;
 
 function Preview({ file }: { file: OriginalFile }) {
   const { hackathon } = usePage();
@@ -25,7 +23,7 @@ function Preview({ file }: { file: OriginalFile }) {
       {(data) => (
         <div className="grid gap-2 border-t bg-subtle px-5 py-3">
           <p className="text-[13px] text-muted">This is the text that was read from the file.{data.notes.map((n) => ` ${n}`)}</p>
-          <div className="max-h-96 overflow-y-auto rounded-md border bg-surface px-3 py-2" tabIndex={0} role="region" aria-label={`Text of ${file.name}`}><PlainText>{data.text}</PlainText></div>
+          <div className="max-h-96 overflow-y-auto rounded-md border bg-surface px-3 py-2" tabIndex={0} role="region" aria-label={`Text of ${file.name}`}><ProblemPreview text={file.kind === "CSV" ? `# ${baseName(file.name)}\n\n${data.text}` : data.text} level={3} /></div>
         </div>
       )}
     </Loaded>
@@ -88,7 +86,7 @@ export function ProblemPage() {
               action={me.role === "ADMIN" && hackathon.status !== "PUBLISHED" && <Button asChild variant="primary"><Link to="../setup#problem">Change</Link></Button>} />
             <div className="mt-5 grid max-w-4xl grid-cols-[minmax(0,1fr)] gap-4">
               <section aria-label="Text of the problem statement" className="rounded-md border bg-surface px-5 py-4 shadow-sm">
-                <PlainText>{data.text}</PlainText>
+                <ProblemPreview text={data.text} />
                 {staff && <p className="nums mt-4 border-t pt-3 text-[13px] text-muted">Both judges get exactly this text{data.tokens ? `, ${data.tokens.toLocaleString("en")} tokens` : ""}.</p>}
               </section>
               {data.files.length > 0 && <Files files={data.files} />}
@@ -99,7 +97,7 @@ export function ProblemPage() {
                     {old.map((v) => (
                       <li key={v.version} className="px-5 py-3">
                         <p className="flex flex-wrap items-center gap-2"><span className="font-medium">Version {v.version}</span>{v.used && <Badge>Was used by the judges</Badge>}<span className="text-[13px] text-muted">{v.saved_by}, {formatDate(v.saved_at)}{v.files.length > 0 && `, ${plural(v.files.length, "file")}`}</span></p>
-                        <details className="mt-1"><summary className="cursor-pointer text-primary">Show text</summary><div className="mt-2 rounded-md bg-subtle px-3 py-2"><PlainText>{v.text}</PlainText></div></details>
+                        <details className="mt-1"><summary className="cursor-pointer text-primary">Show text</summary><div className="mt-2 rounded-md bg-subtle px-3 py-2"><ProblemPreview text={v.text} level={3} /></div></details>
                       </li>
                     ))}
                   </ul>

@@ -132,9 +132,17 @@ def problem_files() -> None:
         ("table", [["Step", "When"], ["Idea", "Friday, 18:00"], ["Final ZIP", "Sunday, 15:00"]]),
     ])  # fmt: skip
     (folder / "rules.docx").write_bytes(rules)
-    (folder / "contact.txt").write_text("Questions\n\nAsk a mentor in the main hall.\nThe hall is open from 9:00 to 21:00.\n")
-    places = "\n".join(f"{n},Place {n},{['park', 'library', 'clinic'][n % 3]},{18 + n / 100:.2f},{73 + n / 100:.2f}" for n in range(1, 121))
-    (folder / "places.csv").write_text(f"id,name,type,lat,lon\n{places}\n")
+    (folder / "contact.txt").write_text("Questions\n\nAsk a mentor in the main hall.\nThe hall is open from 9:00 to 21:00.\nEmail: help@example.com\nPhone: +44 20 7946 0958\n")
+    kinds = ["park", "library", "clinic", "museum"]
+    places = "\n".join(
+        ",".join([
+            str(n), f"Place {n}", kinds[n % 4], f"{18 + n / 100:.2f}", f"{73 + n / 100:.2f}",
+            f"20{10 + n % 15}-0{n % 9 + 1}-15" if n % 3 else "", "yes" if n % 2 else "no",
+            str(n * 137 % 9000) if n % 5 else "", "" if n % 4 else "Closed on Mondays, open late on Fridays",
+        ]).replace("Closed on Mondays, open late on Fridays", '"Closed on Mondays, open late on Fridays"')
+        for n in range(1, 121)
+    )  # fmt: skip
+    (folder / "places.csv").write_text(f"id,name,type,latitude,longitude,opened,wheelchair access,visitors per week,note\n{places}\n")
     code = starter()
     bundle = {"docs/statement.pdf": statement, "docs/rules.docx": rules, "images/logo.png": logo(), "data/places.json": "[]\n", **code}
     write("problem/statement-with-starter.zip", bundle)

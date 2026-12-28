@@ -56,9 +56,11 @@ Admins upload the teams' project ZIP files. Every ZIP is first checked for dupli
 
 ### 3.1b Problem statement of a hackathon
 
-- The Admin adds the problem statement by typing it, by uploading one or more files (PDF, DOCX, TXT, MD, CSV) or by uploading a ZIP. The text read from files goes into the text box, with each file name as a heading. The Admin checks and confirms it. Never save an empty text.
+- The Admin adds the problem statement by typing it, by uploading one or more files (PDF, DOCX, TXT, MD, CSV) or by uploading a ZIP. The text read from files goes into the text box by itself, with each file name as a heading, and follows the ticks and the order of the files. Text that the Admin typed or edited is never overwritten: ask whether to add or replace. The Admin checks and confirms it. Never save an empty text.
 - **Both judges get exactly the same saved text**, marked as the problem statement. They never get the original files, images, code or datasets.
-- If a file has no readable text (a scanned PDF), say so and ask the Admin to type it. Never guess. Keep headings, lists and tables readable. From a large CSV use the column names and the first 20 rows, and say so.
+- If a file has no readable text (a scanned PDF), say so and ask the Admin to type it. Never guess. Keep headings, lists and tables readable. For a CSV, send a list of the columns (name, type, number of empty values and one example, calculated from the whole file) and only the first 5 rows. The Admin can choose 0, 5 or 20 rows.
+- Two tabs: "Preview" shows headings, lists and tables formatted, "Edit text" shows exactly what the judges receive. The Preview is made only from that text, and shows everything as text, never as HTML.
+- Warn the Admin when the text seems to contain email addresses or phone numbers, because it is sent to the LLMs.
 - Show the token count and a configurable limit. Never cut text silently.
 - For a ZIP: list what is inside, show skipped files with the reason, and let the Admin choose and order the documents. Code files can be used as starter code if the Admin chooses it. A problem statement ZIP never becomes a submission and never enters the plagiarism check.
 - If the starter code changes after the check, the check runs again. Matches that exist only because of the starter code no longer hold a team. Decisions of an Admin stay.

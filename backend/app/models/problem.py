@@ -111,8 +111,17 @@ class ProblemFile(Base):
     # What the Admin has to know, for example that a table was shortened.
     notes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     # For a ZIP: the skipped files with reasons, and the code files.
+    # For a CSV: its text with 0, 5 and 20 rows, and the number of rows.
     listing: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def rows(self) -> dict[str, str] | None:
+        return (self.listing or {}).get("rows")
+
+    @property
+    def row_count(self) -> int | None:
+        return (self.listing or {}).get("row_count")
 
 
 class ProblemVersionFile(Base):

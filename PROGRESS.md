@@ -140,7 +140,11 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - Each saved text is a version. Results of the judges and reviews by people know which version they were made with, and the leaderboard uses only the current one. The database refuses to change a text that the judges have used.
 - The limit is 8,000 tokens (`PROBLEM_TOKEN_LIMIT`). It is counted with the tokenizers of both judges, and the higher number counts. A longer text is refused, never cut.
 - Files are read by the worker beside the queue, so nobody waits for the judges. Each file is read in its own process with 60 seconds and 1 GB of memory.
-- The order is: read, choose, order, then a button puts the text into the box. It is a button and not automatic, because the Admin first chooses the documents.
+- The box fills itself from the ticked files and follows the ticks, the order and the number of CSV rows, but only while nobody has edited the text. After an edit it asks: add below, replace, or keep.
+- The Preview is made from the text for the judges and from nothing else, so the two tabs cannot differ. If somebody edits the first line of the CSV data or its column list, that part is shown as normal text or as a normal table.
+- CSV: the column list is calculated from the whole file. Types are whole number, number, date, yes or no, text and empty. A value such as 007 counts as text. An example has at most 60 characters.
+- The warning about emails and phone numbers is a guess from their form. It can miss some and can be wrong, so it only warns.
+- "empty" uses the normal muted grey in italics. A lighter grey fails the contrast rule for accessibility.
 - Word: pictures, charts, headers, footnotes and comments are not read, and the Admin is told so. Files with macros are refused.
 - From a ZIP, members can open the chosen documents, not the ZIP itself, because it can hold the starter code.
 - The starter code could not change after the check before. Now it can, and all projects are compared again. Teams that were already **disqualified stay disqualified**, because that decision is final.

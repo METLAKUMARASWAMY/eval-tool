@@ -36,7 +36,7 @@ export function CreateForm({ calibration = false }: { calibration?: boolean }) {
       {create.error && <Notice tone="danger" role="alert">{create.error.message}</Notice>}
       <Field label="Name" error={tried && nameError ? nameError : undefined}>{(f) => <Input {...f} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <ProblemEditor value={value} onChange={setValue} check={check.data} error={tried && problem ? problem : undefined} />
-      <Button type="submit" variant="primary" className="justify-self-end" loading={create.isPending}>{calibration ? "Create set" : "Create hackathon"}</Button>
+      <Button type="submit" variant="primary" className="justify-self-end" disabled={value.reading} loading={create.isPending}>{calibration ? "Create set" : "Create hackathon"}</Button>
     </form>
   );
 }

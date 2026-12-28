@@ -93,14 +93,50 @@ def test_text_and_markdown(files):
     assert old["text"] == "Café" and "does not use UTF-8" in old["notes"][0]
 
 
-def test_a_large_csv_uses_only_the_first_20_rows_and_says_so(files):
-    rows = "\n".join(f"{n};Team {n}" for n in range(1, 501))
-    found = files.add("teams.csv", f"id;name\n{rows}\n".encode())
-    assert found["notes"] == ["Only the column names and the first 20 of 500 rows are used."]
-    assert "| id | name |" in found["text"] and "| 20 | Team 20 |" in found["text"]
-    assert "Team 21" not in found["text"] and "(480 more rows are not shown.)" in found["text"]
-    small = files.add("small.csv", b'a,b\n1,"x | y"\n')
-    assert small["notes"] == [] and "| 1 | x \\| y |" in small["text"]
+PEOPLE = "id;name;born;member;score;code;note\n" + "\n".join(
+    f"{n};Team {n};2026-01-{n % 28 + 1:02};{'yes' if n % 2 else 'no'};{n}.5;00{n};"
+    + ("x" * 80 if n == 7 else "")
+    for n in range(1, 3_056)
+)
+
+
+def test_a_csv_lists_every_column_from_the_whole_file(files):
+    found = files.add("teams.csv", PEOPLE.encode())
+    assert found["row_count"] == 3_055 and set(found["rows"]) == {"0", "5", "20"}
+    head, columns, rows = found["text"].split("\n\n")
+    assert head == "CSV data: 3,055 rows and 7 columns. Showing the first 5 rows."
+    assert columns.split("\n") == [
+        "| Column | Type | Empty values | Example |", "| --- | --- | --- | --- |",
+        "| id | whole number | 0 | 1 |", "| name | text | 0 | Team 1 |",
+        "| born | date | 0 | 2026-01-02 |", "| member | yes or no | 0 | yes |",
+        "| score | number | 0 | 1.5 |", "| code | text | 0 | 001 |",
+        f"| note | text | 3054 | {'x' * 60}… |",
+    ]  # fmt: skip
+    assert len(rows.split("\n")) == 7 and "Team 5" in rows and "Team 6 " not in rows
+
+
+def test_the_admin_can_choose_0_5_or_20_rows(files):
+    found = files.add("teams.csv", PEOPLE.encode())
+    assert found["text"] == found["rows"]["5"]
+    none, many = found["rows"]["0"], found["rows"]["20"]
+    assert "No rows are shown." in none and none.count("\n\n") == 1 and "Team 2" not in none
+    assert "Showing the first 20 rows." in many and "| 20 | Team 20 |" in many
+    assert "Team 21" not in many
+    zipped = files.add("t.zip", archive({"data/teams.csv": PEOPLE}))["parts"][0]
+    assert zipped["rows"] == found["rows"] and zipped["row_count"] == 3_055
+    assert files.add("a.txt", b"x")["rows"] is None
+
+
+def test_small_and_strange_csv_files(files):
+    small = files.add("small.csv", b'a,b\n1,"x | y"\n,\n')
+    assert "CSV data: 1 row and 2 columns. Showing all 1 row." in small["text"]
+    assert "| 1 | x \\| y |" in small["text"]
+    odd = files.add("odd.csv", b"id,,note\n1,2\n3,4,five,six\n")["text"]
+    for line in ("| Column 2 (no name) | whole number | 0 | 2 |", "| note | text | 1 | five |",
+                 "| Column 4 (no name) | text | 1 | six |", "| 1 | 2 |  |  |"):  # fmt: skip
+        assert line in odd
+    only = files.add("only.csv", b"id,name\n")["text"]
+    assert "0 rows and 2 columns" in only and "| id | empty | 0 |  |" in only
 
 
 # --- Files that cannot be used -----------------------------------------------------------------

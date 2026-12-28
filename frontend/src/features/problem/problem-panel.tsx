@@ -38,7 +38,7 @@ function Editor({ saved }: { saved: Problem }) {
       {save.error && !plan && <Notice tone="danger" role="alert">{save.error.message}</Notice>}
       <ProblemEditor value={value} onChange={(next) => { setValue(next); setError(""); }} check={check.data} saved={saved.files} error={error || undefined} rows={14} />
       {dirty && check.data?.plan && <Notice tone="warning">The evaluation has started. If you save this text, it becomes version {saved.version + 1}, and {plural(check.data.plan.projects, "project is", "projects are")} evaluated again.</Notice>}
-      <Button variant="primary" className="justify-self-start" disabled={!dirty || !check.isCurrent} loading={save.isPending && !plan} onClick={submit}>Save problem statement</Button>
+      <Button variant="primary" className="justify-self-start" disabled={!dirty || !check.isCurrent || value.reading} loading={save.isPending && !plan} onClick={submit}>Save problem statement</Button>
       <Dialog open={plan !== null} onOpenChange={(open) => { if (!open) { setPlan(null); save.reset(); } }} title="Evaluate all projects again?" description="The judges have already read the old text. Versions are never mixed, so all clean projects start again from round 1. The old results and all reviews by people are kept but no longer count.">
         {plan && (
           <div className="grid gap-4">

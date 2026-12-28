@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, CircleCheck, CircleX, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { baseName, type ProblemFile, type ProblemPart } from "@/features/problem/types";
+import { DEFAULT_ROWS, ROW_CHOICES, baseName, type ProblemFile, type ProblemPart } from "@/features/problem/types";
+import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { formatSize, plural } from "@/lib/format";
 
@@ -53,10 +54,10 @@ export function FileList({ items, starterFrom, onStarter, onRetry, onRemove }: P
   );
 }
 
-interface ChoiceProps { parts: ProblemPart[]; off: Set<string>; onToggle: (id: string) => void; onMove: (index: number, by: -1 | 1) => void }
+interface ChoiceProps { parts: ProblemPart[]; off: Set<string>; rows: Record<string, string>; onRows: (id: string, rows: string) => void; onToggle: (id: string) => void; onMove: (index: number, by: -1 | 1) => void }
 
 /** Which documents belong to the statement, and in which order. */
-export function DocumentChoice({ parts, off, onToggle, onMove }: ChoiceProps) {
+export function DocumentChoice({ parts, off, rows, onRows, onToggle, onMove }: ChoiceProps) {
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1.5 font-medium">Documents for the problem statement, in this order</legend>
@@ -65,12 +66,20 @@ export function DocumentChoice({ parts, off, onToggle, onMove }: ChoiceProps) {
           const usable = p.state === "READY";
           return (
             <li key={p.id} className="flex items-start gap-2 px-3 py-2">
-              <label className={cn("flex min-w-0 flex-1 items-start gap-2.5", !usable && "text-muted")}>
+              <div className="grid min-w-0 flex-1 gap-1.5">
+              <label className={cn("flex min-w-0 items-start gap-2.5", !usable && "text-muted")}>
                 <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" disabled={!usable} checked={usable && !off.has(p.id)} onChange={() => onToggle(p.id)} />
                 <span className="min-w-0"><span className="font-medium break-all">{p.name}</span>
                   {p.problem && <span className="block text-[13px] text-danger">{p.problem}</span>}
                   {p.notes.map((n) => <span key={n} className="block text-[13px] text-warning">{n}</span>)}</span>
               </label>
+              {usable && p.rows && !off.has(p.id) && (
+                <label className="flex flex-wrap items-center gap-2 pl-6.5 text-[13px]">Rows for the judges
+                  <Select className="h-8 w-20" aria-label={`Rows for the judges from ${baseName(p.name)}`} value={rows[p.id] ?? DEFAULT_ROWS} onChange={(e) => onRows(p.id, e.target.value)}>{ROW_CHOICES.map((n) => <option key={n}>{n}</option>)}</Select>
+                  <span className="nums text-muted">of {(p.row_count ?? 0).toLocaleString("en")}. The list of columns is always sent.</span>
+                </label>
+              )}
+              </div>
               {parts.length > 1 && (
                 <span className="flex shrink-0">
                   <Button size="icon" variant="ghost" disabled={index === 0} onClick={() => onMove(index, -1)} aria-label={`Move ${baseName(p.name)} up`}><ArrowUp aria-hidden /></Button>

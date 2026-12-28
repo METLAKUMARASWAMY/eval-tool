@@ -103,20 +103,21 @@ Use the hackathon from part 2 or 3.
 |---|---|
 | `statement.pdf` | A task with headings, lists and a table |
 | `rules.docx` | A Word file with a numbered list and a table |
-| `contact.txt` | A short text |
-| `places.csv` | 120 rows, so only the first 20 are used |
+| `contact.txt` | A short text with a made-up email address and phone number |
+| `places.csv` | 120 rows and 9 columns, some values are empty |
 | `statement-with-starter.zip` | The PDF and the Word file, a logo, a dataset and starter code |
 | `team-north.zip`, `team-south.zip` | Two different projects that both contain the starter code |
 
 ### Steps
 
-1. Choose **New hackathon** and enter a name. Drop the PDF, the Word file, the TXT and the CSV on the file area.
-2. Untick `places.csv`, change the order with the arrows, and choose **Put the text of 3 files into the box**. Check the text, tick the confirmation and look at the token count.
-3. Rename a picture to `photo.pdf` and add it. It is refused.
-4. Remove the files and add `statement-with-starter.zip`. The logo and the dataset are listed as not used. Tick **Use as starter code**, put the text into the box, choose **Replace the text**, confirm and create the hackathon.
-5. Make a rubric (60 and 40 marks), open the hackathon, upload `team-north.zip` and `team-south.zip`, and close submissions. **Plagiarism** shows no match.
-6. On **Setup**, remove the starter code. The projects are compared again and both teams go on hold. Add the ZIP again under **Problem statement**, tick **Use as starter code**, confirm and save. Both teams are released.
-7. Start the evaluation on **Queue**. Then change the text on **Setup**. You see how many projects are evaluated again and the cost, and you have to give a reason.
-8. Open **Problem statement** as a Viewer and as a Reviewer. Both can preview and download the documents. Only the Reviewer sees the starter code.
+1. Choose **New hackathon** and enter a name. Drop the PDF, the Word file, the TXT and the CSV on the file area. The box fills itself, and **Preview** opens.
+2. In the Preview, look at the table of `places.csv`: "Showing the first 5 of 120 rows". Open **Columns** below it. Change **Rows for the judges** to 20 and to 0. **Edit text** shows exactly what the judges get.
+3. A warning names the email address and the phone number from `contact.txt`. Untick `contact.txt`. The text and the warning disappear.
+4. Type something in **Edit text**, then change a tick. Now the form asks before it changes anything. Rename a picture to `photo.pdf` and add it. It is refused.
+5. Remove the files and add `statement-with-starter.zip`. The logo and the dataset are listed as not used. Tick **Use as starter code**, choose **Replace the text**, confirm and create the hackathon.
+6. Make a rubric (60 and 40 marks), open the hackathon, upload `team-north.zip` and `team-south.zip`, and close submissions. **Plagiarism** shows no match.
+7. On **Setup**, remove the starter code. The projects are compared again and both teams go on hold. Add the ZIP again under **Problem statement**, tick **Use as starter code**, confirm and save. Both teams are released.
+8. Start the evaluation on **Queue**. Then change the text on **Setup**. You see how many projects are evaluated again and the cost, and you have to give a reason.
+9. Open **Problem statement** as a Viewer and as a Reviewer. Both can preview and download the documents. Only the Reviewer sees the starter code.
 
 `python3 scripts/make-samples.py` makes the ZIP files again from `samples/src/`.
