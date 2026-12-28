@@ -44,7 +44,8 @@ function Nav({ groups = [], compact, onNavigate }: { groups: ShellProps["navGrou
                   title={compact ? label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      "flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium",
+                      // A little less tall on a laptop of 768 px, so that the whole menu is visible.
+                      "flex h-9 items-center gap-2.5 rounded-md px-2.5 font-medium lg:[@media(max-height:820px)]:h-8",
                       compact && "justify-center",
                       isActive ? "bg-primary-soft text-primary" : "text-muted hover:bg-subtle hover:text-text",
                     )

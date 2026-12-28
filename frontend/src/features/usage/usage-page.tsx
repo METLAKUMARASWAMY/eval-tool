@@ -71,7 +71,7 @@ export default function UsagePage() {
                     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border shadow-sm sm:grid-cols-4">
                       {([["Cost", formatUsd(data.cost)], ["Requests", count(data.calls)], ["Failed requests", count(data.judges.reduce((n, j) => n + j.failed, 0))], ["Tokens", count(data.tokens)]] as const).map(([name, value]) => <div key={name} className="bg-surface px-5 py-3"><dt className="text-muted">{name}</dt><dd className="nums text-xl font-semibold">{value}</dd></div>)}
                     </dl>
-                    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                       {data.days.length > 0 && <Days days={data.days} />}
                       <Panel title="By judge" flush>
                         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Use by judge">

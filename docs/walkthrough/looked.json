@@ -6,12 +6,12 @@
    "No cut-off or overlapping text, sideways page scrolling, uneven spacing, unclear messages, wrong numbers or unfinished parts on the pictures of M1."
   ],
   "actual": [
-   "Looked at by eye after the last change of the app: all 34 screens at three sizes, light and dark, the first 1300 px of each. The lower part of long pages was looked at in light mode before the last changes, which only concern the focus after closing a menu or dialog. Four problems were found and fixed earlier (15 to 18 in the list). Totals on the dashboards and on Usage were added up by hand. Left as they are: on a phone two wide tables scroll inside their own box (By judge on Usage, marks in the report), a long path at the top of the page breaks into two lines, and with \"reduce motion\" the frame around the active field is black for one frame (about 15 ms) before it is blue."
+   "Looked at by eye. After the last change, which only concerns laptops: all 35 screens at 1366 px in light and dark (the visible part, 768 px high), Usage at all sizes, half of the screens in dark mode at 1440, 768 and 390 px, and the pictures of Settings, search and a deleted project. From the run just before that change: all screens at 1366, 768 and 390 px in light mode and the other half in dark mode (the first 1300 px of each). The lower part of long pages was looked at in an earlier round, in light mode. This found problems 34 and 35 in the list, both fixed. The totals on the dashboards and on Usage were added up by hand and are right (rounded costs can differ by one cent from their total). Left as they are: on a phone two wide tables scroll inside their own box (By judge on Usage, marks in the report), a long path at the top of the page breaks into two lines, the dashboard shortens long model names on laptops (Usage shows them in full), and in a browser window lower than about 735 px the menu of an Admin scrolls."
   ],
   "proof": [
    "shots/M"
   ],
   "error": "",
-  "at": "2026-12-28T12:53:49.388450+00:00"
+  "at": "2026-12-28T16:14:52.635748+00:00"
  }
 }

@@ -37,6 +37,8 @@ Each problem has a test, so that it cannot come back unseen.
 | 31 | Comparison with MASTER_PROMPT.md | The pictures were checked at 1440, 768 and 390 px, not at 1366 px. | 1366 px was added. | M1 |
 | 32 | M1 | On a phone the Accounts page was 109 px too wide as soon as one person had not signed in with a new password yet. The note could not wrap, and the button "Change" was outside the screen. | The note wraps. | M1 always has such a person now |
 | 33 | G16 | If somebody opened the app in the few seconds of a restart, the page stayed on "The server is starting" until a click on "Try again". | The page looks again every 3 seconds and opens by itself. | `auth.test.tsx`, G16 |
+| 34 | M2 | On a laptop of 1366 px the table "By judge" on the Usage page was cut off. The costs were only visible after scrolling inside the box. | The two boxes are below each other until the screen is 1536 px wide. | M1 looks at every table on laptops now |
+| 35 | M2 | On a laptop of 1366 x 768 the last menu item, "Settings", was half hidden for Admins. | Each menu item is 4 px less tall on small laptops. | M1 looks at the whole menu now |
 
 Some tests of this walkthrough had mistakes of their own, for example a wrong button name. They were corrected.
 No expected result was changed and no check was weakened.

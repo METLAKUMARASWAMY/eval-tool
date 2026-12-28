@@ -45,7 +45,7 @@ const pages = (): [string, Person | null, string][] => [
 const ready = async (page: Page) => { await expect(page.locator("h1").first()).toBeVisible(); await expect(page.getByRole("status").filter({ hasText: /^(Loading|Opening)/ })).toHaveCount(0); await page.evaluate(() => document.fonts.ready); };
 
 test("M1 Pictures of every screen at four sizes, light and dark", async ({ browser }) => {
-  expected("35 screens in 8 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them.");
+  expected("35 screens in 8 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them. On a laptop (1366 and 1440 px) every table and the whole menu are visible.");
   test.setTimeout(1_500_000);
   const bad: string[] = [];
   let n = 0;
@@ -64,6 +64,11 @@ test("M1 Pictures of every screen at four sizes, light and dark", async ({ brows
       if (over > 0) bad.push(`${name} ${width} ${colour}: ${over}px too wide`);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
       for (const v of violations) bad.push(`${name} ${width} ${colour}: ${v.impact} ${v.id} ${v.nodes[0]!.target}`);
+      // On a laptop every table and the whole menu fit without scrolling inside their own box.
+      if (width >= 1366) bad.push(...(await page.evaluate(() => [
+        ...[...document.querySelectorAll("main table")].filter((t) => { for (let p = t.parentElement; p && p.tagName !== "MAIN"; p = p.parentElement) if (["auto", "scroll"].includes(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; }).map((t) => `table cut off: ${(t.textContent ?? "").slice(0, 40)}`),
+        ...[...document.querySelectorAll("aside nav")].filter((e) => e.parentElement!.scrollHeight > e.parentElement!.clientHeight + 1).map((e) => `menu ${e.parentElement!.scrollHeight - e.parentElement!.clientHeight}px too tall`),
+      ])).map((x) => `${name} ${width} ${colour}: ${x}`));
       // Text that does not fit into its own box and is not meant to scroll or to be shortened.
       if (width === 390) bad.push(...(await page.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => { const s = getComputedStyle(e); return e.children.length === 0 && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.overflowX === "hidden" && s.textOverflow !== "ellipsis" && !e.closest(".sr-only"); }).slice(0, 3).map((e) => `cut off: ${(e.textContent ?? "").slice(0, 40)}`))).map((x) => `${name} ${colour}: ${x}`));
     }
