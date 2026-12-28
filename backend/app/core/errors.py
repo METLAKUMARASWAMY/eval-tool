@@ -1,7 +1,12 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
+
+log = logging.getLogger("app.error")
 
 
 class AppError(Exception):
@@ -73,4 +78,17 @@ def install_error_handlers(app: FastAPI) -> None:
         ]
         return error_response(
             request, 422, "INVALID_INPUT", "Some fields need attention.", fields=fields
+        )
+
+    @app.exception_handler(DataError)
+    async def _impossible_value(request: Request, exc: DataError) -> JSONResponse:
+        """A value that PostgreSQL cannot hold, such as a NUL character or a huge number."""
+        # Only the kind of the problem: the value may be a password.
+        log.warning(
+            "refused by the database: %s request_id=%s",
+            type(exc.orig).__name__,
+            getattr(request.state, "request_id", ""),
+        )
+        return error_response(
+            request, 422, "INVALID_INPUT", "This value cannot be used. Please change it."
         )

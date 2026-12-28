@@ -1,0 +1,17 @@
+# Findings of semgrep and grype that a person looked at. scripts/security-scan.sh fails on all others.
+# scanner  file or image  rule or number  # why it is no problem
+semgrep backend/app/reader/docx.py use-defused-xml  # Our parser stops at the first definition, so nothing can grow or be read (check P4).
+semgrep tools/documents/documents.py use-defused-xml  # Writes test files, reads nothing.
+semgrep backend/tests/test_judging.py avoid-sqlalchemy-text  # Fixed names in a test.
+semgrep backend/tests/test_problem.py avoid-sqlalchemy-text  # Fixed names in a test.
+semgrep backend/tests/test_worker.py avoid-sqlalchemy-text  # Fixed names in a test.
+semgrep backend/app/worker/__main__.py python-logger-credential-disclosure  # Logs the name of a tokenizer file, not a token.
+semgrep deploy/nginx/production.conf request-host-used  # Only the redirect to https. Another website cannot choose this value.
+semgrep deploy/nginx/snippets/app.conf request-host-used  # The app never uses the host name to decide something.
+semgrep deploy/nginx/snippets/app.conf missing-internal  # These are the public addresses of the API.
+semgrep tools/get_fonts.py dynamic-urllib-use-detected  # Fixed https address, and every file is checked by its hash.
+semgrep tools/similarity/projects/flask-parking/app.py nan-injection  # Sample project for the plagiarism test. It is never run.
+semgrep tools/similarity/projects/flask-library/app.py debug-enabled  # Sample project for the plagiarism test. It is never run.
+semgrep tools/similarity/projects/flask-polls/server.py secure-set-cookie  # Sample project for the plagiarism test. It is never run.
+grype api CVE-2026-154739  # SQLite comes with Python. The app never loads it. There is no fix yet.
+grype api CVE-2026-154740  # SQLite comes with Python. The app never loads it. There is no fix yet.

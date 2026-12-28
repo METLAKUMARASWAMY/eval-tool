@@ -68,16 +68,17 @@ test("O2 Only Admins see the settings, and nobody can change them", async () => 
 });
 
 test("O3 A changed value in .env is on the page after a restart", async () => {
-  expected("With REEVALUATION_ROUND=false and PROBLEM_MAX_PAGES=33 the page shows the new values, and afterwards the old ones.");
+  expected("With REEVALUATION_ROUND=false, PROBLEM_MAX_PAGES=33 and RATE_LIMIT_UPLOAD_PER_HOUR=77 the page shows the new values, and afterwards the old ones.");
   test.setTimeout(200_000);
   const file = process.env.WALK_ENV!, before = readFileSync(file, "utf8"), { page } = boss;
   try {
-    appendFileSync(file, "REEVALUATION_ROUND=false\nPROBLEM_MAX_PAGES=33\n");
+    appendFileSync(file, "REEVALUATION_ROUND=false\nPROBLEM_MAX_PAGES=33\nRATE_LIMIT_UPLOAD_PER_HOUR=77\n");
     compose(["up", "-d", "--wait", "api", "worker"]);
     await answers(page);
     await page.goto("/settings");
     await expect(page.getByText("A person decides", { exact: true })).toBeVisible();
     await expect(page.getByText("20 MB, 33 pages")).toBeVisible();
+    await expect(page.getByRole("term").filter({ hasText: "ZIP files for each Admin in an hour" }).locator("xpath=following-sibling::dd")).toHaveText("77");
   } finally {
     writeFileSync(file, before);
     compose(["up", "-d", "--wait", "api", "worker"]);
@@ -86,7 +87,7 @@ test("O3 A changed value in .env is on the page after a restart", async () => {
   await page.reload();
   await expect(page.getByText("Second round, then a person")).toBeVisible();
   await expect(page.getByText("20 MB, 200 pages")).toBeVisible();
-  actual("Both values changed on the page, and changed back.");
+  actual("All three values changed, and changed back.");
 });
 
 test("O4 An Admin finds hackathons and teams, and a click opens them", async () => {
@@ -206,7 +207,7 @@ test("O7 Settings and search look right at three sizes, light and dark", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: null, reducedMotion: null });
   expect(bad).toEqual([]);
-  actual("12 pictures in shots/O7-*, no problem. They were also looked at.");
+  actual("12 pictures in shots/O7-*, no problem.");
   proof("shots/O7-*");
 });
 

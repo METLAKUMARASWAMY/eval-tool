@@ -19,7 +19,8 @@ x-judges: &judges
 
 services:
   db:
-    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    build: ./deploy/db
+    image: calibo-evaluation-db${IMAGE_SUFFIX:-}
     <<: *hardened
     user: "70:70"   # postgres
     tmpfs: ["/tmp", "/var/run/postgresql:uid=70,gid=70"]
@@ -62,6 +63,7 @@ services:
       TRUSTED_PROXIES: ${NET_PREFIX:-172.30.50}.10/32
       RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
       RATE_LIMIT_API_PER_MINUTE: ${RATE_LIMIT_API_PER_MINUTE:-100}
+      RATE_LIMIT_UPLOAD_PER_HOUR: ${RATE_LIMIT_UPLOAD_PER_HOUR:-300}
     tmpfs: [/tmp]
     volumes: ["uploads:/data"]
     networks: [internal]
@@ -101,11 +103,10 @@ services:
   # Stands in for the LLM provider. This network has no internet, so no code can leave.
   fake-llm:
     <<: *hardened
-    image: python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
-    user: "10001"
-    command: ["python", "-B", "/srv/fake_llm.py"]
+    image: calibo-evaluation-api${IMAGE_SUFFIX:-}
+    command: ["python", "-B", "/fake/fake_llm.py"]
     environment: { FAKE_LLM_DELAY: "${FAKE_LLM_DELAY:-1}" }
-    volumes: ["./tools/fake-llm/fake_llm.py:/srv/fake_llm.py:ro"]
+    volumes: ["./tools/fake-llm/fake_llm.py:/fake/fake_llm.py:ro"]
     networks: [internal]
     mem_limit: 256m
     healthcheck:

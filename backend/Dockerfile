@@ -1,4 +1,4 @@
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS packages
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS packages
 COPY backend/requirements.txt .
 RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt \
     && /venv/bin/pip uninstall -y pip
@@ -6,8 +6,9 @@ RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir --require-hashe
 COPY tools/get_fonts.py .
 RUN /venv/bin/python get_fonts.py /fonts
 
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app && pip uninstall -y pip
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+# The base image is fixed. The upgrade adds the security fixes that came out after it.
+RUN apk upgrade --no-cache && adduser -D -H -u 10001 -s /sbin/nologin app && pip uninstall -y pip
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /srv
 COPY --from=packages /venv /venv

@@ -13,7 +13,21 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Approved |
 | 5b. Problem statement from text, files or a ZIP (asked for before Phase 6) | Done with the fake server only |
 | Full test of Phases 1 to 5 (FULL_TEST_PROMPT.md) | Done: 117 of 117 checks passed, 22 problems found and fixed. Results: [docs/walkthrough/RESULTS.md](docs/walkthrough/RESULTS.md) |
-| 6. Full tests, security audit, documentation | Not started |
+| 6. Full tests, security audit, documentation | Running. See "Phase 6, step by step" |
+
+## Phase 6, step by step
+
+The steps come from FULL_TEST_PROMPT.md. A new session continues at the first step that is not done.
+
+| Step | State |
+|---|---|
+| 1. Settings page and search in the top bar | Done: section O, 8 of 8 |
+| 2. Security audit | Scans and attacks done: section P, 7 of 7, and `scripts/security-scan.sh`. SECURITY_AUDIT.md is still to be written, after step 4 |
+| 3. WebKit and Firefox | Not started |
+| 4. Production mode with the worker, backup and restore | Not started. The two scripts do not exist yet |
+| 5. Clean setup with only the README | Not started |
+| 6. Comparison with MASTER_PROMPT.md, line by line | Not started |
+| End: sections A to P again, M2 by eye, full suite, commit, update of the owner's copy | Not started |
 
 ## Not tested yet
 

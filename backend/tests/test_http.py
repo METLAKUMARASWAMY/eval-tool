@@ -80,6 +80,23 @@ def test_unexpected_errors_hide_details(as_role, monkeypatch, caplog):
     assert "internal detail" in caplog.text  # Kept in the server log only.
 
 
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "/users?search=a%00b", None),
+        ("GET", "/search?q=%00", None),
+        ("GET", "/audit?person=%00", None),
+        ("POST", f"/queue/jobs/{2**63}/retry", None),
+        ("POST", "/auth/login", {"email": "a\x00b", "password": "hidden words here"}),
+    ],
+)
+def test_values_the_database_cannot_hold_are_refused(as_role, caplog, method, path, body):
+    admin, _ = as_role(Role.ADMIN)
+    reply = admin.request(method, path, json=body)
+    assert (reply.status_code, reply.json()["error"]["code"]) == (422, "INVALID_INPUT")
+    assert "hidden words" not in caplog.text and "SELECT" not in caplog.text
+
+
 def test_docs_are_off_in_production(monkeypatch):
     for key, value in GOOD.items():
         monkeypatch.setenv(key, value)

@@ -25,6 +25,7 @@ COOKIE_SECURE=true
 DESIGN_PREVIEW=0
 RATE_LIMIT_LOGIN_PER_MINUTE=200
 RATE_LIMIT_API_PER_MINUTE=20000
+RATE_LIMIT_UPLOAD_PER_HOUR=5000
 FAKE_LLM_DELAY=0.2
 ENV
       printf 'export E2E_EMAIL="walk-%s@example.com" E2E_PASSWORD="%s"\n' "$(rand 8 | tr 'A-Z' 'a-z')" "$(rand 28)" > "$folder/admin"
@@ -39,7 +40,7 @@ ENV
     cd frontend && npx playwright test -c e2e/walk/playwright.config.ts "$@" ;;
   down)
     dc down -v --rmi local >/dev/null 2>&1 || true
-    docker image rm calibo-evaluation-api-walk calibo-evaluation-web-walk >/dev/null 2>&1 || true
+    docker image rm calibo-evaluation-{api,web,db}-walk >/dev/null 2>&1 || true
     rm -rf "$folder"
     left=$(docker ps -aq --filter "label=com.docker.compose.project=$project"; docker volume ls -q --filter "label=com.docker.compose.project=$project")
     [ -z "$left" ] && echo "Temporary copy deleted." || { echo "WARNING: something is left over: $left"; exit 1; } ;;

@@ -18,6 +18,7 @@ SECTIONS = {
     "I": ("Review reports", 7), "J": ("Dashboard, results, usage and calibration", 7), "K": ("Publishing and audit log", 4),
     "L": ("Access and security", 6), "M": ("Look and ease of use", 7), "N": ("Complete journeys", 6),
     "O": ("Settings, search and deletion after 90 days (Phase 6)", 8),
+    "P": ("Attacks (section 8 of MASTER_PROMPT.md)", 7),
 }
 NOTES = {
     "G": "G1 to G12 are the rows of the table (the last row holds two cases). G13 to G16 are the four points below it.",

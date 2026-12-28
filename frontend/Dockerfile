@@ -7,12 +7,16 @@ COPY frontend/ ./
 ARG VITE_PREVIEW=0
 RUN VITE_PREVIEW=$VITE_PREVIEW npx vite build
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6 AS base
-USER root
-RUN rm -f /etc/nginx/conf.d/*
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS base
+# The base image is fixed. The upgrade adds the security fixes that came out after it.
+RUN apk upgrade --no-cache && apk add --no-cache nginx && rm -rf /etc/nginx/http.d /etc/nginx/modules
+COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY deploy/nginx/snippets /etc/nginx/snippets
 COPY --from=build /web/dist /usr/share/nginx/html
 USER 101
+EXPOSE 8080
+STOPSIGNAL SIGQUIT
+CMD ["nginx", "-g", "daemon off;"]
 
 FROM base AS local
 COPY deploy/nginx/local.conf /etc/nginx/conf.d/default.conf

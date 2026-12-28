@@ -35,7 +35,7 @@ done
 dc() { docker compose -p "$project" --env-file "$work/env" -f docker-compose.yml "$@"; }
 cleanup() {
   dc down -v --rmi local >"$work/down.log" 2>&1 || cat "$work/down.log"
-  docker image rm calibo-evaluation-api-selftest calibo-evaluation-web-selftest >/dev/null 2>&1 || true
+  docker image rm calibo-evaluation-{api,web,db}-selftest >/dev/null 2>&1 || true
   rm -rf "$work"
   left=$(docker ps -aq --filter "label=com.docker.compose.project=$project"; docker volume ls -q --filter "label=com.docker.compose.project=$project")
   [ -z "$left" ] && echo "Temporary user, database and containers deleted." || echo "WARNING: something is left over: $left"
