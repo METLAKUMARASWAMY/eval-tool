@@ -12,6 +12,7 @@ from app.core.config import ConfigError, get_worker_settings
 from app.core.database import get_engine, session_factory
 from app.packer.pack import TOKENIZERS
 from app.services import jobs
+from app.worker import reader
 from app.worker.alive import ALIVE
 from app.worker.stages import run_one
 
@@ -46,6 +47,8 @@ def main() -> int:
         with session_factory()() as db:
             left = jobs.recover(db, settings.job_attempts)
             db.commit()
+        reader.recover(session_factory())
+        threading.Thread(target=reader.run, args=(session_factory(), stop), daemon=True).start()
         log.info("worker started, %s interrupted jobs", left)
         while not stop.is_set():
             ALIVE.touch()

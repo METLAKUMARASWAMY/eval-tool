@@ -41,7 +41,7 @@ export function HomePage({ me }: { me: Me }) {
           )}
         </Loaded>
       </div>
-      <Dialog open={creating} onOpenChange={setCreating} title="New hackathon"><CreateForm /></Dialog>
+      <Dialog open={creating} onOpenChange={setCreating} title="New hackathon" wide><CreateForm /></Dialog>
     </>
   );
 }

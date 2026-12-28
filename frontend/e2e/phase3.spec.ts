@@ -18,6 +18,7 @@ test("both fake judges, all kinds of results and a rubric change, with the sampl
   await page.getByRole("button", { name: "New hackathon" }).click();
   await page.getByLabel("Name").fill(`Judging Day ${crypto.randomUUID().slice(0, 4)}`);
   await page.getByLabel("Problem statement").fill("Build something that helps people in your city.");
+  await page.getByRole("checkbox", { name: /I have read this text/ }).check();
   await page.getByRole("button", { name: "Create hackathon" }).click();
   await expect(page.getByText("No rubric yet")).toBeVisible();
   const id = new URL(page.url()).pathname.split("/")[2]!;

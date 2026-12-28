@@ -108,11 +108,12 @@ def starter_stage(make: sessionmaker[Session], job_id: int) -> None:
         job = db.get_one(Job, job_id)
         stored_name = db.get_one(Hackathon, job.hackathon_id).starter_stored_name
     prints: list[int] | None = None
-    problem = None
+    shown = problem = None
     if stored_name:
         try:
             result = _pack(get_core_settings(), stored_name)
             prints = sorted({p[0] for f in result.prints.values() for p in f})
+            shown = result.text
         except UnsafeZip as error:
             problem = str(error)
     with make() as db:
@@ -123,7 +124,7 @@ def starter_stage(make: sessionmaker[Session], job_id: int) -> None:
             job.attempts = 100  # Trying again cannot help. The Admin has to replace the file.
             jobs.fail(db, job, f"Starter code: {problem}", 1)
         else:
-            hackathon.starter_fingerprints = prints
+            hackathon.starter_fingerprints, hackathon.starter_text = prints, shown
             jobs.finish(db, job)
         db.flush()
         jobs.queue_check_if_ready(db, hackathon.id)
@@ -168,16 +169,19 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
             (a, b)
             for a, b in db.execute(
                 select(PlagiarismMatch.submission_a, PlagiarismMatch.submission_b).where(
-                    PlagiarismMatch.hackathon_id == hackathon.id
+                    PlagiarismMatch.hackathon_id == hackathon.id,
+                    PlagiarismMatch.superseded_at.is_(None),
                 )
             )
         }
-        ignored = plagiarism.ignored_prints(projects, hackathon.starter_fingerprints or [])
-        compared_pairs = [
-            match
-            for match in plagiarism.compare(projects, ignored, threshold)
-            if (match.a, match.b) not in known
-        ]
+        starter = frozenset(hackathon.starter_fingerprints or [])
+        ignored = plagiarism.ignored_prints(projects, sorted(starter))
+        everything = plagiarism.compare(projects, ignored, threshold, starter)
+        compared_pairs = [match for match in everything if (match.a, match.b) not in known]
+        # Only new starter code can clear a match. Its decisions and the other matches stay.
+        gone = known - {(m.a, m.b) for m in everything if m.reason != plagiarism.SIMILAR}
+        if not jobs.starter_changed(db, hackathon):
+            gone = set()
         found = [m for m in compared_pairs if m.reason != plagiarism.SIMILAR]
         similar = [m for m in compared_pairs if m.reason == plagiarism.SIMILAR]
         shown = []
@@ -210,6 +214,7 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
                 projects=len(projects),
                 pairs=len(projects) * (len(projects) - 1) // 2,
                 new_matches=len(found),
+                starter_stored_name=hackathon.starter_stored_name,
             )
             db.add(run)
             db.flush()
@@ -237,6 +242,16 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
                     )
                 )
             db.flush()
+            if gone:
+                for old in db.scalars(
+                    select(PlagiarismMatch).where(
+                        PlagiarismMatch.hackathon_id == hackathon.id,
+                        PlagiarismMatch.superseded_at.is_(None),
+                    )
+                ):
+                    if (old.submission_a, old.submission_b) in gone:
+                        old.superseded_at = datetime.now(UTC)
+                db.flush()
             for submission in submissions.values():
                 if open_matches(db, submission.id):
                     if can_move(submission.status, SubmissionStatus.ON_HOLD):
@@ -255,6 +270,19 @@ def check_stage(make: sessionmaker[Session], job_id: int) -> None:
                         )
                 elif submission.status == SubmissionStatus.PACKED:
                     move(submission, SubmissionStatus.QUEUED)
+                elif submission.status == SubmissionStatus.ON_HOLD and gone:
+                    move(submission, SubmissionStatus.QUEUED)
+                    audit.record(
+                        db,
+                        SYSTEM,
+                        "PROJECT_RELEASED",
+                        "submission",
+                        submission.id,
+                        hackathon_id=hackathon.id,
+                        before={"status": SubmissionStatus.ON_HOLD},
+                        after={"status": submission.status, "check_id": str(run.id)},
+                        reason="The matching code is starter code now.",
+                    )
                 submission.checked_at = datetime.now(UTC)
             jobs.finish(db, job, f"{run.pairs} pairs compared, {len(found)} new matches")
         db.flush()

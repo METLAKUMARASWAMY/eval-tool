@@ -7,20 +7,20 @@ import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Loaded } from "@/components/ui/loaded";
 import { PageHeader, Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
 import { HACKATHON_STATUS, type Member, type Page, type Setup, useChange, useHackathonData } from "@/features/hackathon/data";
+import { ProblemPanel } from "@/features/problem/problem-panel";
 import { ZipPicker } from "@/features/projects/zip-picker";
-import { api, uploadZip } from "@/lib/api";
+import { api, uploadFile } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/session";
 import { usePage } from "@/routes";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter a name.").max(200, "Use at most 200 characters."),
-  problem_statement: z.string().trim().min(1, "Describe what teams had to build.").max(20_000, "Use at most 20,000 characters."),
   similarity_threshold: z.string().trim().refine((v) => /^\d+$/.test(v) && Number(v) >= 10 && Number(v) <= 100, "Enter a whole number from 10 to 100."),
 });
 
@@ -28,7 +28,7 @@ function Details({ setup }: { setup: Setup }) {
   const locked = setup.status === "PUBLISHED";
   const form = useForm({
     resolver: zodResolver(schema),
-    values: { name: setup.name, problem_statement: setup.problem_statement, similarity_threshold: String(setup.similarity_threshold) },
+    values: { name: setup.name, similarity_threshold: String(setup.similarity_threshold) },
     resetOptions: { keepDirtyValues: true },
   });
   const save = useChange(setup.id, (v: z.infer<typeof schema>) =>
@@ -40,9 +40,6 @@ function Details({ setup }: { setup: Setup }) {
       <form noValidate className="grid gap-4" onSubmit={form.handleSubmit((v) => save.mutate(v))}>
         {save.error && <Notice tone="danger" role="alert">{save.error.message}</Notice>}
         <Field label="Name" error={errors.name?.message}>{(f) => <Input {...f} disabled={locked} {...form.register("name")} />}</Field>
-        <Field label="Problem statement" hint="The judges read this with every project." error={errors.problem_statement?.message}>
-          {(f) => <Textarea {...f} rows={7} disabled={locked} {...form.register("problem_statement")} />}
-        </Field>
         <Field label="Similarity limit (%)" error={errors.similarity_threshold?.message}
           hint={setup.checked ? "Projects were already compared with this limit, so it cannot change." : "Two projects at or above this limit are put on hold. 50 is a good start."}>
           {(f) => <Input {...f} inputMode="numeric" className="w-24" disabled={locked || setup.checked} {...form.register("similarity_threshold")} />}
@@ -81,11 +78,15 @@ const STARTER = { NONE: ["None", "neutral"], PROCESSING: ["Processing", "info"],
 function Starter({ setup }: { setup: Setup }) {
   const path = `/hackathons/${setup.id}/starter`;
   const [progress, setProgress] = useState<number>();
-  const send = useChange(setup.id, (file: File) => uploadZip<Setup>("PUT", path, file, { "X-File-Name": file.name }, setProgress));
+  const send = useChange(setup.id, (file: File) => uploadFile<Setup>("PUT", path, file, { "X-File-Name": file.name }, setProgress));
   const remove = useChange(setup.id, () => api("DELETE", path));
   const error = send.error ?? remove.error;
   const [label, tone] = STARTER[setup.starter_state];
-  const locked = setup.checked || setup.status === "PUBLISHED";
+  const locked = setup.status === "PUBLISHED";
+  // The new file, or null to remove the old one. Asked only when projects were compared before.
+  const [asking, setAsking] = useState<File | null | undefined>();
+  const apply = (file: File | null) => { setAsking(undefined); if (file) send.mutate(file); else remove.mutate(); };
+  const choose = (file: File | null) => (setup.checked ? setAsking(file) : apply(file));
   return (
     <Panel title="Starter code" description="Code you gave to every team. It is ignored when projects are compared." action={<Badge tone={tone}>{label}</Badge>}>
       <div className="grid gap-3">
@@ -94,13 +95,16 @@ function Starter({ setup }: { setup: Setup }) {
         {setup.starter_file_name && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="min-w-0 font-medium break-all">{setup.starter_file_name}</span>
-            {!locked && <Button size="sm" loading={remove.isPending} onClick={() => remove.mutate()}>Remove</Button>}
+            {!locked && <Button size="sm" loading={remove.isPending} onClick={() => choose(null)}>Remove</Button>}
           </div>
         )}
-        {locked ? <p className="text-muted">Projects were already compared, so this cannot change.</p>
+        {locked ? <p className="text-muted">The results are published, so this cannot change.</p>
           : send.isPending ? <progress aria-label="Uploading the starter code" className="h-2 w-full accent-primary" value={progress} />
-            : <ZipPicker label={setup.starter_file_name ? "Replace the ZIP" : "Choose a ZIP"} onFiles={([file]) => file && send.mutate(file)} />}
+            : <ZipPicker label={setup.starter_file_name ? "Replace the ZIP" : "Choose a ZIP"} onFiles={([file]) => file && choose(file)} />}
       </div>
+      <ConfirmDialog open={asking !== undefined} onClose={() => setAsking(undefined)} title="Compare all projects again?" confirm={asking ? "Use this starter code" : "Remove starter code"} busy={false} onConfirm={() => apply(asking ?? null)}>
+        The projects were already compared. They are compared again with the new starter code. Teams that match only because of it are released. New matches go on hold, and their scores are taken back until you decide. Your earlier decisions stay.
+      </ConfirmDialog>
     </Panel>
   );
 }
@@ -161,6 +165,7 @@ export function SetupPage() {
             <div className="grid items-start gap-4 lg:grid-cols-2">
               <Details setup={data} />
               <div className="grid gap-4"><StatusPanel setup={data} /><Starter setup={data} />{!hackathon.is_calibration && <Members id={data.id} />}</div>
+              <div id="problem" className="scroll-mt-20 lg:col-span-2"><ProblemPanel /></div>
             </div>
           )}
         </Loaded>

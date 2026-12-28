@@ -1,39 +1,41 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input } from "@/components/ui/field";
 import { Notice } from "@/components/ui/states";
 import type { Hackathon } from "@/features/hackathon/data";
+import { ProblemEditor, useProblemCheck } from "@/features/problem/problem-editor";
+import { EMPTY_PROBLEM, problemWith } from "@/features/problem/types";
 import { api } from "@/lib/api";
-
-const schema = z.object({
-  name: z.string().trim().min(1, "Enter a name.").max(200, "Use at most 200 characters."),
-  problem_statement: z.string().trim().min(1, "Describe what teams had to build.").max(20_000, "Use at most 20,000 characters."),
-});
 
 /** For a hackathon, or for a calibration set. */
 export function CreateForm({ calibration = false }: { calibration?: boolean }) {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { name: "", problem_statement: "" } });
+  const [name, setName] = useState("");
+  const [value, setValue] = useState(EMPTY_PROBLEM);
+  const [tried, setTried] = useState(false);
+  const check = useProblemCheck(value.text);
   const create = useMutation({
-    mutationFn: (body: z.infer<typeof schema>) => api<Hackathon>("POST", "/hackathons", { ...body, is_calibration: calibration }),
+    mutationFn: () => api<Hackathon>("POST", "/hackathons", { name: name.trim(), problem_statement: value.text, files: value.files, starter_from: value.starterFrom, confirmed: value.confirmed, is_calibration: calibration }),
     onSuccess: async (made) => {
       await client.invalidateQueries({ queryKey: ["hackathons"] });
       await navigate(`/h/${made.id}/rubric`);
     },
   });
-  const { errors } = form.formState;
+  const nameError = !name.trim() ? "Enter a name." : name.trim().length > 200 ? "Use at most 200 characters." : "";
+  const problem = problemWith(value, check.data);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setTried(true);
+    if (!nameError && !problem) create.mutate();
+  };
   return (
-    <form noValidate className="grid gap-4" onSubmit={form.handleSubmit((values) => create.mutate(values))}>
+    <form noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4" onSubmit={submit}>
       {create.error && <Notice tone="danger" role="alert">{create.error.message}</Notice>}
-      <Field label="Name" error={errors.name?.message}>{(f) => <Input {...f} autoFocus {...form.register("name")} />}</Field>
-      <Field label="Problem statement" hint="The judges read this with every project." error={errors.problem_statement?.message}>
-        {(f) => <Textarea {...f} rows={6} {...form.register("problem_statement")} />}
-      </Field>
+      <Field label="Name" error={tried && nameError ? nameError : undefined}>{(f) => <Input {...f} autoFocus value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+      <ProblemEditor value={value} onChange={setValue} check={check.data} error={tried && problem ? problem : undefined} />
       <Button type="submit" variant="primary" className="justify-self-end" loading={create.isPending}>{calibration ? "Create set" : "Create hackathon"}</Button>
     </form>
   );

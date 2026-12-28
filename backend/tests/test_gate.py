@@ -222,7 +222,7 @@ def test_two_hackathons_never_use_each_others_rubric(ready, work, llm):
         assert send_to_both(ids[hackathon]) == ""
         prompts = [r["messages"][1]["content"] for r in llm.requests]
         assert len(prompts) == 2 and prompts[0] == prompts[1]  # Both judges get the same rubric.
-        rubric = json.loads(prompts[0].split("Rubric:\n")[1].split("\n\n<submission>")[0])
+        rubric = json.loads(prompts[0].split("Rubric:\n")[-1].split("\n\n<submission>")[0])
         seen[hackathon] = {c["name"]: float(c["max"]) for c in rubric}
         other = "Health Hack" if hackathon == one else "City Hack"
         assert other not in prompts[0]

@@ -54,6 +54,18 @@ Admins upload the teams' project ZIP files. Every ZIP is first checked for dupli
 - Record every change in the audit log: who, when, old value, new value, reason.
 - Tests: change before evaluation; change during evaluation (all projects evaluated again, one version on the leaderboard); remove a used rubric (archived); change after publishing (409); change as Reviewer or Viewer (403).
 
+### 3.1b Problem statement of a hackathon
+
+- The Admin adds the problem statement by typing it, by uploading one or more files (PDF, DOCX, TXT, MD, CSV) or by uploading a ZIP. The text read from files goes into the text box, with each file name as a heading. The Admin checks and confirms it. Never save an empty text.
+- **Both judges get exactly the same saved text**, marked as the problem statement. They never get the original files, images, code or datasets.
+- If a file has no readable text (a scanned PDF), say so and ask the Admin to type it. Never guess. Keep headings, lists and tables readable. From a large CSV use the column names and the first 20 rows, and say so.
+- Show the token count and a configurable limit. Never cut text silently.
+- For a ZIP: list what is inside, show skipped files with the reason, and let the Admin choose and order the documents. Code files can be used as starter code if the Admin chooses it. A problem statement ZIP never becomes a submission and never enters the plagiarism check.
+- If the starter code changes after the check, the check runs again. Matches that exist only because of the starter code no longer hold a team. Decisions of an Admin stay.
+- **Before evaluation starts:** edit or replace freely. **After it starts:** a change creates a new version. Show the number of projects and the estimated cost, ask for a reason and confirmation, then evaluate all clean projects again from round 1. Never mix versions in one leaderboard. **After publishing:** read-only. Record every change in the audit log.
+- Every member of the hackathon can read the text and preview or download its documents. Only Admins and assigned Reviewers can see the starter code. Only Admins can upload or change anything.
+- Security: check the real file type. Limit size, pages and number of files. Apply all ZIP rules (section 7.5) to ZIP and DOCX files. Read files in the isolated worker with time and memory limits. Never run macros, scripts or code, and never load external links. Store files outside the web root under random names, and show their content only as plain text.
+
 ### 3.2 Final score
 
 These rules apply only to projects that passed the duplicate and plagiarism check (section 4.2). All totals are out of 100. Use Python `Decimal` and `NUMERIC(5,1)`, never float. Always recompute totals from criterion scores and ignore the model's own total.
@@ -200,7 +212,7 @@ After a manual review is submitted, create a report that can be viewed on screen
 
 Every rubric, submission, result and plagiarism match belongs to one hackathon.
 
-Tables: users, hackathons, hackathon_members, rubrics, rubric_criteria, submissions, jobs, job_events, packed_files, model_runs (with `round`), criterion_scores, verifications (with `round`), llm_usage, manual_reviews, manual_review_criteria, review_reports, plagiarism_matches, plagiarism_decisions, gold_samples, audit_log.
+Tables: users, hackathons, hackathon_members, rubrics, rubric_criteria, submissions, jobs, job_events, packed_files, model_runs (with `round`), criterion_scores, verifications (with `round`), llm_usage, manual_reviews, manual_review_criteria, review_reports, plagiarism_matches, plagiarism_decisions, gold_samples, problem_versions, problem_files, problem_version_files, audit_log.
 
 - Rubric maximum marks must total 100. Rubrics are versioned with status `DRAFT`, `ACTIVE` or `ARCHIVED`. A version that has been used for evaluation is never edited or deleted, and only one version per hackathon is active.
 - `audit_log` is insert-only and hash-chained. The app's database user has no UPDATE or DELETE right on it.

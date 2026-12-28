@@ -87,7 +87,6 @@ class Hackathon(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(200), unique=True)
-    problem_statement: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), default=HackathonStatus.DRAFT)
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -100,6 +99,8 @@ class Hackathon(Base):
     starter_file_name: Mapped[str | None] = mapped_column(String(255))
     starter_stored_name: Mapped[str | None] = mapped_column(String(64))
     starter_fingerprints: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger), deferred=True)
+    # The code as Admins and Reviewers see it, with secrets removed.
+    starter_text: Mapped[str | None] = mapped_column(Text, deferred=True)
     evaluation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # A set of past projects with human scores. It has no members and is never published.
     is_calibration: Mapped[bool] = mapped_column(

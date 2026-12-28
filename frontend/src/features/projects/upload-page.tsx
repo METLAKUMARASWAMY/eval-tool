@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/states";
 import type { FullProject } from "@/features/hackathon/data";
 import { type Item, MAX_MB, problemWith, sameTeam, teamFromFile } from "@/features/projects/upload-list";
 import { ZipPicker } from "@/features/projects/zip-picker";
-import { uploadZip } from "@/lib/api";
+import { uploadFile } from "@/lib/api";
 import { formatSize, plural } from "@/lib/format";
 import { usePage } from "@/routes";
 
@@ -45,7 +45,7 @@ export function UploadPage() {
       if (problem) { change(item.key, { state: "failed", message: problem }); continue; }
       change(item.key, { state: "sending", progress: 0, message: undefined });
       try {
-        const made = await uploadZip<FullProject>("POST", `/hackathons/${hackathon.id}/submissions${closed ? "?late=true" : ""}`, item.file,
+        const made = await uploadFile<FullProject>("POST", `/hackathons/${hackathon.id}/submissions${closed ? "?late=true" : ""}`, item.file,
           { "X-Team-Name": item.team.trim(), "X-File-Name": item.file.name }, (progress) => change(item.key, { progress }));
         change(item.key, { state: "done", projectId: made.id, message: made.is_kept === null ? "Uploaded. This team has several uploads, so choose which one to keep." : "Uploaded" });
       } catch (error) {

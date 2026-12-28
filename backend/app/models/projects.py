@@ -243,6 +243,8 @@ class PlagiarismCheck(Base):
     projects: Mapped[int] = mapped_column(Integer)
     pairs: Mapped[int] = mapped_column(Integer)
     new_matches: Mapped[int] = mapped_column(Integer)
+    # The starter code it ignored. When that changes, the check runs again.
+    starter_stored_name: Mapped[str | None] = mapped_column(String(64))
 
 
 class PlagiarismMatch(Base):
@@ -252,8 +254,11 @@ class PlagiarismMatch(Base):
         CheckConstraint(
             "reason IN ('DUPLICATE','PLAGIARISM')", name="ck_plagiarism_matches_reason"
         ),
-        UniqueConstraint("submission_a", "submission_b", name="uq_plagiarism_matches_pair"),
-    )
+        Index(
+            "uq_plagiarism_matches_pair", "submission_a", "submission_b", unique=True,
+            postgresql_where=text("superseded_at IS NULL"),
+        ),
+    )  # fmt: skip
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     hackathon_id: Mapped[UUID] = mapped_column(ForeignKey("hackathons.id"), index=True)
@@ -263,6 +268,8 @@ class PlagiarismMatch(Base):
     reason: Mapped[str] = mapped_column(String(16))
     similarity: Mapped[Decimal] = mapped_column(Numeric(4, 1))
     regions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # Set when its code became starter code. It then holds nobody any more.
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -5,12 +5,16 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
+from sqlalchemy import select
 
 from app.models import (
     Job,
     PackedFile,
     PlagiarismCheck,
     PlagiarismMatch,
+    ProblemFile,
+    ProblemVersion,
+    ProblemVersionFile,
     Role,
     Rubric,
     RubricCriterion,
@@ -62,9 +66,20 @@ MATRIX = {
     ("GET", "/api/v1/hackathons"): (None, 401, 200, 200, 200),
     ("GET", "/api/v1/hackathons/{hackathon_id}"): (None, 401, 200, 200, 200),
     ("POST", "/api/v1/hackathons"): (
-        {"name": "New", "problem_statement": "Build it"}, 401, 403, 403, 201,
+        {"name": "New", "problem_statement": "Build it", "confirmed": True}, 401, 403, 403, 201,
     ),
     ("PATCH", f"{H}"): ({"name": "Renamed"}, 401, 403, 403, 200),
+    ("GET", f"{H}/problem"): (None, 401, 200, 200, 200),
+    ("PUT", f"{H}/problem"): ({"text": "New", "confirmed": True}, 401, 403, 403, 200),
+    ("GET", f"{H}/problem/files/{{file_id}}"): (None, 401, 200, 200, 200),
+    # 404: they get in, but only the row of this file exists. test_problem.py downloads real ones.
+    ("GET", f"{H}/problem/files/{{file_id}}/download"): (None, 401, 404, 404, 404),
+    ("GET", f"{H}/starter"): (None, 401, 403, 200, 200),
+    ("GET", f"{H}/starter/download"): (None, 401, 403, 404, 404),
+    ("POST", "/api/v1/problem-files"): (ZIP, 401, 403, 403, 201),
+    ("GET", "/api/v1/problem-files"): (None, 401, 403, 403, 200),
+    ("DELETE", "/api/v1/problem-files/{file_id}"): (None, 401, 403, 403, 404),
+    ("POST", "/api/v1/problem-check"): ({"text": "x"}, 401, 403, 403, 200),
     ("GET", f"{H}/setup"): (None, 401, 403, 403, 200),
     ("POST", f"{H}/open"): (None, 401, 403, 403, 200),
     ("POST", f"{H}/close"): (None, 401, 403, 403, 200),
@@ -179,6 +194,16 @@ def world(db, make_user, make_hackathon):
             hackathon_id=hackathon.id, threshold=50, projects=2, pairs=1, new_matches=1
         )
         db.add_all([rubric, *teams])
+        file = ProblemFile(
+            uploaded_by=users[Role.ADMIN].id, name="a.txt", kind="TXT", size_bytes=1,
+            sha256="0" * 64, stored_name="problem.bin", state="READY", text="x", notes=[],
+        )  # fmt: skip
+        db.add(file)
+        db.flush()
+        version = db.scalars(
+            select(ProblemVersion.id).where(ProblemVersion.hackathon_id == hackathon.id)
+        ).one()
+        db.add(ProblemVersionFile(version_id=version, file_id=file.id, position=0))
         if not path.endswith("/starter"):  # Starter code is fixed after the first check.
             db.add(check)
         db.flush()
@@ -221,6 +246,7 @@ def world(db, make_user, make_hackathon):
             "match_id": MATCH,
             "job_id": job.id,
             "kind": "pdf",
+            "file_id": file.id,
         }
 
     return make
@@ -233,6 +259,8 @@ def call(client, endpoint, ids):
     if isinstance(body, bytes):
         headers = {"x-team-name": "Team%20New", "x-file-name": "new.zip"}
         kwargs = {"content": body, "headers": headers}
+    if endpoint == ("GET", "/api/v1/problem-files"):
+        kwargs = {"params": {"id": str(ids["file_id"])}}
     return client.request(method, path.removeprefix("/api/v1").format(**ids), **kwargs)
 
 

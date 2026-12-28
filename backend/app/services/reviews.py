@@ -17,6 +17,7 @@ from app.models import (
     HackathonStatus,
     ManualReview,
     ManualReviewCriterion,
+    ProblemVersion,
     ReviewReport,
     Rubric,
     RunStatus,
@@ -123,9 +124,16 @@ def submit(
     newest = db.scalar(
         select(func.max(ManualReview.version)).where(ManualReview.submission_id == submission.id)
     )
+    statement = db.scalars(
+        select(ProblemVersion).where(
+            ProblemVersion.hackathon_id == hackathon.id, ProblemVersion.is_current
+        )
+    ).one()
+    statement.used_at = statement.used_at or datetime.now(UTC)
     review = ManualReview(
         submission_id=submission.id,
         rubric_id=rubric.id,
+        problem_id=statement.id,
         version=(newest or 0) + 1,
         reviewer_id=reviewer_id,
         started_from=body.started_from,

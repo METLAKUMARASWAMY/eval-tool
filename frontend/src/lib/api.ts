@@ -77,12 +77,12 @@ function toError(status: number, body?: { error?: { code?: string; message?: str
   return new ApiError(status, code, message, request_id);
 }
 
-/** Sends one ZIP as the request body. XMLHttpRequest, because fetch cannot report upload progress. */
-export async function uploadZip<T>(method: "POST" | "PUT", path: string, file: File, names: Record<string, string>, onProgress: (part: number) => void): Promise<T> {
+/** Sends one file as the request body. XMLHttpRequest, because fetch cannot report upload progress. */
+export async function uploadFile<T>(method: "POST" | "PUT", path: string, file: File, names: Record<string, string>, onProgress: (part: number) => void): Promise<T> {
   const attempt = () => new Promise<{ status: number; body: unknown }>((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open(method, `/api/v1${path}`);
-    request.setRequestHeader("Content-Type", "application/zip");
+    request.setRequestHeader("Content-Type", "application/octet-stream");
     request.setRequestHeader("X-CSRF-Token", cookie("csrf_token"));
     for (const [name, value] of Object.entries(names)) request.setRequestHeader(name, encodeURIComponent(value));
     request.upload.onprogress = (event) => event.lengthComputable && onProgress(event.loaded / event.total);

@@ -24,6 +24,7 @@ from app.models import (
     JobState,
     ManualReview,
     ModelRun,
+    ProblemVersion,
     Rubric,
     RubricStatus,
     Submission,
@@ -143,7 +144,8 @@ def load(db: Session, hackathon: Hackathon) -> Results:
     last: dict[UUID, Any] = {}
     for check in db.execute(
         select(
-            Verification.submission_id, Verification.rubric_id, Verification.round,
+            Verification.submission_id, Verification.rubric_id, Verification.problem_id,
+            Verification.round,
             Verification.total_a, Verification.total_b, Verification.gap, Verification.reasons,
             Verification.run_a, Verification.run_b,
         )
@@ -151,15 +153,20 @@ def load(db: Session, hackathon: Hackathon) -> Results:
         .order_by(Verification.round)
     ):  # fmt: skip
         last[check.submission_id] = check
-    person: dict[UUID, UUID] = {}
+    person: dict[UUID, tuple[UUID, UUID]] = {}
     for review in db.execute(
-        select(ManualReview.submission_id, ManualReview.rubric_id).where(
+        select(ManualReview.submission_id, ManualReview.rubric_id, ManualReview.problem_id).where(
             ManualReview.submission_id.in_(in_hackathon), ManualReview.superseded_at.is_(None)
         )
     ):
-        person[review.submission_id] = review.rubric_id
+        person[review.submission_id] = (review.rubric_id, review.problem_id)
     scores = final_scores(db, [t.id for t in teams if t.status in SCORED])
-    rubric_of = {key: check.rubric_id for key, check in last.items()} | person
+    made_with = {k: (c.rubric_id, c.problem_id) for k, c in last.items()} | person
+    statement = db.scalar(
+        select(ProblemVersion.id).where(
+            ProblemVersion.hackathon_id == hackathon.id, ProblemVersion.is_current
+        )
+    )
     rubrics = {
         r.id: r
         for r in db.execute(
@@ -169,7 +176,8 @@ def load(db: Session, hackathon: Hackathon) -> Results:
         )
     }
     # One rubric version: the active one, or the newest that was used when none is active.
-    used = {rubric_of[key] for key in scores}
+    # And one version of the problem statement: the current one.
+    used = {made_with[key][0] for key in scores}
     board = next((r for r in rubrics.values() if r.status == RubricStatus.ACTIVE), None) or max(
         (rubrics[key] for key in used), key=lambda r: r.version, default=None
     )
@@ -180,14 +188,14 @@ def load(db: Session, hackathon: Hackathon) -> Results:
             real_status=team.status, failed=team.id in failed, uploaded_at=team.uploaded_at,
             reasons=tuple(team.flags) if team.status == S.NEEDS_REVIEW else (),
         )  # fmt: skip
-        same_rubric = board is not None and rubric_of.get(team.id) == board.id
+        same_versions = board is not None and made_with.get(team.id) == (board.id, statement)
         found = last.get(team.id)
-        if found and same_rubric:
+        if found and same_versions:
             row = replace(
                 row, judge_a=found.total_a, judge_b=found.total_b, gap=found.gap,
                 round=found.round, reasons=tuple(found.reasons), runs=(found.run_a, found.run_b),
             )  # fmt: skip
-        if same_rubric and team.id in scores:
+        if same_versions and team.id in scores:
             row = replace(row, score=scores[team.id], by_person=team.id in person)
         rows.append(row)
     test_mode = db.scalar(

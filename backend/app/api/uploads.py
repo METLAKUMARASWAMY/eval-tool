@@ -50,16 +50,17 @@ class Upload:
 
 
 @asynccontextmanager
-async def receive_zip(
-    request: Request, db: Session, actor: audit.Actor, user_id: UUID, hackathon_id: UUID
+async def receive_file(
+    request: Request, db: Session, user_id: UUID, limit_mb: int, ending: str = "bin"
 ) -> AsyncIterator[Upload]:
+    """Any upload: a random name, outside the web folder, readable only for the app."""
     settings = get_settings()
     window.check(f"upload:{user_id}", settings.rate_limit_upload_per_hour, 3600)
     name = header_text(request, "x-file-name", 255)
     # End the transaction, so a slow upload does not hold a database connection.
     await run_in_threadpool(db.commit)
     folder = settings.data_dir / "uploads"
-    stored = f"{secrets.token_hex(20)}.zip"
+    stored = f"{secrets.token_hex(20)}.{ending}"
     upload = Upload(name=name, stored_name=stored, path=folder / stored)
     digest = hashlib.sha256()
     try:
@@ -68,13 +69,29 @@ async def receive_zip(
         with os.fdopen(os.open(upload.path, flags, 0o600), "wb") as file:
             async for chunk in request.stream():
                 upload.size += len(chunk)
+                if upload.size > limit_mb * 1_048_576:
+                    raise AppError(413, "TOO_LARGE", f"This file is larger than {limit_mb} MB.")
                 digest.update(chunk)
                 await run_in_threadpool(file.write, chunk)
         upload.sha256 = digest.hexdigest()
+        yield upload
+    except ClientDisconnect:
+        raise AppError(400, "UPLOAD_STOPPED", "The upload was interrupted.") from None
+    finally:
+        if not upload.saved:
+            upload.path.unlink(missing_ok=True)
+
+
+@asynccontextmanager
+async def receive_zip(
+    request: Request, db: Session, actor: audit.Actor, user_id: UUID, hackathon_id: UUID
+) -> AsyncIterator[Upload]:
+    settings = get_settings()
+    async with receive_file(request, db, user_id, settings.max_zip_mb, "zip") as upload:
         try:
             await run_in_threadpool(list_zip, upload.path, settings.zip_limits)
         except UnsafeZip as error:
-            refused = {"file": name, "sha256": upload.sha256, "bytes": upload.size}
+            refused = {"file": upload.name, "sha256": upload.sha256, "bytes": upload.size}
 
             def note(reason: str) -> None:
                 audit.record(
@@ -92,8 +109,3 @@ async def receive_zip(
             await run_in_threadpool(note, str(error))
             raise AppError(422, "ZIP_REJECTED", str(error)) from None
         yield upload
-    except ClientDisconnect:
-        raise AppError(400, "UPLOAD_STOPPED", "The upload was interrupted.") from None
-    finally:
-        if not upload.saved:
-            upload.path.unlink(missing_ok=True)

@@ -56,13 +56,22 @@ SIMILAR = "SIMILAR"
 SIMILAR_FROM = 40
 
 
-def compare(projects: list[Project], ignored: set[int], threshold: int) -> list[Match]:
-    """Matches at or above the limit. The reason SIMILAR marks pairs a little below it."""
+def compare(
+    projects: list[Project],
+    ignored: set[int],
+    threshold: int,
+    starter: frozenset[int] = frozenset(),
+) -> list[Match]:
+    """Matches at or above the limit. The reason SIMILAR marks pairs a little below it.
+
+    Two teams that both handed in only the starter code did not copy from each other.
+    """
     cleaned = {p.id: p.prints - ignored for p in projects}
     matches = []
     for one, two in combinations(sorted(projects, key=lambda p: p.id), 2):
         if one.zip_sha256 == two.zip_sha256 or one.content_sha256 == two.content_sha256:
-            matches.append(Match(one.id, two.id, "DUPLICATE", Decimal("100.0")))
+            if not (one.prints and one.prints <= starter):
+                matches.append(Match(one.id, two.id, "DUPLICATE", Decimal("100.0")))
             continue
         a, b = cleaned[one.id], cleaned[two.id]
         smaller = min(len(a), len(b))

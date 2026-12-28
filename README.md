@@ -27,6 +27,7 @@ All settings are in `.env`; [.env.example](.env.example) explains each one. The 
 
 ## How a project moves
 
+0. An Admin writes the problem statement, or reads it from PDF, DOCX, TXT, MD, CSV or ZIP files, and confirms the text. Both judges get exactly this text.
 1. An Admin uploads one ZIP for each team. An unsafe ZIP is refused at once. Nothing in a ZIP is ever run.
 2. The worker packs each project into one text file. It leaves out libraries, secrets and generated files.
 3. The Admin closes submissions. Only then are all projects compared with each other.
@@ -45,6 +46,8 @@ All settings are in `.env`; [.env.example](.env.example) explains each one. The 
 8. When nothing is unfinished, on hold or waiting for a review, the Admin publishes. After that nothing can change.
 
 Every project with a final score has a report on the screen, as TXT and as PDF. The full report is for Admins and assigned Reviewers. Admins can also download a version for the team, without the reviewer's name and internal notes. Examples are in [samples/reports](samples/reports).
+
+If the problem statement changes after the start, all clean projects are evaluated again. Its limits (`PROBLEM_...`) are in [.env.example](.env.example).
 
 With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person. Run `docker compose up -d` after changing it. An evaluation that has started keeps its rules.
 

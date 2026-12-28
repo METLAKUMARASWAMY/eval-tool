@@ -65,7 +65,6 @@ class HackathonOut(Out):
 
 
 class HackathonDetail(HackathonOut):
-    problem_statement: str
     is_calibration: bool
 
 

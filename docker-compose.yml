@@ -12,6 +12,10 @@ x-hardened: &hardened
 # LLM_MODE and keys are left out on purpose: the app then uses only the fake server below.
 x-judges: &judges
   REEVALUATION_ROUND: ${REEVALUATION_ROUND:-true}
+  PROBLEM_TOKEN_LIMIT: ${PROBLEM_TOKEN_LIMIT:-8000}
+  PROBLEM_FILE_MB: ${PROBLEM_FILE_MB:-20}
+  PROBLEM_MAX_PAGES: ${PROBLEM_MAX_PAGES:-200}
+  PROBLEM_MAX_FILES: ${PROBLEM_MAX_FILES:-20}
 
 services:
   db:
@@ -61,7 +65,7 @@ services:
     tmpfs: [/tmp]
     volumes: ["uploads:/data"]
     networks: [internal]
-    mem_limit: 512m
+    mem_limit: 1g   # Counting tokens needs about 320 MB, a PDF report up to 260 MB.
     depends_on: { migrate: { condition: service_completed_successfully } }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]

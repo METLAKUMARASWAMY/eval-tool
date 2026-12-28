@@ -21,6 +21,7 @@ from app.models import (
     ManualReview,
     ManualReviewCriterion,
     ModelRun,
+    ProblemVersion,
     Role,
     Rubric,
     RubricCriterion,
@@ -88,11 +89,20 @@ def seed(
     now = datetime.now(UTC)
     # Stopped at the budget, so a running worker leaves these projects alone.
     hackathon = Hackathon(
-        name=name, problem_statement="Made-up data for tests.", status="CLOSED", created_by=admin,
+        name=name, status="CLOSED", created_by=admin,
         closed_at=now, evaluation_started_at=now, evaluation_setup=SETUP,
         evaluation_paused="BUDGET", max_budget_usd=Decimal("3.40"),
     )  # fmt: skip
     db.add(hackathon)
+    db.flush()
+    statement = ProblemVersion(
+        hackathon_id=hackathon.id,
+        version=1,
+        text="Made-up data for tests.",
+        saved_by=admin,
+        used_at=now,
+    )
+    db.add(statement)
     db.flush()
     level = {"description": "What to look at", "low": "Little", "medium": "Some", "high": "All"}
     rubric = Rubric(
@@ -131,7 +141,7 @@ def seed(
         for judge in "AB":
             for turn in range(1, rounds + 1):
                 run = ModelRun(
-                    submission_id=project.id, rubric_id=rubric.id, round=turn, judge=judge,
+                    submission_id=project.id, rubric_id=rubric.id, problem_id=statement.id, round=turn, judge=judge,
                     model=SETUP[f"judge_{judge.lower()}"], mode="fake", status="OK",
                     total=total[judge], evidence_valid=5, evidence_total=5,
                     started_at=now, finished_at=now,
@@ -157,7 +167,7 @@ def seed(
             auto, last = kind == "AUTO_FINALISED", turn == rounds
             db.add(
                 Verification(
-                    submission_id=project.id, rubric_id=rubric.id, round=turn,
+                    submission_id=project.id, rubric_id=rubric.id, problem_id=statement.id, round=turn,
                     run_a=runs["A", turn].id, run_b=runs["B", turn].id,
                     total_a=total["A"], total_b=total["B"], gap=gap,
                     outcome="FINAL" if auto else "REVIEW" if last else "ROUND_2",
@@ -169,7 +179,7 @@ def seed(
             final = min(total.values()) + 2
             db.add(
                 ManualReview(
-                    submission_id=project.id, rubric_id=rubric.id, version=1, reviewer_id=admin,
+                    submission_id=project.id, rubric_id=rubric.id, problem_id=statement.id, version=1, reviewer_id=admin,
                     started_from="EMPTY", final_score=final,
                     justification="PRIVATE-REVIEWER-NOTE made up for a test.",
                     items=[ManualReviewCriterion(criterion_id=c.id, mark=mark, reason="Made up.")

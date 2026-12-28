@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, Field, StringConstraints
@@ -29,7 +29,9 @@ LineText = Annotated[str, StringConstraints(max_length=120, pattern=r"^[^\x00-\x
 HackathonName = Annotated[
     str, StringConstraints(min_length=1, max_length=200, pattern=r"^[^\x00-\x1f\x7f]+$")
 ]
-Problem = long_text(20_000, 1)
+# The real limit is in tokens. This one only keeps requests small.
+Problem = long_text(300_000, 1)
+Files = Annotated[list[UUID], Field(max_length=50)]
 Guide = long_text(2_000)
 Reason = long_text(4_000, 30)
 Threshold = Annotated[int, Field(ge=10, le=100)]
@@ -39,12 +41,17 @@ Marks = Annotated[Decimal, Field(gt=0, le=100, max_digits=4, decimal_places=1)]
 class HackathonCreate(Strict):
     name: HackathonName
     problem_statement: Problem  # type: ignore[valid-type]
+    # The documents this text was made from, in order.
+    files: Files = Field(default_factory=list)
+    # An uploaded ZIP whose code files become the starter code.
+    starter_from: UUID | None = None
+    # The Admin has read the text. There is no other way to save it.
+    confirmed: Literal[True]
     is_calibration: bool = False
 
 
 class HackathonUpdate(Strict):
     name: HackathonName | None = None
-    problem_statement: Problem | None = None  # type: ignore[valid-type]
     similarity_threshold: Threshold | None = None
 
 

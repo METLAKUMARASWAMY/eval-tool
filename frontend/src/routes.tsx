@@ -11,6 +11,7 @@ import { SetupPage } from "@/features/hackathon/setup-page";
 import { HomePage } from "@/features/home/home-page";
 import { ComparePage } from "@/features/plagiarism/compare-page";
 import { PlagiarismPage } from "@/features/plagiarism/plagiarism-page";
+import { ProblemPage } from "@/features/problem/problem-page";
 import { ProjectPage } from "@/features/projects/project-page";
 import { ProjectsPage } from "@/features/projects/projects-page";
 import { QueuePage } from "@/features/projects/queue-page";
@@ -90,6 +91,7 @@ export function AppRoutes({ me }: { me: Me }) {
         <Route path="dashboard" element={<Later><DashboardPage /></Later>} />
         <Route path="results" element={<ResultsPage />} />
         <Route path="calibration" element={<CalibrationPage />} />
+        <Route path="problem" element={<ProblemPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="projects/:projectId/report" element={<ReportPage />} />

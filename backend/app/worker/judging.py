@@ -31,7 +31,7 @@ from app.models import (
     SubmissionStatus,
     Verification,
 )
-from app.services import audit, calibration, evaluation, gate, jobs
+from app.services import audit, calibration, evaluation, gate, jobs, problem
 from app.services.evidence import is_valid, packed_files
 from app.services.scoring import Marks, decide
 from app.services.status import move
@@ -209,12 +209,14 @@ def _save(
         submission.status != SubmissionStatus.EVALUATING
         or rubric is None
         or rubric.id != judgement.rubric_id
+        or problem.current(db, hackathon.id).id != judgement.problem_id
     ):
-        log.info("an answer came too late, because the project or the rubric changed")
+        log.info("an answer came too late, because something changed")
         return
     run = ModelRun(
         submission_id=submission.id,
         rubric_id=rubric.id,
+        problem_id=judgement.problem_id,
         round=number,
         judge=judge.name,
         model=judge.model,
@@ -307,8 +309,8 @@ def verify_stage(make: sessionmaker[Session], job_id: int) -> None:
         number = job.round or 1
         runs = _runs(db, submission.id, number)
         a, b = runs["A"], runs["B"]
-        if a.rubric_id != b.rubric_id:
-            raise RuntimeError("the judges used different rubric versions")
+        if (a.rubric_id, a.problem_id) != (b.rubric_id, b.problem_id):
+            raise RuntimeError("the judges used different versions")
         marks_a, marks_b = _marks(db, a), _marks(db, b)
         rules = hackathon.evaluation_setup or {}
         result = decide(
@@ -317,6 +319,7 @@ def verify_stage(make: sessionmaker[Session], job_id: int) -> None:
         check = Verification(
             submission_id=submission.id,
             rubric_id=a.rubric_id,
+            problem_id=a.problem_id,
             round=number,
             run_a=a.id,
             run_b=b.id,

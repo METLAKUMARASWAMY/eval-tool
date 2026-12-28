@@ -6,7 +6,7 @@ import type { Role } from "@/lib/session";
 
 export type HackathonStatus = "DRAFT" | "OPEN" | "CLOSED" | "PUBLISHED";
 export interface Hackathon { id: string; name: string; status: HackathonStatus; created_at: string }
-export interface HackathonDetail extends Hackathon { problem_statement: string; is_calibration: boolean }
+export interface HackathonDetail extends Hackathon { is_calibration: boolean }
 export interface Setup extends HackathonDetail {
   closed_at: string | null;
   similarity_threshold: number;

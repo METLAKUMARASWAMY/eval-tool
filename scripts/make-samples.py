@@ -9,17 +9,22 @@ phase3/partly-copied-*.zip      a parking app with 30%, 50% or 70% of its lines 
 phase3/result-*.zip             scripted scores for the fake judges, one ZIP for each kind of result
 phase4/no-source-code.zip       only a text file, so no judge is called and a person decides
 calibration/*.zip               ten past projects for calibration, with scripted scores
+problem/*                       files for a problem statement, and two teams that used its code
 unsafe-path.zip                 harmless text file whose path tries to leave its folder
 """
 
 import random
 import re
+import struct
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "samples"
 sys.path.insert(0, str(ROOT.parent / "tools" / "similarity"))
+sys.path.insert(0, str(ROOT.parent / "tools" / "documents"))
+from documents import docx, lines, pdf  # noqa: E402
 from mix import TYPICAL, blocks, corpus, partial, rename as rename_code  # noqa: E402
 
 # Project, and what the fake judges answer: A=round 1,round 2 B=round 1,round 2.
@@ -75,13 +80,68 @@ def rename(files: dict[str, str]) -> dict[str, str]:
     return result
 
 
-def write(name: str, files: dict[str, str]) -> None:
+def write(name: str, files: dict[str, str | bytes]) -> None:
     with zipfile.ZipFile(ROOT / name, "w", zipfile.ZIP_DEFLATED) as archive:
         for path, text in files.items():
             info = zipfile.ZipInfo(path, (2026, 1, 1, 0, 0, 0))
             info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
             archive.writestr(info, text)
     print("made", name)
+
+
+def logo() -> bytes:
+    """A small blue picture. It is never sent to a judge."""
+    rows = b"".join(b"\0" + bytes((29, 79, 145)) * 64 for _ in range(64))
+    out = b"\x89PNG\r\n\x1a\n"
+    for kind, data in ((b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress(rows)), (b"IEND", b"")):
+        out += struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return out
+
+
+def starter() -> dict[str, str]:
+    """Code that every team got. Long enough that two teams would match because of it."""
+    names = ["map", "search", "places", "favourites", "profile", "language", "offline", "share", "routes", "photos"]
+    parts = [
+        f"def register_{n}(app, store, config):\n    page = app.page('{n}', title=config.titles['{n}'])\n"
+        f"    page.on_open(lambda user: store.load('{n}', user.city, limit={20 + i}))\n"
+        f"    page.on_error(lambda reason: app.show_message(reason, seconds={3 + i}))\n"
+        f"    if config.features.get('{n}', False):\n        page.add_button('Refresh', store.refresh)\n    return page\n"
+        for i, n in enumerate(names)
+    ]
+    return {"starter/city_base.py": "\"\"\"The base that every team got.\"\"\"\n\n\n" + "\n\n".join(parts)}
+
+
+def problem_files() -> None:
+    folder = ROOT / "problem"
+    folder.mkdir(exist_ok=True)
+    marks = [(60, 420, 11, "Criterion"), (260, 420, 11, "What counts"), (450, 420, 11, "Marks"),
+             (60, 438, 11, "Working product"), (260, 438, 11, "It runs from start to finish"), (450, 438, 11, "60"),
+             (60, 456, 11, "Code quality"), (260, 456, 11, "Clear and tested"), (450, 456, 11, "40")]  # fmt: skip
+    task = [
+        "# City Helper Challenge", "Build an app that helps people in their own city.",
+        "It must be useful on the first day, without an account.", "", "# What the app must do", "• Show places on a map",
+        "• Search for a place by its name", "• Work in at least two languages", "", "# What is not needed",
+        "• Payment", "• An app store release",
+    ]  # fmt: skip
+    statement = pdf([lines(task) + [(60, 390, 18, "Marks")] + marks])
+    (folder / "statement.pdf").write_bytes(statement)
+    rules = docx([
+        ("h1", "Rules"), ("p", "These rules are the same for every team."), ("h2", "Before you start"),
+        ("1", "Choose one city."), ("1", "Tell the mentor its name."), ("h2", "Allowed"),
+        ("-", "Open source libraries"), ("-", "The starter code"), ("h2", "Deadlines"),
+        ("table", [["Step", "When"], ["Idea", "Friday, 18:00"], ["Final ZIP", "Sunday, 15:00"]]),
+    ])  # fmt: skip
+    (folder / "rules.docx").write_bytes(rules)
+    (folder / "contact.txt").write_text("Questions\n\nAsk a mentor in the main hall.\nThe hall is open from 9:00 to 21:00.\n")
+    places = "\n".join(f"{n},Place {n},{['park', 'library', 'clinic'][n % 3]},{18 + n / 100:.2f},{73 + n / 100:.2f}" for n in range(1, 121))
+    (folder / "places.csv").write_text(f"id,name,type,lat,lon\n{places}\n")
+    code = starter()
+    bundle = {"docs/statement.pdf": statement, "docs/rules.docx": rules, "images/logo.png": logo(), "data/places.json": "[]\n", **code}
+    write("problem/statement-with-starter.zip", bundle)
+    for team, word in (("north", "harbour"), ("south", "garden")):
+        own = "\n".join(f"    {word}.{verb}_{n}(city.{word}{n * 7}, {n})" for n, verb in enumerate(["draw", "sort", "find", "mark", "open"] * 5))
+        write(f"problem/team-{team}.zip", {"README.md": f"# {word}\n\nfake-judges: A=82 B=85\n", **code, "main.py": f"def run({word}, city):\n{own}\n"})
+    print("made problem/statement.pdf, rules.docx, contact.txt and places.csv")
 
 
 def main() -> int:
@@ -111,6 +171,7 @@ def main() -> int:
     for name, script in PAST.items():
         readme = f"# {name}\n\nfake-judges: {script}\n"
         write(f"calibration/past-{name}.zip", {"README.md": readme, **small[name]})
+    problem_files()
     write("unsafe-path.zip", {"app/main.py": "print('hello')\n", "../outside.txt": "This file is harmless.\n"})
     return 0
 

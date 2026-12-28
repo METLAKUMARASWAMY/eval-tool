@@ -67,6 +67,7 @@ class ManualReview(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     submission_id: Mapped[UUID] = mapped_column(ForeignKey("submissions.id"))
     rubric_id: Mapped[UUID] = mapped_column(ForeignKey("rubrics.id"), index=True)
+    problem_id: Mapped[UUID] = mapped_column(ForeignKey("problem_versions.id"), index=True)
     # 1, 2, 3 for one project. Also the version of its report.
     version: Mapped[int] = mapped_column(Integer)
     reviewer_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))

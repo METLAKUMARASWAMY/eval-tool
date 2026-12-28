@@ -97,4 +97,26 @@ Use the hackathon from part 2 or 3.
 
 3. Choose **Start a run**. It takes about a minute. The result for the app: average distance 4.30 (met), within 5 marks 70% (**missed**, the target is 80%), average difference +3.50, so a little too generous.
 
+## Part 5: problem statement from files
+
+| File in `problem/` | What it is |
+|---|---|
+| `statement.pdf` | A task with headings, lists and a table |
+| `rules.docx` | A Word file with a numbered list and a table |
+| `contact.txt` | A short text |
+| `places.csv` | 120 rows, so only the first 20 are used |
+| `statement-with-starter.zip` | The PDF and the Word file, a logo, a dataset and starter code |
+| `team-north.zip`, `team-south.zip` | Two different projects that both contain the starter code |
+
+### Steps
+
+1. Choose **New hackathon** and enter a name. Drop the PDF, the Word file, the TXT and the CSV on the file area.
+2. Untick `places.csv`, change the order with the arrows, and choose **Put the text of 3 files into the box**. Check the text, tick the confirmation and look at the token count.
+3. Rename a picture to `photo.pdf` and add it. It is refused.
+4. Remove the files and add `statement-with-starter.zip`. The logo and the dataset are listed as not used. Tick **Use as starter code**, put the text into the box, choose **Replace the text**, confirm and create the hackathon.
+5. Make a rubric (60 and 40 marks), open the hackathon, upload `team-north.zip` and `team-south.zip`, and close submissions. **Plagiarism** shows no match.
+6. On **Setup**, remove the starter code. The projects are compared again and both teams go on hold. Add the ZIP again under **Problem statement**, tick **Use as starter code**, confirm and save. Both teams are released.
+7. Start the evaluation on **Queue**. Then change the text on **Setup**. You see how many projects are evaluated again and the cost, and you have to give a reason.
+8. Open **Problem statement** as a Viewer and as a Reviewer. Both can preview and download the documents. Only the Reviewer sees the starter code.
+
 `python3 scripts/make-samples.py` makes the ZIP files again from `samples/src/`.

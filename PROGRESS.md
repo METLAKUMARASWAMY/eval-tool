@@ -10,7 +10,8 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | 2. Hackathons, rubrics, upload, queue, packer, plagiarism gate | Done. Approved |
 | 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Approved |
 | 4. Manual review, reports, publishing, user accounts screen (moved from Phase 5) | Done with the fake server only. Approved |
-| 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Waiting for review |
+| 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Approved |
+| 5b. Problem statement from text, files or a ZIP (asked for before Phase 6) | Done with the fake server only. Waiting for review |
 | 6. Full tests, security audit, documentation | Not started |
 
 ## Not tested yet
@@ -21,6 +22,8 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - The CI workflow. It runs only after a push to GitHub.
 - A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
 - A container image scan, semgrep, and load with many users at once (Phase 6).
+- **Word files from Microsoft Word.** The reader was tested with files made by the tests, which follow the Word format, and with one made by macOS. No file that Microsoft Word, Google Docs or LibreOffice saved was available.
+- PDFs were tested from three programs. In a PDF a table is only text at certain places, so columns that are very close together, or cells with several lines, can come out wrong. That is why the Admin has to check the text.
 - **Accuracy.** Every calibration so far used the fake server. It proves the calculation, not that the real judges are good.
 - The CSV file was checked by reading it as text. It was not opened in Excel, Numbers or Google Sheets.
 - Speed was measured with 200 made-up teams on one Mac with one user, not on a server and not with many users.
@@ -131,6 +134,19 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - **Audit log.** The hash chain could not see that the newest entries were deleted. Now the database also keeps the number of entries and the last hash. Somebody who controls the whole database could still forge everything, so the screen shows a code to save elsewhere, which finds that as well.
 - The charts are loaded only with the pages that show them.
 - The Settings screen and the search in the top bar were not part of this phase. They are proposed for Phase 6.
+
+## Decisions made while building the problem statement (5b)
+
+- Each saved text is a version. Results of the judges and reviews by people know which version they were made with, and the leaderboard uses only the current one. The database refuses to change a text that the judges have used.
+- The limit is 8,000 tokens (`PROBLEM_TOKEN_LIMIT`). It is counted with the tokenizers of both judges, and the higher number counts. A longer text is refused, never cut.
+- Files are read by the worker beside the queue, so nobody waits for the judges. Each file is read in its own process with 60 seconds and 1 GB of memory.
+- The order is: read, choose, order, then a button puts the text into the box. It is a button and not automatic, because the Admin first chooses the documents.
+- Word: pictures, charts, headers, footnotes and comments are not read, and the Admin is told so. Files with macros are refused.
+- From a ZIP, members can open the chosen documents, not the ZIP itself, because it can hold the starter code.
+- The starter code could not change after the check before. Now it can, and all projects are compared again. Teams that were already **disqualified stay disqualified**, because that decision is final.
+- Two teams that both handed in only the starter code are not a match.
+- Uploads that are never saved are deleted after 24 hours.
+- The API container may use 1 GB instead of 512 MB, because counting tokens needs about 320 MB.
 
 ## Before real LLMs
 

@@ -15,14 +15,12 @@ from app.api.deps import (
     lock_hackathon,
 )
 from app.api.uploads import Upload, receive_zip
+from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.models import (
     Hackathon,
     HackathonMember,
     HackathonStatus,
-    Job,
-    JobKind,
-    JobState,
     PlagiarismCheck,
     Role,
     Submission,
@@ -31,7 +29,7 @@ from app.models import (
 from app.schemas.access import HackathonDetail, HackathonOut
 from app.schemas.common import Page
 from app.schemas.projects import HackathonCreate, HackathonSetup, HackathonUpdate, MemberOut
-from app.services import audit, jobs
+from app.services import audit, calibration, jobs, problem, starter
 
 router = APIRouter(prefix="/hackathons", tags=["hackathons"])
 
@@ -74,13 +72,15 @@ def _free_name(db: Session, name: str, own_id: UUID | None = None) -> None:
 def create_hackathon(body: HackathonCreate, admin: AdminUser, db: Db) -> HackathonOut:
     _free_name(db, body.name)
     hackathon = Hackathon(
-        name=body.name,
-        problem_statement=body.problem_statement,
-        is_calibration=body.is_calibration,
-        created_by=admin.user.id,
+        name=body.name, is_calibration=body.is_calibration, created_by=admin.user.id
     )
     db.add(hackathon)
     db.flush()
+    version = problem.first(
+        db, get_settings(), hackathon, admin.user.id, body.problem_statement, body.files
+    )
+    db.flush()
+    files = [f.name for f in problem.visible_files(db, hackathon.id, version.id)]
     audit.record(
         db,
         admin.actor,
@@ -88,8 +88,15 @@ def create_hackathon(body: HackathonCreate, admin: AdminUser, db: Db) -> Hackath
         "hackathon",
         hackathon.id,
         hackathon_id=hackathon.id,
-        after=body.model_dump(),
+        after={
+            "name": body.name,
+            "problem_statement": body.problem_statement,
+            "files": files,
+            "is_calibration": body.is_calibration,
+        },
     )
+    if body.starter_from:
+        starter.from_problem_zip(db, admin.actor, admin.user.id, hackathon, body.starter_from)
     db.commit()
     db.refresh(hackathon)
     return HackathonOut.model_validate(hackathon)
@@ -108,18 +115,7 @@ def _was_checked(db: Session, hackathon_id: UUID) -> bool:
 def _setup(db: Session, hackathon: Hackathon) -> HackathonSetup:
     result = HackathonSetup.model_validate(hackathon)
     result.checked = _was_checked(db, hackathon.id)
-    if hackathon.starter_stored_name:
-        job = db.scalar(
-            select(Job)
-            .where(Job.hackathon_id == hackathon.id, Job.kind == JobKind.STARTER)
-            .order_by(Job.id.desc())
-            .limit(1)
-        )
-        state = job.state if job else JobState.DONE
-        result.starter_state = {JobState.DONE: "READY", JobState.FAILED: "FAILED"}.get(
-            JobState(state), "PROCESSING"
-        )
-        result.starter_problem = job.error if job and state == JobState.FAILED else None
+    result.starter_state, result.starter_problem = starter.state_of(db, hackathon)
     return result
 
 
@@ -139,8 +135,7 @@ def _before_check(db: Session, hackathon: Hackathon) -> None:
         raise AppError(
             409,
             "ALREADY_CHECKED",
-            "Projects were already checked for copies, so the similarity limit and the starter "
-            "code cannot change.",
+            "Projects were already checked for copies, so the similarity limit cannot change.",
         )
 
 
@@ -152,7 +147,7 @@ def update_hackathon(
     _not_published(hackathon)
     before: dict[str, object] = {}
     after: dict[str, object] = {}
-    for field in ("name", "problem_statement", "similarity_threshold"):
+    for field in ("name", "similarity_threshold"):
         new = getattr(body, field)
         if new is not None and new != getattr(hackathon, field):
             before[field], after[field] = getattr(hackathon, field), new
@@ -232,45 +227,22 @@ def _save_starter(
 ) -> HackathonSetup:
     lock_hackathon(db, hackathon)
     _not_published(hackathon)
-    _before_check(db, hackathon)
-    before = hackathon.starter_file_name
-    hackathon.starter_file_name = upload.name
-    hackathon.starter_stored_name = upload.stored_name
-    hackathon.starter_fingerprints = None
-    jobs.add(db, JobKind.STARTER, hackathon.id)
-    _record_starter(db, hackathon, admin, before)
+    calibration.not_running(db, hackathon)
+    starter.replace(db, admin.actor, hackathon, upload.name, upload.stored_name)
     db.commit()
     return _setup(db, hackathon)
 
 
-def _record_starter(
-    db: Session, hackathon: Hackathon, admin: AdminUser, before: str | None
-) -> None:
-    audit.record(
-        db,
-        admin.actor,
-        "STARTER_CODE_CHANGED",
-        "hackathon",
-        hackathon.id,
-        hackathon_id=hackathon.id,
-        before={"file": before},
-        after={"file": hackathon.starter_file_name},
-    )
-
-
 @router.delete("/{hackathon_id}/starter")
 def remove_starter(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> HackathonSetup:
+    """If the projects were already compared, they are compared again without it."""
     lock_hackathon(db, hackathon)
     _not_published(hackathon)
-    _before_check(db, hackathon)
-    before = hackathon.starter_file_name
-    if before is None:
+    calibration.not_running(db, hackathon)
+    if hackathon.starter_file_name is None:
         raise not_found("starter code")
-    hackathon.starter_file_name = hackathon.starter_stored_name = None
-    hackathon.starter_fingerprints = None
-    # A quick job that finds nothing to read. It replaces a failed one.
-    jobs.add(db, JobKind.STARTER, hackathon.id)
-    _record_starter(db, hackathon, admin, before)
+    # The job finds nothing to read. It also replaces a failed one.
+    starter.replace(db, admin.actor, hackathon, None, None)
     db.commit()
     return _setup(db, hackathon)
 

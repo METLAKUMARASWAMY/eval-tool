@@ -23,6 +23,7 @@ test("from a new hackathon to separate plagiarism decisions, with the sample ZIP
     await check(page, "create-hackathon", false);
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Problem statement").fill("Build something that helps people in your city.");
+    await page.getByRole("checkbox", { name: /I have read this text/ }).check();
     await page.getByRole("button", { name: "Create hackathon" }).click();
     await expect(page.getByText("No rubric yet")).toBeVisible();
     await page.getByRole("button", { name: "New version" }).click();

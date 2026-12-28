@@ -1,0 +1,59 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>
+stream
+™
+endstream
+endobj
+5 0 obj
+<< /Length 1011 >>
+stream
+BT /F 18 Tf 60 762 Td (City Helper Challenge) Tj ET
+BT /F 11 Tf 60 732 Td (Build an app that helps people in their own city.) Tj ET
+BT /F 11 Tf 60 714 Td (It must be useful on the first day, without an account.) Tj ET
+BT /F 18 Tf 60 678 Td (What the app must do) Tj ET
+BT /F 11 Tf 60 648 Td (• Show places on a map) Tj ET
+BT /F 11 Tf 60 630 Td (• Search for a place by its name) Tj ET
+BT /F 11 Tf 60 612 Td (• Work in at least two languages) Tj ET
+BT /F 18 Tf 60 576 Td (What is not needed) Tj ET
+BT /F 11 Tf 60 546 Td (• Payment) Tj ET
+BT /F 11 Tf 60 528 Td (• An app store release) Tj ET
+BT /F 18 Tf 60 452 Td (Marks) Tj ET
+BT /F 11 Tf 60 422 Td (Criterion) Tj ET
+BT /F 11 Tf 260 422 Td (What counts) Tj ET
+BT /F 11 Tf 450 422 Td (Marks) Tj ET
+BT /F 11 Tf 60 404 Td (Working product) Tj ET
+BT /F 11 Tf 260 404 Td (It runs from start to finish) Tj ET
+BT /F 11 Tf 450 404 Td (60) Tj ET
+BT /F 11 Tf 60 386 Td (Code quality) Tj ET
+BT /F 11 Tf 260 386 Td (Clear and tested) Tj ET
+BT /F 11 Tf 450 386 Td (40) Tj ET
+
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 5 0 R /Resources << /Font << /F 3 0 R >> /XObject << /I 4 0 R >> >> >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000356 00000 n 
+0000001419 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1568
+%%EOF

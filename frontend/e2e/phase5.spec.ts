@@ -102,7 +102,7 @@ test("dashboard, results, leaderboard, CSV and usage with 200 teams", async ({ p
     await viewer.getByLabel("Repeat new password").fill(own);
     await viewer.getByRole("button", { name: "Save password" }).click();
     const seen: string[] = [];
-    viewer.on("response", async (r) => { if (r.url().includes(`/hackathons/${SEEDED}/`)) seen.push(await r.text().catch(() => "")); });
+    viewer.on("response", async (r) => { if (r.url().includes(`/hackathons/${SEEDED}/`)) { const text = await r.text().catch(() => ""); if (text) seen.push(`${new URL(r.url()).pathname} ${text}`); } });
     await viewer.getByRole("link", { name: "Two Hundred Teams" }).click();
     await expect(viewer.getByText("Scores and the leaderboard appear here after the results are published.")).toBeVisible();
     await check(viewer, "p5-viewer-dashboard");
@@ -110,11 +110,11 @@ test("dashboard, results, leaderboard, CSV and usage with 200 teams", async ({ p
     await expect(viewer.getByRole("columnheader", { name: /Judge|Gap/ })).toHaveCount(0);
     await settled(viewer);
     await check(viewer, "p5-viewer-results");
+    for (const name of ["dashboard", "results"]) await expect.poll(() => seen.some((s) => s.includes(`/${name} {`)), { timeout: 15_000 }).toBe(true);
     for (const path of ["usage", "audit", "calibration"]) {
       await viewer.goto(`/${path}`);
       await expect(viewer.getByText("You do not have access to this page")).toBeVisible();
     }
-    expect(seen.length).toBeGreaterThan(1);
     expect(seen.join(" ")).not.toMatch(/judge|gap|hold|similar|PRIVATE|cost|budget/i);
   });
 
@@ -163,6 +163,7 @@ test("calibration with ten past projects, and the audit log", async ({ page }) =
     await page.getByRole("button", { name: "New calibration set" }).click();
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Problem statement").fill("Build something that helps people in your city.");
+    await page.getByRole("checkbox", { name: /I have read this text/ }).check();
     await page.getByRole("button", { name: "Create set" }).click();
     await page.getByRole("button", { name: "New version" }).click();
     await page.getByRole("button", { name: "Create draft" }).click();

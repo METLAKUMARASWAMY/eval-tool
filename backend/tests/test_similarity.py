@@ -90,7 +90,9 @@ def test_similar_pairs_are_only_information(ready, work, llm, as_role, superuser
     code = admin.get(f"{base}/plagiarism/{pair['id']}/code")
     assert code.status_code == 200 and code.json()["regions"][0]["shared"] > 0
     # It does not work through the address of another hackathon.
-    other = admin.post("/hackathons", {"name": "Other", "problem_statement": "Other"}).json()["id"]
+    other = admin.post(
+        "/hackathons", {"name": "Other", "problem_statement": "Other", "confirmed": True}
+    ).json()["id"]
     assert admin.get(f"/hackathons/{other}/plagiarism/{pair['id']}/code").status_code == 404
 
     # Nothing is held, no decision is possible or needed, and both are evaluated.

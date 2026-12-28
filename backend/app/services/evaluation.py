@@ -24,6 +24,7 @@ from app.models import (
     ModelRun,
     Outcome,
     PackedFile,
+    ProblemVersion,
     Rubric,
     Submission,
     SubmissionStatus,
@@ -67,12 +68,25 @@ def cost(judge: Judge, input_tokens: int, output_tokens: int) -> Decimal:
     return amount.quantize(Decimal("0.000001"))
 
 
-def _overhead(hackathon: Hackathon, rubric: Rubric | None) -> int:
+def _problem(db: Session, hackathon: Hackathon) -> ProblemVersion:
+    return db.scalars(
+        select(ProblemVersion).where(
+            ProblemVersion.hackathon_id == hackathon.id, ProblemVersion.is_current
+        )
+    ).one()
+
+
+def _overhead(
+    db: Session, hackathon: Hackathon, rubric: Rubric | None, problem_tokens: int | None = None
+) -> int:
     """Tokens of the instructions, problem statement and rubric. Counted a little too high."""
-    text = len(hackathon.problem_statement)
+    if problem_tokens is None:
+        problem = _problem(db, hackathon)
+        problem_tokens = problem.tokens or len(problem.text)
+    text = 0
     for c in rubric.criteria if rubric else ():
         text += len(c.name + c.description + c.low + c.medium + c.high) + 120
-    return text // 3 + 700
+    return problem_tokens + text // 3 + 750
 
 
 def request_tokens(db: Session, hackathon: Hackathon, submission_id: UUID) -> dict[str, int]:
@@ -82,7 +96,7 @@ def request_tokens(db: Session, hackathon: Hackathon, submission_id: UUID) -> di
             PackedFile.submission_id == submission_id
         )
     ).one()
-    more = _overhead(hackathon, gate.active_rubric(db, hackathon.id))
+    more = _overhead(db, hackathon, gate.active_rubric(db, hackathon.id))
     return {"A": row[0] + more, "B": row[1] + more}
 
 
@@ -98,7 +112,12 @@ class Estimate:
 
 
 def estimate(
-    db: Session, hackathon: Hackathon, settings: CoreSettings, *, again: bool = False
+    db: Session,
+    hackathon: Hackathon,
+    settings: CoreSettings,
+    *,
+    again: bool = False,
+    problem_tokens: int | None = None,
 ) -> Estimate:
     """For the projects that still wait, or (again) for all clean projects."""
     statuses = (SubmissionStatus.QUEUED, *(EVALUATED if again else ()))
@@ -116,7 +135,8 @@ def estimate(
             Submission.status.in_(statuses),
         )
     ).one()
-    count, more = row[0], _overhead(hackathon, gate.active_rubric(db, hackathon.id))
+    count, rubric = row[0], gate.active_rubric(db, hackathon.id)
+    more = _overhead(db, hackathon, rubric, problem_tokens)
     tokens, money, output = 0, Decimal(0), count * settings.judge_max_output_tokens
     for judge, packed in zip(settings.judges, row[1:], strict=True):
         tokens += int(packed) + count * more + output
@@ -251,6 +271,8 @@ def start(
     rubric = gate.active_rubric(db, hackathon.id)
     if rubric:
         rubric.used_at = rubric.used_at or now
+    problem = _problem(db, hackathon)
+    problem.used_at = problem.used_at or now
     db.flush()
     queue(db, hackathon)
     return plan

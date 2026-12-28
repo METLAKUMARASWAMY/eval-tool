@@ -73,6 +73,13 @@ class CoreSettings(BaseSettings):
     max_zip_ratio: int = Field(default=100, ge=2, le=100)
     max_zip_entries: int = Field(default=20_000, ge=1, le=20_000)
     packed_token_limit: int = Field(default=90_000, ge=1_000)
+    # Files of a problem statement, and how long the saved text may be.
+    problem_file_mb: int = Field(default=20, ge=1, le=50)
+    problem_max_files: int = Field(default=20, ge=1, le=50)
+    problem_max_pages: int = Field(default=200, ge=1, le=2_000)
+    problem_token_limit: int = Field(default=8_000, ge=100, le=50_000)
+    problem_read_seconds: int = Field(default=60, ge=1, le=600)
+    problem_read_memory_mb: int = Field(default=1_024, ge=256, le=4_096)
     job_timeout_seconds: int = Field(default=300, ge=1)
     job_attempts: int = Field(default=3, ge=1, le=10)
 
@@ -118,8 +125,9 @@ class CoreSettings(BaseSettings):
     def judge_problems(self) -> list[str]:
         found = []
         a, b = self.judges
-        # One full request: the project, room for the rubric and instructions, and the answer.
-        need = self.packed_token_limit + 10_000 + self.judge_max_output_tokens
+        # One full request: project, problem statement, rubric with instructions, and the answer.
+        need = self.packed_token_limit + self.problem_token_limit + 6_000
+        need += self.judge_max_output_tokens
         for judge in (a, b):
             name = f"JUDGE_{judge.name}"
             url = urlsplit(judge.url)

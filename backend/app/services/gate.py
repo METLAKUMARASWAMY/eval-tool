@@ -19,6 +19,7 @@ from app.models import (
     PackedFile,
     PlagiarismDecision,
     PlagiarismMatch,
+    ProblemVersion,
     Rubric,
     RubricStatus,
     Submission,
@@ -46,6 +47,7 @@ class JudgeInput:
     """Everything a judge may see. No team name, other project, score or earlier result."""
 
     rubric_id: UUID
+    problem_id: UUID
     problem_statement: str
     criteria: tuple[JudgeCriterion, ...]
     packed_text: str
@@ -118,10 +120,11 @@ def open_matches(db: Session, submission_id: UUID) -> list[PlagiarismMatch]:
     }
     matches = db.scalars(
         select(PlagiarismMatch).where(
+            PlagiarismMatch.superseded_at.is_(None),
             or_(
                 PlagiarismMatch.submission_a == submission_id,
                 PlagiarismMatch.submission_b == submission_id,
-            )
+            ),
         )
     )
     return [match for match in matches if match.id not in cleared]
@@ -152,11 +155,17 @@ def release(db: Session, submission_id: UUID) -> JudgeInput:
         raise NotReleased(" ".join(reasons))
     rubric = active_rubric(db, hackathon.id)
     text = db.scalar(select(PackedFile.text).where(PackedFile.submission_id == submission_id))
+    problem = db.scalars(
+        select(ProblemVersion).where(
+            ProblemVersion.hackathon_id == hackathon.id, ProblemVersion.is_current
+        )
+    ).one()
     if rubric is None or text is None:
         raise NotReleased("The rubric or the packed project is missing.")
     return JudgeInput(
         rubric_id=rubric.id,
-        problem_statement=hackathon.problem_statement,
+        problem_id=problem.id,
+        problem_statement=problem.text,
         criteria=tuple(
             JudgeCriterion(c.name, c.description, c.max_marks, c.low, c.medium, c.high)
             for c in rubric.criteria

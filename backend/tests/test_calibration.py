@@ -19,7 +19,12 @@ class Set(Event):
     """One calibration set."""
 
     def __init__(self, admin, work, name="Past projects") -> None:
-        body = {"name": name, "problem_statement": "Old projects", "is_calibration": True}
+        body = {
+            "name": name,
+            "problem_statement": "Old projects",
+            "confirmed": True,
+            "is_calibration": True,
+        }
         super().__init__(admin, admin.post("/hackathons", body).json()["id"], work)
         rubric = admin.post(f"{self.base}/rubrics", {}).json()["id"]
         admin.put(f"{self.base}/rubrics/{rubric}", criteria({"Product": 60, "Idea": 40}))

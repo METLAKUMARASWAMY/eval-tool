@@ -35,7 +35,7 @@ export function CalibrationSetsPage() {
           )}
         </Loaded>
       </div>
-      <Dialog open={creating} onOpenChange={setCreating} title="New calibration set" description="It goes through the same steps and rules as a hackathon. It is never on a leaderboard and never published."><CreateForm calibration /></Dialog>
+      <Dialog open={creating} onOpenChange={setCreating} wide title="New calibration set" description="It goes through the same steps and rules as a hackathon. It is never on a leaderboard and never published."><CreateForm calibration /></Dialog>
     </>
   );
 }

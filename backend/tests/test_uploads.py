@@ -173,7 +173,7 @@ def test_size_limit_counts_real_bytes(ready, monkeypatch):
 
 def test_uploads_only_while_open(ready, as_role):
     admin, hackathon = ready()
-    body = {"name": "Later", "problem_statement": "Not open yet"}
+    body = {"name": "Later", "problem_statement": "Not open yet", "confirmed": True}
     draft = admin.post("/hackathons", body).json()["id"]
     assert admin.upload(draft, "Team", project("ant")).json()["error"]["code"] == "NOT_OPEN"
     assert admin.post(f"/hackathons/{hackathon}/close").json()["error"]["code"] == "NO_PROJECTS"
@@ -196,7 +196,7 @@ def test_hackathon_changes_and_members(ready, as_role):
 
     admin, hackathon = ready()
     base = f"/hackathons/{hackathon}"
-    other = {"name": " open DAY", "problem_statement": "x"}
+    other = {"name": " open DAY", "problem_statement": "x", "confirmed": True}
     assert admin.post("/hackathons", other).status_code in (409, 422)
     assert admin.post("/hackathons", {**other, "name": "open DAY"}).status_code == 409
     assert admin.patch(base, {"similarity_threshold": 5}).status_code == 422
@@ -212,7 +212,9 @@ def test_hackathon_changes_and_members(ready, as_role):
 
 def test_the_accounts_list_shows_what_each_person_can_open(ready, as_role):
     admin, first = ready()
-    second = admin.post("/hackathons", {"name": "Autumn", "problem_statement": "X"}).json()["id"]
+    second = admin.post(
+        "/hackathons", {"name": "Autumn", "problem_statement": "X", "confirmed": True}
+    ).json()["id"]
     reviewer, own = as_role(Role.REVIEWER)
 
     def seen() -> list[str]:

@@ -13,6 +13,7 @@ from app.models import (
     JobEvent,
     JobKind,
     JobState,
+    PlagiarismCheck,
     QueueState,
     Submission,
     SubmissionStatus,
@@ -102,6 +103,17 @@ def unfinished(db: Session, hackathon_id: UUID, kind: JobKind) -> bool:
     return newest is not None and newest != JobState.DONE
 
 
+def starter_changed(db: Session, hackathon: Hackathon) -> bool:
+    """Were the projects compared with other starter code than there is now?"""
+    last = db.scalar(
+        select(PlagiarismCheck)
+        .where(PlagiarismCheck.hackathon_id == hackathon.id)
+        .order_by(PlagiarismCheck.finished_at.desc())
+        .limit(1)
+    )
+    return last is not None and last.starter_stored_name != hackathon.starter_stored_name
+
+
 def queue_check_if_ready(db: Session, hackathon_id: UUID) -> bool:
     """Queue the duplicate and plagiarism check once every project is ready for it."""
     hackathon = db.scalar(select(Hackathon).where(Hackathon.id == hackathon_id).with_for_update())
@@ -125,7 +137,10 @@ def queue_check_if_ready(db: Session, hackathon_id: UUID) -> bool:
         or any_project(Submission.is_kept.is_(None))
         or any_project(kept, Submission.status == SubmissionStatus.UPLOADED)
         or unfinished(db, hackathon_id, JobKind.STARTER)
-        or not any_project(kept, Submission.status == SubmissionStatus.PACKED)
+        or not (
+            any_project(kept, Submission.status == SubmissionStatus.PACKED)
+            or starter_changed(db, hackathon)
+        )
     ):
         return False
     add(db, JobKind.CHECK, hackathon_id)

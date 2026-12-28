@@ -53,9 +53,9 @@ def test_the_higher_of_two_rule_applies_only_to_automatic_scores(evaluated, db):
     """The database still refuses any other automatic score, even from the app itself."""
     event, own = evaluated("A=82 B=85")
     insert = text(
-        "INSERT INTO verifications (id, submission_id, rubric_id, round, run_a, run_b, total_a,"
+        "INSERT INTO verifications (id, submission_id, rubric_id, problem_id, round, run_a, run_b, total_a,"
         " total_b, gap, outcome, reasons, final_score, superseded_at) SELECT gen_random_uuid(),"
-        " submission_id, rubric_id, round, run_a, run_b, total_a, total_b, gap, 'FINAL', '{}',"
+        " submission_id, rubric_id, problem_id, round, run_a, run_b, total_a, total_b, gap, 'FINAL', '{}',"
         " :score, now() FROM verifications WHERE superseded_at IS NULL"
     )
     for wrong in (82, 83.5, 84.9, 90):
@@ -142,9 +142,9 @@ def test_the_database_itself_refuses_a_wrong_review(desk, db):
     one = desk()
     assert one.send("EMPTY", [10, 10]).status_code == 201
     copy = (
-        "INSERT INTO manual_reviews (id, submission_id, rubric_id, version, reviewer_id,"
+        "INSERT INTO manual_reviews (id, submission_id, rubric_id, problem_id, version, reviewer_id,"
         " started_from, final_score, justification, superseded_at, superseded_why)"
-        " SELECT gen_random_uuid(), submission_id, rubric_id, 2, reviewer_id, 'EMPTY', {score},"
+        " SELECT gen_random_uuid(), submission_id, rubric_id, problem_id, 2, reviewer_id, 'EMPTY', {score},"
         " justification, now(), 'CHANGED' FROM manual_reviews RETURNING id"
     )
     marks = text(

@@ -112,9 +112,9 @@ def list_zip(path: Path, limits: ZipLimits) -> Listing:
 
 
 def read_entries(
-    path: Path, entries: list[Entry], limits: ZipLimits
+    path: Path, entries: list[Entry], limits: ZipLimits, file_bytes: int = MAX_FILE_BYTES
 ) -> Iterator[tuple[Entry, bytes | None]]:
-    """Yield each file's bytes, or None when it is over 1 MB.
+    """Yield each file's bytes, or None when it is over the limit for one file (1 MB).
 
     Counts the bytes that really come out, because the sizes written in a ZIP can lie.
     """
@@ -125,12 +125,12 @@ def read_entries(
             for entry in entries:
                 data = bytearray()
                 with archive.open(entry.info) as source:
-                    while len(data) <= MAX_FILE_BYTES and (chunk := source.read(CHUNK)):
+                    while len(data) <= file_bytes and (chunk := source.read(CHUNK)):
                         data.extend(chunk)
                         total += len(chunk)
                         if total > allowed:
                             raise UnsafeZip("This ZIP unpacks to far more than it says.")
-                yield entry, bytes(data) if len(data) <= MAX_FILE_BYTES else None
+                yield entry, bytes(data) if len(data) <= file_bytes else None
     except (zipfile.BadZipFile, EOFError, OSError, ValueError, NotImplementedError, RuntimeError):
         raise UnsafeZip("Part of this ZIP is damaged or does not match its file list.") from None
     except zipfile.zlib.error:  # type: ignore[attr-defined]

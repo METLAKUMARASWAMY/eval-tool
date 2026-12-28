@@ -5,12 +5,12 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { beforeEach, expect, it, vi } from "vitest";
 import { problemWith, teamFromFile } from "@/features/projects/upload-list";
 import { UploadPage } from "@/features/projects/upload-page";
-import { ApiError, uploadZip } from "@/lib/api";
+import { ApiError, uploadFile } from "@/lib/api";
 import { createClient } from "@/root";
 
-vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), uploadZip: vi.fn() }));
+vi.mock("@/lib/api", async (original) => ({ ...(await original<object>()), uploadFile: vi.fn() }));
 const zip = (name: string) => new File(["x"], name, { type: "application/zip" });
-beforeEach(() => vi.mocked(uploadZip).mockReset());
+beforeEach(() => vi.mocked(uploadFile).mockReset());
 
 it("suggests a team name and checks files before sending", () => {
   expect(teamFromFile("team-river_final.zip")).toBe("River final");
@@ -31,7 +31,7 @@ function open(status: string) {
 }
 
 it("goes on after a bad file, and can try it again", async () => {
-  vi.mocked(uploadZip)
+  vi.mocked(uploadFile)
     .mockResolvedValueOnce({ id: "p1", is_kept: true })
     .mockRejectedValueOnce(new ApiError(422, "ZIP_REJECTED", "This ZIP is unsafe."))
     .mockResolvedValue({ id: "p3", is_kept: null });
@@ -44,11 +44,11 @@ it("goes on after a bad file, and can try it again", async () => {
   expect(screen.getByText(/several uploads, so choose/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByText("3 uploaded")).toBeTruthy();
-  expect(vi.mocked(uploadZip).mock.calls.map((c) => (c[2] as File).name)).toEqual(["ant.zip", "bad.zip", "cat.zip", "bad.zip"]);
+  expect(vi.mocked(uploadFile).mock.calls.map((c) => (c[2] as File).name)).toEqual(["ant.zip", "bad.zip", "cat.zip", "bad.zip"]);
 });
 
 it("asks before late uploads", async () => {
-  vi.mocked(uploadZip).mockResolvedValue({ id: "p1", is_kept: true });
+  vi.mocked(uploadFile).mockResolvedValue({ id: "p1", is_kept: true });
   const user = userEvent.setup();
   open("CLOSED");
   await user.upload(screen.getByLabelText(/Choose ZIP files/), zip("late.zip"));
@@ -57,5 +57,5 @@ it("asks before late uploads", async () => {
   await user.click(screen.getByLabelText("Accept these as late projects"));
   await user.click(send);
   expect(await screen.findByText("1 uploaded")).toBeTruthy();
-  expect(vi.mocked(uploadZip).mock.calls[0]![1]).toContain("?late=true");
+  expect(vi.mocked(uploadFile).mock.calls[0]![1]).toContain("?late=true");
 });

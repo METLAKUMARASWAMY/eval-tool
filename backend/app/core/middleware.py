@@ -15,8 +15,9 @@ from app.core.rate_limit import window
 access_log = logging.getLogger("app.access")
 error_log = logging.getLogger("app.error")
 _ID = re.compile(r"^[0-9a-f]{32}$")
-# The only addresses that accept a ZIP. Their body is not kept in memory.
-_UPLOAD = re.compile(r"^/api/v1/hackathons/[^/]+/(?:submissions|starter)$")
+# The only addresses that accept a file. Their body is not kept in memory.
+_UPLOAD = re.compile(r"^/api/v1/(?:hackathons/[^/]+/(?:submissions|starter)|problem-files)$")
+_PROBLEM_FILES = "/api/v1/problem-files"
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
@@ -62,7 +63,10 @@ class RequestGuard:
         state["request_id"], state["client_ip"] = request_id, ip
         upload = scope["method"] in ("POST", "PUT") and bool(_UPLOAD.match(scope["path"]))
         state["is_upload"] = upload
-        limit = settings.max_zip_mb * 1_048_576 if upload else settings.max_request_bytes
+        file_mb = (
+            settings.problem_file_mb if scope["path"] == _PROBLEM_FILES else settings.max_zip_mb
+        )
+        limit = file_mb * 1_048_576 if upload else settings.max_request_bytes
         started, status, responded = time.perf_counter(), 500, False
 
         async def send_with_headers(message: Message) -> None:
@@ -84,9 +88,7 @@ class RequestGuard:
         too_large = AppError(
             413,
             "TOO_LARGE",
-            f"This file is larger than {settings.max_zip_mb} MB."
-            if upload
-            else "This request is too large.",
+            f"This file is larger than {file_mb} MB." if upload else "This request is too large.",
         )
         try:
             if upload:

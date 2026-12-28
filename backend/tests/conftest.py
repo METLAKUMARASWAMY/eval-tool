@@ -20,8 +20,8 @@ from app.core.config import get_core_settings, get_settings
 from app.core.database import session_factory
 from app.core.security import hash_password
 from app.main import create_app
-from app.models import Hackathon, HackathonMember, Role, User
-from app.worker import stages
+from app.models import Hackathon, HackathonMember, ProblemVersion, Role, User
+from app.worker import reader, stages
 
 SAMPLES = Path(__file__).parents[2] / "samples"
 ORIGIN = "http://localhost:8088"
@@ -76,7 +76,8 @@ def clean(superuser: Engine) -> None:
                 " rubric_criteria, submissions, packed_files, jobs, job_events, queue_state,"
                 " plagiarism_checks, plagiarism_matches, plagiarism_decisions, model_runs,"
                 " criterion_scores, verifications, llm_usage, manual_reviews, manual_review_criteria,"
-                " review_reports, similar_pairs, gold_samples, calibration_runs, calibration_results"
+                " review_reports, similar_pairs, problem_versions, problem_files,"
+                " problem_version_files, gold_samples, calibration_runs, calibration_results"
                 " RESTART IDENTITY"
             )
         )
@@ -165,9 +166,14 @@ def as_role(browser, make_user) -> Callable[..., tuple[Browser, UUID]]:
 @pytest.fixture
 def make_hackathon(db: Session) -> Callable[..., Hackathon]:
     def make(name: str, creator: UUID, members: tuple[UUID, ...] = ()) -> Hackathon:
-        hackathon = Hackathon(name=name, problem_statement=f"Private to {name}", created_by=creator)
+        hackathon = Hackathon(name=name, created_by=creator)
         db.add(hackathon)
         db.flush()
+        db.add(
+            ProblemVersion(
+                hackathon_id=hackathon.id, version=1, text=f"Private to {name}", saved_by=creator
+            )
+        )
         db.add_all(HackathonMember(hackathon_id=hackathon.id, user_id=m) for m in members)
         db.commit()
         return hackathon
@@ -178,11 +184,12 @@ def make_hackathon(db: Session) -> Callable[..., Hackathon]:
 @pytest.fixture
 def work(monkeypatch) -> Callable[[], int]:
     """Do every waiting job now. The separate process has its own tests in test_worker.py."""
-    monkeypatch.setattr(stages, "run_limited", lambda function, *args, seconds: function(*args))
+    for module in (stages, reader):
+        monkeypatch.setattr(module, "run_limited", lambda function, *args, **_: function(*args))
 
     def run() -> int:
         done = 0
-        while stages.run_one(session_factory()):
+        while reader.read_one(session_factory()) or stages.run_one(session_factory()):
             done += 1
         return done
 
@@ -219,7 +226,7 @@ def ready(as_role) -> Callable[..., tuple[Browser, str]]:
         if not signed_in:
             signed_in.append(as_role(Role.ADMIN)[0])
         admin = signed_in[0]
-        body = {"name": name, "problem_statement": f"Problem of {name}"}
+        body = {"name": name, "problem_statement": f"Problem of {name}", "confirmed": True}
         hackathon = admin.post("/hackathons", body).json()["id"]
         base = f"/hackathons/{hackathon}"
         rubric = admin.post(f"{base}/rubrics", {}).json()["id"]

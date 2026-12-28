@@ -8,7 +8,7 @@ from tests.conftest import CRITERION, criteria
 @pytest.fixture
 def base(as_role):
     admin, _ = as_role(Role.ADMIN)
-    body = {"name": "Open Day", "problem_statement": "Build something useful"}
+    body = {"name": "Open Day", "problem_statement": "Build something useful", "confirmed": True}
     return admin, f"/hackathons/{admin.post('/hackathons', body).json()['id']}/rubrics"
 
 

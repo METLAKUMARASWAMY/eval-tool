@@ -9,6 +9,14 @@ from app.models.access import (
     User,
 )
 from app.models.calibration import CalibrationResult, CalibrationRun, GoldSample, RunState
+from app.models.problem import (
+    DOCUMENTS,
+    FileKind,
+    FileState,
+    ProblemFile,
+    ProblemVersion,
+    ProblemVersionFile,
+)
 from app.models.projects import (
     Decision,
     Job,
@@ -44,6 +52,7 @@ from app.models.reviews import (
 )
 
 __all__ = [
+    "DOCUMENTS",
     "AuditHead",
     "AuditLog",
     "AuthSession",
@@ -51,6 +60,8 @@ __all__ = [
     "CalibrationRun",
     "CriterionScore",
     "Decision",
+    "FileKind",
+    "FileState",
     "GoldSample",
     "Hackathon",
     "HackathonMember",
@@ -68,6 +79,9 @@ __all__ = [
     "PlagiarismCheck",
     "PlagiarismDecision",
     "PlagiarismMatch",
+    "ProblemFile",
+    "ProblemVersion",
+    "ProblemVersionFile",
     "QueueState",
     "ReviewReport",
     "Role",

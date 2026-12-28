@@ -30,7 +30,9 @@ LINE = re.compile(r"^ *(\d+) \| (.*\S.*)$")
 
 def read_prompt(messages: list[dict[str, str]]) -> tuple[list[dict[str, str]], str, bool]:
     system, user = messages[0]["content"], messages[1]["content"]
-    rubric, _, rest = user.partition("Rubric:\n")[2].partition("\n\n<submission>\n")
+    rubric, _, rest = user.partition("</problem_statement>\n\nRubric:\n")[2].partition(
+        "\n\n<submission>\n"
+    )
     return json.loads(rubric), rest, "Check every criterion again" in system
 
 

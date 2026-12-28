@@ -36,7 +36,9 @@ def list_matches(hackathon: AdminHackathon, db: Db) -> PlagiarismOut:
     matches = db.scalars(
         select(PlagiarismMatch)
         .options(defer(PlagiarismMatch.regions))
-        .where(PlagiarismMatch.hackathon_id == hackathon.id)
+        .where(
+            PlagiarismMatch.hackathon_id == hackathon.id, PlagiarismMatch.superseded_at.is_(None)
+        )
         .order_by(PlagiarismMatch.similarity.desc(), PlagiarismMatch.id)
     ).all()
     ids = {m.submission_a for m in matches} | {m.submission_b for m in matches}

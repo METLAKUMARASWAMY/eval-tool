@@ -96,7 +96,7 @@ def test_a_saved_code_finds_even_a_perfect_forgery(as_role, superuser, db):
 
 def test_filters_of_the_audit_log(as_role):
     admin, _ = as_role(Role.ADMIN)
-    made = [admin.post("/hackathons", {"name": n, "problem_statement": "x"}).json()["id"]
+    made = [admin.post("/hackathons", {"name": n, "problem_statement": "x", "confirmed": True}).json()["id"]
             for n in ("One", "Two")]  # fmt: skip
 
     def seen(query: str) -> list[tuple[str, str | None]]:

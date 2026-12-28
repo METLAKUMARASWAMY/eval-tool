@@ -21,7 +21,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["../tools/fake-llm", "../tools/similarity", "../tools/seed"]
+pythonpath = ["../tools/fake-llm", "../tools/similarity", "../tools/seed", "../tools/documents"]
 addopts = "-ra"
 
 [tool.ruff.lint.isort]

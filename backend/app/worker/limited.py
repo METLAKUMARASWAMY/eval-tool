@@ -1,6 +1,8 @@
 """Runs work on untrusted files in a separate process that is stopped when it takes too long."""
 
 import multiprocessing
+import resource
+import sys
 from collections.abc import Callable
 from multiprocessing.connection import Connection
 from typing import Any
@@ -14,17 +16,25 @@ class TooHeavy(Exception):
     """The project used too much time or memory."""
 
 
-def _child(pipe: Connection, work: Callable[..., Any], args: tuple[Any, ...]) -> None:
+def _child(
+    pipe: Connection, work: Callable[..., Any], args: tuple[Any, ...], memory: int | None
+) -> None:
+    if memory and sys.platform == "linux":  # The server. macOS does not support this limit.
+        resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
     try:
         pipe.send((True, work(*args)))
     except UnsafeZip as error:
         pipe.send((False, error))
+    except MemoryError:
+        pipe.send((False, TooHeavy("It needed too much memory.")))
     # Any other error ends the process with its traceback in the worker's log.
 
 
-def run_limited(work: Callable[..., Any], *args: Any, seconds: float) -> Any:
+def run_limited(
+    work: Callable[..., Any], *args: Any, seconds: float, memory: int | None = None
+) -> Any:
     receiver, sender = _context.Pipe(duplex=False)
-    process = _context.Process(target=_child, args=(sender, work, args), daemon=True)
+    process = _context.Process(target=_child, args=(sender, work, args, memory), daemon=True)
     process.start()
     sender.close()
     try:
