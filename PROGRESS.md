@@ -22,21 +22,28 @@ The steps come from FULL_TEST_PROMPT.md. A new session continues at the first st
 | Step | State |
 |---|---|
 | 1. Settings page and search in the top bar | Done: section O, 8 of 8 |
-| 2. Security audit | Scans and attacks done: section P, 7 of 7, and `scripts/security-scan.sh`. SECURITY_AUDIT.md is still to be written, after step 4 |
-| 3. WebKit and Firefox | Not started |
-| 4. Production mode with the worker, backup and restore | Not started. The two scripts do not exist yet |
-| 5. Clean setup with only the README | Not started |
-| 6. Comparison with MASTER_PROMPT.md, line by line | Not started |
-| End: sections A to P again, M2 by eye, full suite, commit, update of the owner's copy | Not started |
+| 2. Security audit | Done: [SECURITY_AUDIT.md](SECURITY_AUDIT.md), section P, `scripts/security-scan.sh` |
+| 3. WebKit and Firefox | Done: the whole browser suite, 50 of 50 in each |
+| 4. Production mode with the worker, backup and restore | Done: `scripts/test-production.sh` |
+| 5. Clean setup with only the README | Done: `scripts/test-clean-setup.sh`, on an empty machine (Docker in Docker). By hand also all key replacements and the developer steps from a fresh clone |
+| 6. Comparison with MASTER_PROMPT.md, line by line | Done: [docs/COMPARISON.md](docs/COMPARISON.md) |
+| End: sections A to Q again, M2 by eye, full suite, commit, update of the owner's copy | Running |
+
+## Waiting for the owner
+
+1. **Remove two unused lines?** `DOCS_DIRS` and `DATA_DIRS` in `backend/app/packer/rules.py` are lists that nothing reads. No unused package, route, file or test account was found. Nothing was removed.
+2. **Keep the extras?** The sample data, the design preview (`/preview`) and `legacy/` (320 MB, not in Git) are not needed to run the app. They stay until the owner decides.
+3. The points marked "Owner" in [docs/COMPARISON.md](docs/COMPARISON.md), above all the order of the queue and TanStack Table.
+4. Logo file, LLM keys (in `.env`), production domain and certificate.
+5. `seed.py` line 184 in the old code: a real key or not?
 
 ## Not tested yet
 
-- **Safari.** The sign-in tests run only in Chrome. The message for dropped cookies is tested with a simulated browser, not in Safari. With plain http, Safari needs `COOKIE_SECURE=false`; with https it is expected to work, but nobody has tried.
-- Firefox, Edge, and real phones and tablets. Small screens were tested by resizing Chrome.
+- Real phones and tablets, Edge, and Safari itself. WebKit, the engine of Safari, and Firefox passed the whole browser suite. With plain http, Safari needs `COOKIE_SECURE=false`; with https it works.
 - Screen readers. Automated accessibility checks and keyboard tests pass, but nobody has listened to the app.
 - The CI workflow. It runs only after a push to GitHub.
-- A real certificate and domain. Production mode was tested with a self-signed certificate, before the last changes to sign-in.
-- A container image scan, semgrep, and load with many users at once (Phase 6).
+- A real certificate and domain. Production mode was tested with a certificate that the test made.
+- Many users at once, and an attack by an independent person.
 - **Word files from Microsoft Word.** The reader was tested with files made by the tests, which follow the Word format, and with one made by macOS. No file that Microsoft Word, Google Docs or LibreOffice saved was available.
 - PDFs were tested from three programs. In a PDF a table is only text at certain places, so columns that are very close together, or cells with several lines, can come out wrong. That is why the Admin has to check the text.
 - **Accuracy.** Every calibration so far used the fake server. It proves the calculation, not that the real judges are good.
@@ -53,7 +60,6 @@ The steps come from FULL_TEST_PROMPT.md. A new session continues at the first st
 - Large uploads. The 100 MB limit is tested with a lower limit and a false size header, not with a real 100 MB project.
 - A hackathon with hundreds of projects, and the memory limit of the worker container. The time limit is tested.
 - The similarity limit on real hackathon projects. The small projects used for the measurements below were written for this test by one author.
-- Production mode with the new worker service. Only its settings were checked.
 
 ## Approved decisions
 
@@ -187,6 +193,14 @@ The problems found and fixed are listed in docs/walkthrough/RESULTS.md. These ch
 
 To repeat the test: `scripts/walkthrough.sh up`, `scripts/walkthrough.sh test`, `scripts/walkthrough-report.py`, `scripts/walkthrough.sh down`. A result older than the last change of the app counts as "not tested".
 
+## Decisions made while building Phase 6
+
+- **Settings** are only shown. A change is made in `.env`, because a web page that can change limits or judges would be a new way to attack the app.
+- After 90 days the ZIP files and the code of the teams are deleted. The files of the problem statement and the starter code stay, because they belong to Calibo.
+- The images are based on Alpine, because the older bases had known problems without a fix.
+- A backup is a copy of the database and the files, made while the app runs. A restore first fills a second database, so a failure does not destroy the first.
+- `scripts/security-scan.sh` fails on every finding that nobody has judged. The judged ones are in `scripts/security-accepted.txt`, each with a reason.
+
 ## Before real LLMs
 
 The full list for the owner is in [REAL_LLM_CHECKLIST.md](REAL_LLM_CHECKLIST.md). Nothing on it was done yet.
@@ -209,5 +223,4 @@ A limit of 45% would catch 96% of the half-copied projects, and 40% would catch 
 ## To do later
 
 - Before real LLMs: see REAL_LLM_CHECKLIST.md.
-- Phase 6: backup and restore scripts, container image scan, semgrep, SECURITY_AUDIT.md, the Settings screen and the search in the top bar.
 - Needed from the owner: logo file, LLM keys (in `.env`), production domain and certificate.

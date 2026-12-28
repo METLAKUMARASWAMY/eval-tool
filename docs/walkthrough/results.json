@@ -2234,5 +2234,24 @@
   "error": "",
   "at": "2026-12-28T13:28:29.149Z",
   "failures": []
+ },
+ "Q1": {
+  "check": "The demo: two hackathons with different rubrics, all four paths, a rubric change and reports",
+  "pass": true,
+  "expected": [
+   "scripts/add-demo.sh adds both. In the second: final in round 1, final in round 2, decided by a person, on hold without any request. The rubric changed after the start and everything was marked again. TXT and PDF can be downloaded."
+  ],
+  "actual": [
+   "19 projects. Agreed in round 1: AUTO_FINALISED, 4 requests. Agreed in round 2: AUTO_FINALISED, 8 requests. Decided by a person: MANUALLY_FINALISED, 8 requests. On hold, first team: ON_HOLD, 0 requests. On hold, second team: ON_HOLD, 0 requests. Rubric version 1 archived, version 2 used: Solves the problem 30, Works without errors 25, Easy to use 15, Tests 15, Documentation 10, New idea 5. Report with 77.5 marks as TXT (6817 characters) and PDF (48777 bytes)."
+  ],
+  "proof": [
+   "shots/Q1-demo-2.png",
+   "tools/seed/demo.py"
+  ],
+  "error": "",
+  "at": "2026-12-28T14:52:17.835Z",
+  "failures": [
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
  }
 }

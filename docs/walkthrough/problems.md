@@ -31,6 +31,10 @@ Each problem has a test, so that it cannot come back unseen.
 | 25 | P1 | A NUL character in a search or an email, or a job number that is far too large, caused an error 500. Nothing was shown or changed, but every such request filled the error log. | The app answers 422 with a clear text, for every address. The log names only the kind of the error, never the value. | P1, `test_http.py` |
 | 26 | Image scan | The images were built on older base images. The scan reported 42 critical and 194 high problems in the web server image, 5 and 44 in the API image, 1 and 9 in the database image. | Smaller base images with all security updates. Afterwards: web server and database nothing, API 0 critical and 2 high in SQLite, which the app never loads and for which no fix exists yet. | `scripts/security-scan.sh` |
 | 27 | P4 | `RATE_LIMIT_UPLOAD_PER_HOUR` in `.env` had no effect, because Docker Compose did not pass it to the app. The limit was always 300. | Docker Compose passes it, and `.env.example` names it. | O3 |
+| 28 | Firefox | When several people needed the token count at the same moment, right after a start, each request loaded the tokenizers again. Four people used up to 1.25 GB, and the API may use 1 GB. | They are loaded once, and the others wait. Four people: 0.75 seconds and 291 MB. | `test_problem.py` |
+| 29 | Firefox | One library tried on every page whether it may run text as a program. Our security policy blocked it, as it should, but Firefox reported an error each time. | The library no longer tries. | `zod.test.ts`, Q2 |
+| 30 | Comparison with MASTER_PROMPT.md | The sample data had only one hackathon. The plan asks for two with different rubrics, all four paths and a rubric change. | `scripts/add-demo.sh` adds a second one. | Q1 |
+| 31 | Comparison with MASTER_PROMPT.md | The pictures were checked at 1440, 768 and 390 px, not at 1366 px. | 1366 px was added. | M1 |
 
 Some tests of this walkthrough had mistakes of their own, for example a wrong button name. They were corrected.
 No expected result was changed and no check was weakened.

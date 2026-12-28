@@ -7,7 +7,7 @@ import { project, zip } from "./zip";
 let boss: Person, rita: Person, vera: Person, h: Hack, ids: Record<string, string>, many: string, calibration: string, match: string;
 const LONG = "The Extraordinarily Persistent Builders of Slightly Over-Engineered Canteen Software and Other Things";
 const TEXT = "# City Helper\n\nBuild an app that helps people.\n\n## Rules\n\n- One\n- Two\n\nCSV data: 30 rows and 3 columns. Showing the first 2 rows.\n\n| Column | Type | Empty values | Example |\n| --- | --- | --- | --- |\n| id | whole number | 0 | 1 |\n| name | text | 0 | Park |\n| note | text | 12 | Closed |\n\n| id | name | note |\n| --- | --- | --- |\n| 1 | Park |  |\n| 2 | Library | Closed |";
-const SIZES = [[1440, 900], [768, 1024], [390, 844]] as const;
+const SIZES = [[1440, 900], [1366, 768], [768, 1024], [390, 844]] as const;
 const problems: string[] = [];
 /** True only while M3 answers with invented errors. They are not problems of the app. */
 let faking = false;
@@ -42,8 +42,8 @@ const pages = (): [string, Person | null, string][] => [
 ];
 const ready = async (page: Page) => { await expect(page.locator("h1").first()).toBeVisible(); await expect(page.getByRole("status").filter({ hasText: /^(Loading|Opening)/ })).toHaveCount(0); await page.evaluate(() => document.fonts.ready); };
 
-test("M1 Pictures of every screen at three sizes, light and dark", async ({ browser }) => {
-  expected("35 screens in 6 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them.");
+test("M1 Pictures of every screen at four sizes, light and dark", async ({ browser }) => {
+  expected("35 screens in 8 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them.");
   test.setTimeout(1_500_000);
   const bad: string[] = [];
   let n = 0;

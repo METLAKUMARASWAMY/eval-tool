@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Makes docs/walkthrough/RESULTS.md from results.json (written by the tests), looked.json
 (checks made by eye) and problems.md. Usage: scripts/walkthrough-report.py
-A result that is older than the newest change of the app counts as "not tested"."""
+A result that is older than the newest change of the app counts as "not tested".
+
+walkthrough-report.py run <No.> <check> <expected> <proof> <command...>
+runs a command that is a check of its own, such as scripts/test-production.sh, and keeps its result."""
 import json
+import os
 import re
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +24,7 @@ SECTIONS = {
     "L": ("Access and security", 6), "M": ("Look and ease of use", 7), "N": ("Complete journeys", 6),
     "O": ("Settings, search and deletion after 90 days (Phase 6)", 8),
     "P": ("Attacks (section 8 of MASTER_PROMPT.md)", 7),
+    "Q": ("Demo, browsers, production, backup, clean setup and scanners", 6),
 }
 NOTES = {
     "G": "G1 to G12 are the rows of the table (the last row holds two cases). G13 to G16 are the four points below it.",
@@ -41,6 +47,21 @@ def cell(value: object) -> str:
 def load(name: str) -> dict:
     path = OUT / name
     return json.loads(path.read_text()) if path.exists() else {}
+
+
+def run(number: str, check: str, expected: str, proof: str, *command: str) -> int:
+    done = subprocess.run(command, capture_output=True, text=True, cwd=ROOT, env=os.environ)
+    out = done.stdout + done.stderr
+    print(out)
+    lines = [x.strip() for x in out.splitlines()]
+    oks = sum(x.startswith("ok ") for x in lines)
+    seen = [x for x in lines if re.match(r"\d+ (passed|failed)|FAIL|Before: |PDF reports|Images: |\d+ findings|Production mode", x)]
+    entry = {"check": check, "pass": done.returncode == 0, "expected": [expected], "proof": [proof],
+             "actual": [f"Exit code {done.returncode}. {oks} outside checks ok. " + " | ".join(seen)], "error": "",
+             "at": datetime.now(UTC).isoformat(), "failures": []}
+    results = load("results.json") | {number: entry}
+    (OUT / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n")
+    return done.returncode
 
 
 def main() -> int:
@@ -83,4 +104,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run(*sys.argv[2:]) if sys.argv[1:2] == ["run"] else main())

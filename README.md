@@ -19,7 +19,7 @@ Stop with `docker compose down`. Your data stays. Adding `-v` deletes the databa
 
 The first build downloads the judges' public tokenizer files (39 MB) and open fonts for the PDF reports. Both have fixed versions and are checked by hash. No key is needed.
 
-**Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps. Or run `./scripts/add-demo.sh`: it adds the hackathon "DEMO - sample data" with every kind of result. It works only with the fake judges and never in production.
+**Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps. Or run `./scripts/add-demo.sh`: it adds two hackathons with different rubrics. "DEMO - sample data" has every kind of result. "DEMO 2 - another rubric" shows a rubric that changed after the start. It works only with the fake judges and never in production.
 
 ## Settings
 
@@ -127,6 +127,7 @@ replaces **everything** in the app with that backup. It checks the backup first,
 | Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
 | The same browser tests in the engines of Firefox and Safari | `cd frontend && npx playwright install firefox webkit`, then `E2E_BROWSER=firefox ./scripts/test-app.sh`, and with `webkit` |
 | Production mode with https, and a backup that is restored after everything was deleted. Uses a temporary copy | `./scripts/test-production.sh` |
+| The steps of "Start it on your computer", on an empty machine (Docker in Docker), with a backup and a restore | `./scripts/test-clean-setup.sh` |
 | All security scanners, also for the images. They read the code without a network | `./scripts/security-scan.sh` |
 | Similarity of partly copied and unrelated projects | `./scripts/measure-similarity.sh` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |
