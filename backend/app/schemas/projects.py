@@ -160,6 +160,7 @@ class SubmissionDetail(SubmissionOut):
     details: dict[str, Any] | None = None
     versions: list[SubmissionOut]
     decisions: list[DecisionOut]
+    files_deleted_at: datetime | None = None
 
 
 class DecisionIn(Strict):
@@ -203,6 +204,7 @@ class MatchCode(Out):
     # The two files of the chosen region.
     code_a: list[str]
     code_b: list[str]
+    files_deleted_at: datetime | None = None
 
 
 class CheckOut(Out):

@@ -55,6 +55,8 @@ export interface ProjectDetail extends FullProject {
   };
   versions: FullProject[];
   decisions: Decision[];
+  /** The ZIP and the code are deleted 90 days after publishing. */
+  files_deleted_at: string | null;
 }
 export interface Page<T> { items: T[]; total: number; page: number; page_size: number }
 
@@ -63,7 +65,7 @@ export interface Match { id: string; reason: "DUPLICATE" | "PLAGIARISM"; similar
 export interface Plagiarism { last_check: null | { finished_at: string; threshold: number; projects: number; pairs: number; new_matches: number }; matches: Match[]; /** Below the limit. For information only. */ similar: SimilarPair[]; similar_from: number }
 export interface SimilarPair { id: string; similarity: number; a: SimilarSide; b: SimilarSide }
 export type SimilarSide = Pick<MatchSide, "id" | "team_name" | "status">;
-export interface MatchCode { regions: { file_a: string; file_b: string; shared: number; lines_a: number[][]; lines_b: number[][] }[]; code_a: string[]; code_b: string[] }
+export interface MatchCode { regions: { file_a: string; file_b: string; shared: number; lines_a: number[][]; lines_b: number[][] }[]; code_a: string[]; code_b: string[]; files_deleted_at: string | null }
 
 export interface Job { id: number; kind: "PACK" | "CHECK" | "STARTER" | "EVALUATE" | "VERIFY"; round: number | null; state: JobState; attempts: number; error: string | null; team_name: string | null; submission_id: string | null; created_at: string; started_at: string | null; finished_at: string | null }
 export interface Queue { paused: boolean; worker_online: boolean; waiting: number; running: number; failed: number; done: number; projects: Partial<Record<Status, number>>; undecided_teams: number; blockers: string[]; jobs: Job[] }
@@ -121,7 +123,7 @@ export interface Review {
 /** `blocked` says why the project cannot be reviewed now. */
 export interface Reviews { blocked: string | null; reasons: ReasonCode[]; rubric_version: number | null; criteria: Result["criteria"]; reviews: Review[] }
 export interface ReviewQueueItem { id: string; team_name: string; status: Status; reasons: ReasonCode[]; total_a: number | null; total_b: number | null; final_score: number | null; reviewer: string | null; reviewed_at: string | null }
-export interface PublishState { published_at: string | null; blockers: string[]; projects: number; disqualified: number; test_mode: boolean }
+export interface PublishState { published_at: string | null; keep_files_days: number; files_deleted_at: string | null; blockers: string[]; projects: number; disqualified: number; test_mode: boolean }
 
 export type ReportBlock =
   | { type: "heading"; text: string }

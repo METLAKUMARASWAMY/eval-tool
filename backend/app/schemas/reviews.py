@@ -74,6 +74,9 @@ class QueueItem(Out):
 
 class PublishOut(Out):
     published_at: datetime | None
+    # The code of the projects is deleted this many days after publishing.
+    keep_files_days: int
+    files_deleted_at: datetime | None
     # Why it cannot be published now. Empty when it can.
     blockers: list[str]
     projects: int

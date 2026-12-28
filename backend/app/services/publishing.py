@@ -19,6 +19,7 @@ from app.services import jobs
 from app.services.scores import final_scores
 from app.services.status import move
 
+KEEP_FILES_DAYS = 90  # After publishing. See app/worker/retention.py.
 FINISHED = (SubmissionStatus.AUTO_FINALISED, SubmissionStatus.MANUALLY_FINALISED)
 
 

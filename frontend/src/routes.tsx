@@ -23,8 +23,10 @@ import { QueuePage as ReviewQueuePage } from "@/features/review/queue-page";
 import { ReviewPage } from "@/features/review/review-page";
 import { ResultsPage } from "@/features/results/results-page";
 import { RubricPage } from "@/features/rubric/rubric-page";
+import { SettingsPage } from "@/features/settings/settings-page";
 import { AppShell } from "@/layout/app-shell";
 import { CALIBRATION_NAV, HACKATHON_NAV, HOME_NAV, LIVE_PAGES, generalGroups } from "@/layout/nav";
+import { GlobalSearch } from "@/layout/search";
 import { type Me, useLogout } from "@/lib/session";
 
 export interface PageContext { me: Me; hackathon: HackathonDetail }
@@ -51,6 +53,7 @@ function HackathonShell({ me }: { me: Me }) {
       user={me}
       onSignOut={() => logout.mutate()}
       onChangePassword={() => void navigate("/password")}
+      search={<GlobalSearch viewer={me.role === "VIEWER"} />}
       navGroups={[
         ...(hackathon.data ? [{ label: calibration ? "This calibration set" : "This hackathon", items: nav.filter((n) => n.roles.includes(me.role)).map((n) => ({ ...n, href: `${base}/${n.path}` })) }] : []),
         ...generalGroups(me.role),
@@ -79,7 +82,7 @@ function GeneralShell({ me, page, children }: { me: Me; page?: string; children:
   const groups = generalGroups(me.role);
   const navigate = useNavigate();
   return (
-    <AppShell user={me} onSignOut={() => logout.mutate()} onChangePassword={() => void navigate("/password")} crumbs={page ? [{ label: "Hackathons", href: "/" }, { label: page }] : []}
+    <AppShell user={me} onSignOut={() => logout.mutate()} onChangePassword={() => void navigate("/password")} search={<GlobalSearch viewer={me.role === "VIEWER"} />} crumbs={page ? [{ label: "Hackathons", href: "/" }, { label: page }] : []}
       navGroups={groups.length ? [{ items: [HOME_NAV] }, ...groups] : undefined}>
       {children}
     </AppShell>
@@ -110,7 +113,7 @@ export function AppRoutes({ me }: { me: Me }) {
       </Route>
       <Route path="/password" element={<GeneralShell me={me} page="Change password"><ChangePasswordPage /></GeneralShell>} />
       <Route path="/accounts" element={<GeneralShell me={me} page="Accounts">{me.role === "ADMIN" ? <AccountsPage me={me} /> : <NoPermission />}</GeneralShell>} />
-      {([["calibration", "Calibration", <CalibrationSetsPage />], ["usage", "Usage", <Later><UsagePage /></Later>], ["audit", "Audit log", <AuditPage />]] as const).map(([path, title, element]) => (
+      {([["calibration", "Calibration", <CalibrationSetsPage />], ["usage", "Usage", <Later><UsagePage /></Later>], ["audit", "Audit log", <AuditPage />], ["settings", "Settings", <SettingsPage />]] as const).map(([path, title, element]) => (
         <Route key={path} path={`/${path}`} element={<GeneralShell me={me} page={title}>{me.role === "ADMIN" ? element : <NoPermission />}</GeneralShell>} />
       ))}
       <Route path="*" element={<GeneralShell me={me}><HomePage me={me} /></GeneralShell>} />

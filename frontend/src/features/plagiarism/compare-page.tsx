@@ -18,6 +18,7 @@ function Code({ match }: { match: Match | SimilarPair }) {
   return (
     <Loaded query={code} label="Loading the matching code">
       {(data) => {
+        if (data.files_deleted_at) return <p className="p-5 text-muted">The code was deleted on {formatDate(data.files_deleted_at)}, 90 days after publishing.</p>;
         const region = data.regions[chosen];
         if (!region) return <p className="p-5 text-muted">There is no matching code to show.</p>;
         return (

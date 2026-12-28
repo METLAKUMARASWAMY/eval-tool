@@ -24,6 +24,9 @@ export function ProjectsPage() {
   const status = STATUSES.find((s) => s === query.get("status"));
   const page = Math.max(1, Number(query.get("page")) || 1);
   const search = query.get("search") ?? "";
+  // The search in the top bar can change the address while this page is open.
+  const [shown, setShown] = useState(search);
+  if (shown !== search) { setShown(search); setText(search); }
   const params = new URLSearchParams({ page: String(page), ...(status && { status }), ...(search && { search }) });
   const list = useHackathonData<Page<Project>>(hackathon.id, `/submissions?${params}`, { refetchInterval: 5000 });
   const go = (change: Record<string, string>) => setQuery((old) => {

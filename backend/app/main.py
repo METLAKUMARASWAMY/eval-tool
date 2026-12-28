@@ -17,6 +17,8 @@ from app.api import (
     results,
     reviews,
     rubrics,
+    search,
+    settings,
     submissions,
     usage,
     users,
@@ -30,16 +32,16 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 
 def create_app() -> FastAPI:
-    settings = get_settings()
+    config = get_settings()
     app = FastAPI(
         title="Calibo Hackathon Evaluation",
         docs_url=None,
         redoc_url=None,
-        openapi_url=None if settings.is_production else "/api/v1/openapi.json",
+        openapi_url=None if config.is_production else "/api/v1/openapi.json",
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=config.cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["content-type", "x-csrf-token", "x-team-name", "x-file-name"],
@@ -73,6 +75,8 @@ def create_app() -> FastAPI:
         usage,
         queue,
         audit,
+        search,
+        settings,
     ):
         api.include_router(module.router)
     app.include_router(api)

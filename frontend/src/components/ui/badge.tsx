@@ -70,3 +70,7 @@ export const JudgeName = ({ judge }: { judge: Judge }) => (
     Judge {judge}
   </span>
 );
+
+export const JudgeLabel = ({ judge, model }: { judge: Judge; model: string }) => (
+  <span className="flex min-w-0 items-center gap-2"><JudgeMark judge={judge} /><span className="min-w-0"><span className="font-medium">Judge {judge}</span><span className="block truncate text-xs text-muted">{model}</span></span></span>
+);

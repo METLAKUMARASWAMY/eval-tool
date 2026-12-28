@@ -306,6 +306,8 @@ def _publish_state(db: Session, hackathon: Hackathon) -> PublishOut:
     ready = (SubmissionStatus.PUBLISHED,) if published else publishing.FINISHED
     return PublishOut(
         published_at=hackathon.published_at,
+        keep_files_days=publishing.KEEP_FILES_DAYS,
+        files_deleted_at=hackathon.files_deleted_at,
         blockers=[] if published else publishing.blockers(db, hackathon),
         projects=sum(counts.get(s, 0) for s in ready),
         disqualified=counts.get(SubmissionStatus.DISQUALIFIED, 0),

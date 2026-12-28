@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import PlainTextResponse
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import ColumnElement, case, func, or_, select, update
 from sqlalchemy.orm import Session, undefer
 
 from app.api.deps import (
@@ -57,6 +57,24 @@ def team_key(name: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", name)).strip().casefold()
 
 
+def one_per_team() -> ColumnElement[bool]:
+    """The upload that counts, or the newest one while an Admin still has to choose."""
+    other = Submission.__table__.alias("other")
+    newest = (
+        select(func.max(other.c.version))
+        .where(
+            other.c.hackathon_id == Submission.hackathon_id,
+            other.c.team_key == Submission.team_key,
+        )
+        .correlate(Submission)
+        .scalar_subquery()
+    )
+    return or_(
+        Submission.is_kept.is_(True),
+        Submission.is_kept.is_(None) & (Submission.version == newest),
+    )
+
+
 def with_jobs(db: Session, rows: Iterable[Submission]) -> list[SubmissionOut]:
     items = [SubmissionOut.model_validate(row) for row in rows]
     newest = (
@@ -92,22 +110,7 @@ def list_submissions(
             *((Submission.status == real, shown.value) for real, shown in PUBLIC_STATUS.items()),
             else_=Submission.status,
         )
-        other = Submission.__table__.alias("other")
-        newest = (
-            select(func.max(other.c.version))
-            .where(
-                other.c.hackathon_id == Submission.hackathon_id,
-                other.c.team_key == Submission.team_key,
-            )
-            .correlate(Submission)
-            .scalar_subquery()
-        )
-        where.append(
-            or_(
-                Submission.is_kept.is_(True),
-                Submission.is_kept.is_(None) & (Submission.version == newest),
-            )
-        )
+        where.append(one_per_team())
         if status:
             where.append(shown == status)
     elif status:
@@ -270,6 +273,9 @@ def get_submission(submission: ReadSubmission, identity: CurrentUser, db: Db) ->
         versions=items,
         # Reasons can name the other team, so only an Admin gets them.
         decisions=decisions_for(db, submission.id) if identity.user.role == Role.ADMIN else [],
+        files_deleted_at=db.scalar(
+            select(Hackathon.files_deleted_at).where(Hackathon.id == submission.hackathon_id)
+        ),
     )
 
 

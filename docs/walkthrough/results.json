@@ -1980,5 +1980,140 @@
   "error": "",
   "at": "2026-12-28T12:41:55.781Z",
   "failures": []
+ },
+ "O1": {
+  "check": "Settings show what the server really uses, and no secret",
+  "pass": true,
+  "expected": [
+   "The page, the API and the API container have the same values. No password, signing key or key of a judge is in the page, the reply or the program of the page."
+  ],
+  "actual": [
+   "Same values in all three places. 4 secrets of this copy were looked for in 3 files and replies, none was found."
+  ],
+  "proof": [
+   "shots/O1-settings.png",
+   "test_search: settings_show_the_real_values_and_no_secret"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:34.384Z",
+  "failures": []
+ },
+ "O2": {
+  "check": "Only Admins see the settings, and nobody can change them",
+  "pass": true,
+  "expected": [
+   "Reviewer and Viewer: no menu item, a clear text at the address, 403 from the server. Writing: 405, also for an Admin."
+  ],
+  "actual": [
+   "403, 403, 405, 405, 405, 405."
+  ],
+  "proof": [
+   "shots/O2-viewer.png",
+   "test_roles: endpoint_for_role"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:34.544Z",
+  "failures": []
+ },
+ "O3": {
+  "check": "A changed value in .env is on the page after a restart",
+  "pass": true,
+  "expected": [
+   "With REEVALUATION_ROUND=false and PROBLEM_MAX_PAGES=33 the page shows the new values, and afterwards the old ones."
+  ],
+  "actual": [
+   "Both values changed on the page, and changed back."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T13:06:44.724Z",
+  "failures": []
+ },
+ "O4": {
+  "check": "An Admin finds hackathons and teams, and a click opens them",
+  "pass": true,
+  "expected": [
+   "All hackathons and teams with the word, as many as in the database, with the right status. The links open the project and the hackathon."
+  ],
+  "actual": [
+   "2 hackathons and 4 teams, the same as in the database. Both links opened the right page."
+  ],
+  "proof": [
+   "shots/O4-search.png",
+   "test_search: an_admin_finds_everything"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:46.489Z",
+  "failures": []
+ },
+ "O5": {
+  "check": "Reviewers and Viewers find only what they may see",
+  "pass": true,
+  "expected": [
+   "Nothing of the other hackathon, not even in the totals. A Viewer never sees that a project is on hold. After losing access, nothing is found."
+  ],
+  "actual": [
+   "Reviewer: 4 of 6, the held team as \"On hold\". Viewer: 4 of 6, the held team as \"Queued\". After losing access: nothing."
+  ],
+  "proof": [
+   "shots/O5-reviewer.png",
+   "shots/O5-viewer.png",
+   "test_search: members_find_only_their_own_hackathons, a_viewer_gets_no_trace_of_a_hold_or_a_copy, access_ends_at_once"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:49.328Z",
+  "failures": []
+ },
+ "O6": {
+  "check": "The search works with the keyboard, with odd signs and without a connection",
+  "pass": true,
+  "expected": [
+   "Open, type, reach a result and open it with keys only. HTML and quotes are plain text. An error is explained and can be tried again. Only the first 8 are shown, with the real total."
+  ],
+  "actual": [
+   "All of it worked. \"team\" has 0 teams in the database, and 8 were listed."
+  ],
+  "proof": [
+   "shots/O6-error.png",
+   "test_search: signs_are_plain_text, only_the_first_eight_with_the_real_total"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:53.144Z",
+  "failures": []
+ },
+ "O7": {
+  "check": "Settings and search look right at three sizes, light and dark",
+  "pass": true,
+  "expected": [
+   "12 pictures without sideways scrolling, accessibility problems or errors in the console."
+  ],
+  "actual": [
+   "12 pictures in shots/O7-*, no problem. They were also looked at."
+  ],
+  "proof": [
+   "shots/O7-*"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:06:59.546Z",
+  "failures": []
+ },
+ "O8": {
+  "check": "The code of the projects is deleted 90 days after publishing, and the results stay",
+  "pass": true,
+  "expected": [
+   "After 89 days everything is there. After 90 days the worker deletes the ZIP files and the code. The score, the report and the other hackathon stay, and the pages explain it."
+  ],
+  "actual": [
+   "89 days: 2 files and 2 packed projects. 91 days: none. The PDF report is the same file, and the other hackathon still has its code."
+  ],
+  "proof": [
+   "shots/O8-project.png",
+   "test_retention: 5 tests"
+  ],
+  "error": "",
+  "at": "2026-12-28T13:07:13.813Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed"
+  ]
  }
 }

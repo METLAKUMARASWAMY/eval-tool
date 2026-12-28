@@ -42,6 +42,7 @@ export const ACTIONS: Record<string, string> = {
   REPORT_DOWNLOADED: "Downloaded a report",
   RESULTS_EXPORTED: "Exported results",
   RESULTS_PUBLISHED: "Published results",
+  PROJECT_FILES_DELETED: "Deleted old project code",
   QUEUE_PAUSED: "Paused the queue",
   QUEUE_RESUMED: "Resumed the queue",
   JOB_RETRIED: "Tried a job again",

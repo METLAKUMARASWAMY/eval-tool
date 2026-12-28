@@ -10,6 +10,7 @@ import { ReviewView } from "@/features/review/review-view";
 import { query } from "@/features/results/filters";
 import { AppShell } from "@/layout/app-shell";
 import { DESIGN_NAV, GENERAL_NAV, HACKATHON_NAV, type NavItem } from "@/layout/nav";
+import { SearchBox } from "@/layout/search";
 import { formatMark } from "@/lib/marks";
 import { ROLE_LABEL, type Role } from "@/lib/session";
 import { DesignPage } from "@/preview/design-page";
@@ -17,9 +18,20 @@ import { SAMPLE_HACKATHONS, sampleDashboard, sampleProjects } from "@/preview/sa
 import { SAMPLE_REVIEW } from "@/preview/sample-review";
 
 const BASE = "/preview";
-const PHASE: Record<string, number> = { settings: 6 };
 const BUILT = [...HACKATHON_NAV, ...GENERAL_NAV, DESIGN_NAV];
 interface Context { role: Role; hackathon: (typeof SAMPLE_HACKATHONS)[number] }
+
+/** The search of the top bar, with the made-up teams. */
+function TeamSearch({ items }: { items: { id: string; label: string; detail: string; href: string }[] }) {
+  const [text, setText] = useState("");
+  const words = text.trim().toLowerCase();
+  const found = words ? items.filter((i) => i.label.toLowerCase().includes(words)).slice(0, 8) : [];
+  return (
+    <SearchBox title="Search teams" field="Team name" text={text} onText={setText}
+      status={words ? (found.length ? `${found.length} shown` : "No team matches that name.") : "Results appear as you type."}
+      groups={[{ items: found.map((i) => ({ key: i.id, label: i.label, href: i.href, side: i.detail })) }]} />
+  );
+}
 
 function PreviewShell() {
   const [role, setRole] = useState<Role>("ADMIN");
@@ -38,7 +50,7 @@ function PreviewShell() {
       onSignOut={() => navigate("/")}
       navGroups={[{ label: "This hackathon", items: links(HACKATHON_NAV) }, ...(general.length ? [{ label: "Organisation", items: general }] : []), { label: "Preview", items: links([DESIGN_NAV]) }]}
       hackathons={{ items: SAMPLE_HACKATHONS, currentId: hackathonId, onSelect: setHackathonId }}
-      search={sampleProjects(hackathon).map((p) => ({ id: p.id, label: p.team, detail: p.final === null ? "No final score" : formatMark(p.final), href: `${BASE}/results?search=${encodeURIComponent(p.team)}` }))}
+      search={<TeamSearch items={sampleProjects(hackathon).map((p) => ({ id: p.id, label: p.team, detail: p.final === null ? "No final score" : formatMark(p.final), href: `${BASE}/results?search=${encodeURIComponent(p.team)}` }))} />}
       crumbs={
         isReview
           ? [{ label: hackathon.name, href: `${BASE}/dashboard` }, { label: "Review queue", href: `${BASE}/reviews` }, { label: SAMPLE_REVIEW.team }]
@@ -96,10 +108,10 @@ function LaterPage() {
     <>
       <PageHeader title={page.label} />
       <div className="mt-5 rounded-md border bg-surface shadow-sm">
-        <EmptyState icon={Hammer} title={PHASE[section] ? `This screen is built in Phase ${PHASE[section]}` : "This screen is ready"}>
+        <EmptyState icon={Hammer} title="This screen is ready">
           {status && <p>The link will open the list filtered to <StatusBadge status={status} />.</p>}
           {team && <p>The search will open <strong className="font-semibold">{team}</strong>.</p>}
-          <p>{PHASE[section] ? "It will follow the design you approve here." : "Sign in and open a hackathon to use it with real data."}</p>
+          <p>Sign in and open a hackathon to use it with real data.</p>
         </EmptyState>
       </div>
     </>

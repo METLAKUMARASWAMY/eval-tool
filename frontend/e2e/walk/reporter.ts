@@ -5,7 +5,7 @@ import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 export default class implements Reporter {
   file = `${process.env.WALK_OUT}/results.json`;
   onTestEnd(test: TestCase, result: TestResult) {
-    const id = /^([A-N]\d+[a-z]?) /.exec(test.title)?.[1];
+    const id = /^([A-O]\d+[a-z]?) /.exec(test.title)?.[1];
     if (!id || result.status === "skipped") return;
     const all = existsSync(this.file) ? JSON.parse(readFileSync(this.file, "utf8")) : {};
     // oxlint-disable-next-line no-control-regex

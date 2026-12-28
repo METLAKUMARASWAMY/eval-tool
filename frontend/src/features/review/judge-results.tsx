@@ -11,7 +11,7 @@ const gapOf = (a?: number | null, b?: number | null) => (a == null || b == null 
 const mark = (value?: number | null) => (value == null ? "–" : formatMark(value));
 
 /** Both judges next to each other, for each round and criterion. */
-export function JudgeResults({ criteria, rounds, onOpen }: { criteria: Criterion[]; rounds: ShownRound[]; onOpen: OpenCode }) {
+export function JudgeResults({ criteria, rounds, onOpen }: { criteria: Criterion[]; rounds: ShownRound[]; onOpen?: OpenCode }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [tab, setTab] = useState<Judge>("A");
   const round = rounds.find((r) => String(r.round) === chosen) ?? rounds.at(-1)!;

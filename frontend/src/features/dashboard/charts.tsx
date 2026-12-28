@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useNavigate } from "react-router";
-import { JudgeMark } from "@/components/ui/badge";
 import { ChartFrame } from "@/features/dashboard/chart-frame";
 import type { DashboardData, ScoredProject } from "@/features/dashboard/types";
 import { type Filters, LEADERBOARD, gapBins, scoreBins } from "@/features/results/filters";
@@ -162,7 +161,3 @@ export function CriterionAverages({ criteria, count, href }: { criteria: NonNull
     </ChartFrame>
   );
 }
-
-export const JudgeLabel = ({ judge, model }: { judge: "A" | "B"; model: string }) => (
-  <span className="flex min-w-0 items-center gap-2"><JudgeMark judge={judge} /><span className="min-w-0"><span className="font-medium">Judge {judge}</span><span className="block truncate text-xs text-muted">{model}</span></span></span>
-);

@@ -135,6 +135,8 @@ MATRIX = {
     ("POST", "/api/v1/queue/pause"): (None, 401, 403, 403, 204),
     ("POST", "/api/v1/queue/resume"): (None, 401, 403, 403, 204),
     ("POST", "/api/v1/queue/jobs/{job_id}/retry"): (None, 401, 403, 403, 204),
+    ("GET", "/api/v1/search"): (None, 401, 200, 200, 200),
+    ("GET", "/api/v1/settings"): (None, 401, 403, 403, 200),
     ("GET", "/api/v1/audit"): (None, 401, 403, 403, 200),
     ("GET", "/api/v1/audit/verify"): (None, 401, 403, 403, 200),
 }  # fmt: skip
@@ -262,6 +264,8 @@ def call(client, endpoint, ids):
         kwargs = {"content": body, "headers": headers}
     if endpoint == ("GET", "/api/v1/problem-files"):
         kwargs = {"params": {"id": str(ids["file_id"])}}
+    if endpoint == ("GET", "/api/v1/search"):
+        kwargs = {"params": {"q": "team"}}
     return client.request(method, path.removeprefix("/api/v1").format(**ids), **kwargs)
 
 

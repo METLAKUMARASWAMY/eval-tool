@@ -96,7 +96,7 @@ export function ResultPanel({ project }: { project: ProjectDetail }) {
               <>
                 {code && <PackedCode path={`/hackathons/${hackathon.id}${path}/packed`} target={code} onClose={() => setCode(null)} />}
                 <div className={code ? "hidden" : "grid gap-4"}>
-                  <JudgeResults rounds={toRounds(data)} onOpen={open} criteria={data.criteria.map((c) => ({ id: c.id, name: c.name, description: c.description, max: c.max_marks }))} />
+                  <JudgeResults rounds={toRounds(data)} onOpen={project.files_deleted_at ? undefined : open} criteria={data.criteria.map((c) => ({ id: c.id, name: c.name, description: c.description, max: c.max_marks }))} />
                 </div>
               </>
             )}

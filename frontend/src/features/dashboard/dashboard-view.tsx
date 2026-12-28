@@ -1,11 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Badge, type Status, StatusBadge } from "@/components/ui/badge";
+import { Badge, type Status, StatusBadge, JudgeLabel } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
-import { CriterionAverages, GapDistribution, JudgeAgreement, JudgeLabel, type ResultsHref, ScoreDistribution } from "@/features/dashboard/charts";
+import { CriterionAverages, GapDistribution, JudgeAgreement, type ResultsHref, ScoreDistribution } from "@/features/dashboard/charts";
 import type { DashboardData, QueueTask, Spending } from "@/features/dashboard/types";
 import { JOB_LABEL } from "@/features/projects/labels";
 import { cn } from "@/lib/cn";

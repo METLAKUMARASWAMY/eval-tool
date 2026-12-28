@@ -29,10 +29,11 @@ export function PublishPage() {
       <PageHeader title="Publish" description="After publishing, no result can change, and Viewers see the final scores." />
       <div className="mt-5 max-w-3xl">
         <Loaded query={state} label="Loading the state">
-          {({ published_at, blockers, projects, disqualified }) => published_at ? (
+          {({ published_at, keep_files_days: days, files_deleted_at: deleted, blockers, projects, disqualified }) => published_at ? (
             <Panel title="Published">
               <p>The results of {plural(projects, "project")} were published on {formatDate(published_at)}. Nothing in this hackathon can change any more.</p>
               <p className="mt-2">You can send each team its own version of the report. Open a project on <Link className="text-primary underline underline-offset-3" to="../projects">Projects</Link>, then its report, and choose Team version.</p>
+              <p className="mt-2">{deleted ? `The ZIP files and the code of the projects were deleted on ${formatDate(deleted)}.` : `The ZIP files and the code of the projects are deleted ${days} days after publishing, on ${formatDate(new Date(new Date(published_at).getTime() + days * 86_400_000).toISOString())}.`} Scores, reasons, short quotes and reports stay.</p>
             </Panel>
           ) : (
             <Panel title={blockers.length ? "Not ready yet" : "Ready to publish"}>
@@ -51,7 +52,7 @@ export function PublishPage() {
               ) : <Notice tone="success">{plural(projects, "project")} {projects === 1 ? "has" : "have"} a final score.{disqualified > 0 && ` ${plural(disqualified, "disqualified project")} ${disqualified === 1 ? "is" : "are"} left out.`}</Notice>}
               <Button variant="primary" className="mt-4" disabled={blockers.length > 0} onClick={() => setAsking(true)}>Publish results</Button>
               <ConfirmDialog open={asking} onClose={() => { setAsking(false); publish.reset(); }} title={`Publish the results of ${plural(projects, "project")}?`} confirm="Publish results" danger busy={publish.isPending} error={publish.error} onConfirm={() => publish.mutate(projects)}>
-                This cannot be undone. Marks, reviews, uploads and the rubric can no longer change.
+                This cannot be undone. Marks, reviews, uploads and the rubric can no longer change. The ZIP files and the code of the projects are deleted {days} days later. Scores, reasons, short quotes and reports stay.
               </ConfirmDialog>
             </Panel>
           )}

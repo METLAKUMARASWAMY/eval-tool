@@ -92,6 +92,8 @@ class Hackathon(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the ZIP files and the code of the projects were deleted.
+    files_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     similarity_threshold: Mapped[int] = mapped_column(
         SmallInteger, default=50, server_default=text("50")
     )

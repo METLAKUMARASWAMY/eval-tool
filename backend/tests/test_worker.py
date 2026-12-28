@@ -101,7 +101,10 @@ def test_app_user_cannot_change_decisions_or_matches(db):
         "packed_files": "text",
     }
     for table, column in tables.items():
-        for change in (f"DELETE FROM {table}", f"UPDATE {table} SET {column} = NULL"):
+        changes = [f"UPDATE {table} SET {column} = NULL"]
+        if table != "packed_files":  # Its own rule is in test_retention.py.
+            changes.append(f"DELETE FROM {table}")
+        for change in changes:
             with pytest.raises(Exception, match="permission denied"):
                 db.execute(text(change))
             db.rollback()

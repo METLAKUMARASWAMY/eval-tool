@@ -7,7 +7,8 @@ export type OpenCode = (target: CodeTarget, opener: HTMLElement) => void;
 
 const fileLink = "inline-flex min-h-6 max-w-full items-center gap-1.5 text-left font-mono text-xs text-primary underline underline-offset-3 hover:text-primary-hover";
 
-function EvidenceView({ evidence, onOpen }: { evidence: Evidence; onOpen: OpenCode }) {
+/** Without `onOpen` the code does not exist any more, so the file is only named. */
+function EvidenceView({ evidence, onOpen }: { evidence: Evidence; onOpen?: OpenCode }) {
   const files = evidence.type === "found" ? [evidence.file] : evidence.lookedIn;
   return (
     <div className="mt-1.5">
@@ -21,19 +22,17 @@ function EvidenceView({ evidence, onOpen }: { evidence: Evidence; onOpen: OpenCo
       <div className="flex flex-wrap gap-x-4">
         {files.map((file) => {
           const range = evidence.type === "found" ? { from: evidence.from, to: evidence.to } : {};
-          return (
-            <button key={file} type="button" className={fileLink} onClick={(e) => onOpen({ file, ...range }, e.currentTarget)}>
-              <FileCode className="size-3.5 shrink-0" aria-hidden />
-              <span className="break-all">{file}{evidence.type === "found" && `:${evidence.from === evidence.to ? evidence.from : `${evidence.from}-${evidence.to}`}`}</span>
-            </button>
-          );
+          const name = <><FileCode className="size-3.5 shrink-0" aria-hidden /><span className="break-all">{file}{evidence.type === "found" && `:${evidence.from === evidence.to ? evidence.from : `${evidence.from}-${evidence.to}`}`}</span></>;
+          return onOpen
+            ? <button key={file} type="button" className={fileLink} onClick={(e) => onOpen({ file, ...range }, e.currentTarget)}>{name}</button>
+            : <span key={file} className="inline-flex min-h-6 max-w-full items-center gap-1.5 font-mono text-xs text-muted">{name}</span>;
         })}
       </div>
     </div>
   );
 }
 
-export function JudgeColumn({ judge, result, onOpen }: { judge: Judge; result: CriterionResult; onOpen: OpenCode }) {
+export function JudgeColumn({ judge, result, onOpen }: { judge: Judge; result: CriterionResult; onOpen?: OpenCode }) {
   return (
     <div className="min-w-0">
       {result.deductions.length > 0 && (

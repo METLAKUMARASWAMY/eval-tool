@@ -35,7 +35,7 @@ export const CALIBRATION_NAV: NavItem[] = [
 ];
 
 /** Pages that work with real data. The others are in the design preview until their phase. */
-export const LIVE_PAGES = new Set(["problem", "projects", "plagiarism", "upload", "queue", "rubric", "setup", "reviews", "publish", "accounts", "dashboard", "results", "usage", "calibration", "audit"]);
+export const LIVE_PAGES = new Set(["problem", "projects", "plagiarism", "upload", "queue", "rubric", "setup", "reviews", "publish", "accounts", "dashboard", "results", "usage", "calibration", "audit", "settings"]);
 
 export const GENERAL_NAV: NavItem[] = [
   { label: "Accounts", path: "accounts", icon: Users, roles: ["ADMIN"] },

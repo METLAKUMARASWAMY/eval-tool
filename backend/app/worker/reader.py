@@ -24,6 +24,7 @@ from app.reader.common import ReadLimits
 from app.reader.read import Part, Result, read_file
 from app.services import problem
 from app.worker.limited import TooHeavy, run_limited
+from app.worker.retention import delete_old_code
 
 log = logging.getLogger("app.worker")
 ATTEMPTS = 2
@@ -174,6 +175,7 @@ def run(make: sessionmaker[Session], stop: threading.Event) -> None:
         try:
             if datetime.now(UTC) >= next_clean:
                 clean_up(make)
+                delete_old_code(make)
                 next_clean = datetime.now(UTC) + timedelta(hours=1)
             busy = read_one(make)
         except SQLAlchemyError:

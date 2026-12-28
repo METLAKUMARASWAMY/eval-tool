@@ -112,6 +112,10 @@ def get_matching_code(
     )
     if match is None:
         raise not_found("match")
+    if hackathon.files_deleted_at:
+        return MatchCode(
+            regions=[], code_a=[], code_b=[], files_deleted_at=hackathon.files_deleted_at
+        )
     if not match.regions:
         return MatchCode(regions=[], code_a=[], code_b=[])
     if region >= len(match.regions):

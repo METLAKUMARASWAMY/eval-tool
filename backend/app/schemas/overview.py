@@ -251,3 +251,80 @@ class CalibrationOut(Out):
     # The chosen run. The report is there only when the run is complete.
     run: RunOut | None
     report: RunReport | None
+
+
+class FoundHackathon(Out):
+    id: UUID
+    name: str
+    is_calibration: bool
+
+
+class FoundTeam(Out):
+    id: UUID
+    team_name: str
+    hackathon_id: UUID
+    hackathon_name: str
+    # For a Viewer the same words as in the list of projects.
+    status: ShownStatus
+
+
+class SearchOut(Out):
+    hackathons: list[FoundHackathon]
+    hackathons_total: int
+    teams: list[FoundTeam]
+    teams_total: int
+
+
+class JudgeSettings(Out):
+    """Never add a key here, or the whole address: an address can contain a password."""
+
+    judge: str
+    model: str
+    server: str
+    context: int
+    price_in: float
+    price_out: float
+    tokens_per_minute: int
+    tokens_per_day: int
+
+
+class ScoringSettings(Out):
+    second_round: bool
+    gap_limit: float
+    evidence_percent: int
+    project_tokens: int
+    problem_tokens: int
+    answer_tokens: int
+    similar_from: int
+
+
+class UploadSettings(Out):
+    zip_mb: int
+    unpacked_mb: int
+    ratio: int
+    entries: int
+    problem_file_mb: int
+    problem_files: int
+    problem_pages: int
+    keep_days: int
+
+
+class SignInSettings(Out):
+    password_length: int
+    access_minutes: int
+    session_days: int
+    login_per_minute: int
+    api_per_minute: int
+    uploads_per_hour: int
+    secure_cookies: bool
+
+
+class SettingsOut(Out):
+    """Only named values. The settings of the server also hold secrets, so never copy them whole."""
+
+    mode: str
+    environment: str
+    judges: list[JudgeSettings]
+    scoring: ScoringSettings
+    uploads: UploadSettings
+    sign_in: SignInSettings

@@ -29,3 +29,5 @@ Each problem has a test, so that it cannot come back unseen.
 
 Some tests of this walkthrough had mistakes of their own, for example a wrong button name. They were corrected.
 No expected result was changed and no check was weakened.
+| 23 | Phase 6 | MASTER_PROMPT.md asks to delete the uploaded files 90 days after publishing. This was agreed (decision 8), but never built, and no check of sections A to N asked for it. | The worker deletes the ZIP files and the code. Scores, reasons, short quotes and reports stay. The Publish page says so before publishing. The database refuses to delete code before that. | O8, `test_retention.py` |
+| 24 | O5 | The Projects page kept the old word in its search field when another link changed the search. | The field follows the address. | O5 |

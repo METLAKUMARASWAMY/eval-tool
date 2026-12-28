@@ -23,7 +23,7 @@ The first build downloads the judges' public tokenizer files (39 MB) and open fo
 
 ## Settings
 
-All settings are in `.env`; [.env.example](.env.example) explains each one. The app refuses to start if a value is missing, weak or still a placeholder. The browser never receives any of them.
+All settings are in `.env`; [.env.example](.env.example) explains each one. The app refuses to start if a value is missing, weak or still a placeholder. Admins see the values that matter on the **Settings** page, but never a password or key. The page cannot change anything.
 
 ## How a project moves
 

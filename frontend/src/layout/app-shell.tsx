@@ -1,9 +1,8 @@
-import { ChevronDown, ChevronRight, CircleUser, KeyRound, LogOut, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleUser, KeyRound, LogOut, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/field";
 import { Menu, MenuChoice, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/menu";
 import type { NavItem } from "@/layout/nav";
 import { cn } from "@/lib/cn";
@@ -16,7 +15,7 @@ export interface ShellProps {
   onChangePassword?: () => void;
   navGroups?: { label?: string; items: (NavItem & { href: string })[] }[];
   hackathons?: { items: { id: string; name: string }[]; currentId: string; onSelect: (id: string) => void };
-  search?: { id: string; label: string; detail: string; href: string }[];
+  search?: ReactNode;
   crumbs: { label: string; href?: string }[];
   banner?: ReactNode;
   children: ReactNode;
@@ -60,36 +59,6 @@ function Nav({ groups = [], compact, onNavigate }: { groups: ShellProps["navGrou
         </div>
       ))}
     </nav>
-  );
-}
-
-function TeamSearch({ items }: { items: NonNullable<ShellProps["search"]> }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const query = text.trim().toLowerCase();
-  const found = query ? items.filter((i) => i.label.toLowerCase().includes(query)).slice(0, 8) : [];
-  return (
-    <>
-      <Button variant="secondary" className="px-2.5 font-normal text-muted lg:w-52 lg:justify-start" onClick={() => setOpen(true)} aria-label="Search teams">
-        <Search aria-hidden /><span className="hidden lg:inline">Search teams</span>
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => { setOpen(next); setText(""); }} title="Search teams">
-        <Input autoFocus type="search" aria-label="Team name" placeholder="Type a team name" value={text} onChange={(e) => setText(e.target.value)} />
-        <p role="status" className="mt-3 text-[13px] text-muted">
-          {query ? (found.length ? `${found.length} shown` : "No team matches that name.") : "Results appear as you type."}
-        </p>
-        <ul className="mt-1">
-          {found.map((item) => (
-            <li key={item.id}>
-              <Link to={item.href} onClick={() => setOpen(false)} className="flex min-h-9 items-center justify-between gap-4 rounded-sm px-2 hover:bg-subtle">
-                <span className="truncate font-medium">{item.label}</span>
-                <span className="shrink-0 text-[13px] text-muted">{item.detail}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
-    </>
   );
 }
 
@@ -138,7 +107,7 @@ export function AppShell({ user, onSignOut, onChangePassword, navGroups, hackath
             </Menu>
           )}
           <div className="ml-auto flex items-center gap-1.5">
-            {search && <TeamSearch items={search} />}
+            {search}
             <Button variant="ghost" size="icon" onClick={() => setDark(!dark)} aria-label={dark ? "Use light mode" : "Use dark mode"}>
               {dark ? <Sun /> : <Moon />}
             </Button>

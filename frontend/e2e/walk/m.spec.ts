@@ -34,7 +34,7 @@ function watch(page: Page, who: string) {
   page.on("pageerror", (e) => problems.push(`${who} ${page.url()}: ${e.message}`));
 }
 const pages = (): [string, Person | null, string][] => [
-  ["sign-in", null, "/"], ["hackathons", boss, "/"], ["accounts", boss, "/accounts"], ["password", boss, "/password"], ["usage", boss, "/usage"], ["audit", boss, "/audit"], ["calibration-sets", boss, "/calibration"], ["calibration", boss, `/h/${calibration}/calibration`],
+  ["sign-in", null, "/"], ["hackathons", boss, "/"], ["accounts", boss, "/accounts"], ["password", boss, "/password"], ["usage", boss, "/usage"], ["audit", boss, "/audit"], ["settings", boss, "/settings"], ["calibration-sets", boss, "/calibration"], ["calibration", boss, `/h/${calibration}/calibration`],
   ["dashboard", boss, `/h/${h.id}/dashboard`], ["dashboard-200", boss, `/h/${many}/dashboard`], ["problem", boss, `/h/${h.id}/problem`], ["projects", boss, `/h/${h.id}/projects`], ["project", boss, `/h/${h.id}/projects/${ids[LONG]}`], ["project-held", boss, `/h/${h.id}/projects/${ids.H1}`], ["project-no-judge", boss, `/h/${h.id}/projects/${ids.Words}`], ["project-weak", boss, `/h/${h.id}/projects/${ids.Weak}`],
   ["report", boss, `/h/${h.id}/projects/${ids[LONG]}/report`], ["results", boss, `/h/${h.id}/results`], ["results-200", boss, `/h/${many}/results?size=100`], ["leaderboard", boss, `/h/${h.id}/results?has=score&sort=rank`], ["reviews", rita, `/h/${h.id}/reviews`], ["review", rita, `/h/${h.id}/reviews/${ids.Weak}`],
   ["plagiarism", boss, `/h/${h.id}/plagiarism`], ["compare", boss, `/h/${h.id}/plagiarism/${match}`], ["upload", boss, `/h/${h.id}/upload`], ["queue", boss, `/h/${h.id}/queue`], ["rubric", boss, `/h/${h.id}/rubric`], ["publish", boss, `/h/${h.id}/publish`], ["setup", boss, `/h/${h.id}/setup`],
@@ -43,7 +43,7 @@ const pages = (): [string, Person | null, string][] => [
 const ready = async (page: Page) => { await expect(page.locator("h1").first()).toBeVisible(); await expect(page.getByRole("status").filter({ hasText: /^(Loading|Opening)/ })).toHaveCount(0); await page.evaluate(() => document.fonts.ready); };
 
 test("M1 Pictures of every screen at three sizes, light and dark", async ({ browser }) => {
-  expected("34 screens in 6 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them.");
+  expected("35 screens in 6 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them.");
   test.setTimeout(1_500_000);
   const bad: string[] = [];
   let n = 0;

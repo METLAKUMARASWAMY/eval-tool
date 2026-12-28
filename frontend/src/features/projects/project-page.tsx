@@ -71,6 +71,7 @@ export function ProjectPage() {
                 {canReview && data.status === "MANUALLY_FINALISED" && <Button asChild><Link to={`../reviews/${data.id}`}>Change the review</Link></Button>}
               </span>} />
             <div className="mt-5 grid gap-4">
+              {data.files_deleted_at && <Notice>The ZIP file and the code were deleted on {formatDate(data.files_deleted_at)}, 90 days after publishing. The score, the reasons, short quotes and the report stay.</Notice>}
               {data.problem && <Notice tone="danger">{data.problem}</Notice>}
               {data.job_state === "FAILED" && <Notice tone="danger">{data.job_error} {isAdmin && <Link className="text-primary underline underline-offset-3" to="../queue">Try again on the Queue page.</Link>}</Notice>}
               {data.status === "ON_HOLD" && <Notice tone="warning">This project is very similar to another one, so it is not evaluated. {isAdmin ? <Link className="text-primary underline underline-offset-3" to="../plagiarism">Compare and decide</Link> : "An Admin has to decide."}</Notice>}
