@@ -10,8 +10,11 @@ POSTGRES_PASSWORD=$(rand) MIGRATION_DB_PASSWORD=$(rand) APP_DB_PASSWORD=$(rand) 
 ../scripts/get-tokenizers.sh >/dev/null
 .venv/bin/python ../tools/get_fonts.py fonts >/dev/null
 export DATA_DIR TOKENIZER_DIR="$PWD/tokenizers" FONT_DIR="$PWD/fonts"; DATA_DIR=$(mktemp -d)
-trap 'rm -rf "$DATA_DIR"; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -p 127.0.0.1::5432 -e POSTGRES_DB=calibo \
+# -v also deletes unnamed volumes of the container.
+trap 'rm -rf "$DATA_DIR"; docker rm -fv "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT; trap 'exit 143' TERM HUP
+# The data is kept in memory, so there is no volume at all, even if this script is killed.
+docker run -d --rm --name "$name" --tmpfs /var/lib/postgresql/data:size=2g -p 127.0.0.1::5432 -e POSTGRES_DB=calibo \
   -e POSTGRES_PASSWORD -e MIGRATION_DB_PASSWORD -e APP_DB_PASSWORD \
   -v "$PWD/../deploy/db/10-users.sh:/docker-entrypoint-initdb.d/10-users.sh:ro" \
   postgres:17-alpine >/dev/null

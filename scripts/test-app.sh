@@ -25,6 +25,13 @@ ENV
 }
 umask 077
 pg=$(rand) owner=$(rand) app=$(rand) jwt=$(rand 48)
+# A run that was killed could not clean up. Its number is the process that is gone now.
+for old in $(docker volume ls -q --filter label=com.docker.compose.project | sed -nE 's/^calibo-selftest-([0-9]+)_.*/\1/p' | sort -u); do
+  kill -0 "$old" 2>/dev/null && continue
+  echo "Deleting what the stopped test run $old left behind."
+  POSTGRES_PASSWORD=x MIGRATION_DB_PASSWORD=x APP_DB_PASSWORD=x JWT_SECRET=x CORS_ORIGINS=x \
+    docker compose -p "calibo-selftest-$old" --env-file /dev/null -f docker-compose.yml down -v >/dev/null 2>&1 || true
+done
 dc() { docker compose -p "$project" --env-file "$work/env" -f docker-compose.yml "$@"; }
 cleanup() {
   dc down -v --rmi local >"$work/down.log" 2>&1 || cat "$work/down.log"
@@ -34,6 +41,7 @@ cleanup() {
   [ -z "$left" ] && echo "Temporary user, database and containers deleted." || echo "WARNING: something is left over: $left"
 }
 trap cleanup EXIT
+trap 'exit 130' INT; trap 'exit 143' TERM HUP   # Also clean up when it is stopped.
 
 settings 100 5000 > "$work/env"   # High limits, so many quick tests do not block each other.
 echo "Starting a temporary copy..."
