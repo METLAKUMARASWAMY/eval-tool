@@ -2261,5 +2261,85 @@
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality"
   ]
+ },
+ "Q2": {
+  "check": "The whole browser test in Firefox",
+  "pass": true,
+  "expected": [
+   "Every test of the app passes in the engine of Firefox, with the outside checks."
+  ],
+  "proof": [
+   "scripts/test-app.sh"
+  ],
+  "actual": [
+   "Exit code 0. 45 outside checks ok. 50 passed (4.2m)"
+  ],
+  "error": "",
+  "at": "2026-12-28T16:20:08.860785+00:00",
+  "failures": []
+ },
+ "Q3": {
+  "check": "The whole browser test in WebKit (the engine of Safari)",
+  "pass": true,
+  "expected": [
+   "Every test of the app passes in the engine of Safari, with the outside checks."
+  ],
+  "proof": [
+   "scripts/test-app.sh"
+  ],
+  "actual": [
+   "Exit code 0. 45 outside checks ok. 50 passed (4.0m)"
+  ],
+  "error": "",
+  "at": "2026-12-28T16:24:34.063324+00:00",
+  "failures": []
+ },
+ "Q4": {
+  "check": "Production settings, backup and restore",
+  "pass": true,
+  "expected": [
+   "The app runs with production settings over https. A backup is restored into an empty copy, and the numbers are the same as before."
+  ],
+  "proof": [
+   "scripts/test-production.sh"
+  ],
+  "actual": [
+   "Exit code 0. 62 outside checks ok. 6 passed (43.9s) | 5 passed (1.4m) | 5 passed (1.1m) | PDF reports compared: 10 | Before: 31 tables, 936 rows, 418 rules, 29 files, 157 addresses of the API | 1 passed (1.3m) | Production mode, backup and restore: everything passed."
+  ],
+  "error": "",
+  "at": "2026-12-28T16:30:24.360076+00:00",
+  "failures": []
+ },
+ "Q5": {
+  "check": "Clean setup by following the README",
+  "pass": true,
+  "expected": [
+   "On an empty Docker, with only the files of the repository, the commands of the README start the app, create the Admin, add the demo, and make and restore a backup."
+  ],
+  "proof": [
+   "scripts/test-clean-setup.sh"
+  ],
+  "actual": [
+   "Exit code 0. 12 outside checks ok. "
+  ],
+  "error": "",
+  "at": "2026-12-28T16:34:10.323770+00:00",
+  "failures": []
+ },
+ "Q6": {
+  "check": "All security scanners",
+  "pass": false,
+  "expected": [
+   "No critical or high security issue is open (MASTER_PROMPT.md). No secret is in the files or the history. Every finding in the code was looked at."
+  ],
+  "proof": [
+   "scripts/security-scan.sh, SECURITY_AUDIT.md"
+  ],
+  "actual": [
+   "Exit code 0. 7 outside checks ok. Images: api: {'Medium': 19, 'High': 2, 'Low': 2, 'Negligible': 1}; web: nothing; db: nothing | 15 findings, 0 new"
+  ],
+  "error": "Not met: 2 high reports for SQLite in the image of the API and the worker (CVE-2026-154739 and CVE-2026-154740). There is no fix yet, and the app never loads SQLite. The owner decides: accept this risk, or remove SQLite from the image. Everything else in this check is as expected.",
+  "at": "2026-12-28T16:46:08.109546+00:00",
+  "failures": []
  }
 }

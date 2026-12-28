@@ -7,7 +7,7 @@ The tests are in `frontend/e2e/walk/`. To repeat them: `scripts/walkthrough.sh u
 
 | Checks | Passed | Failed | Not tested |
 |---|---|---|---|
-| 138 | 133 | 0 | 5 |
+| 138 | 137 | 1 | 0 |
 
 Last change of the app: 28 Dec 2026, 15:53 UTC. Every result below is newer, or it counts as not tested.
 
@@ -279,8 +279,8 @@ M2 was done by eye. The other checks ran in the browser.
 | No. | Check | Expected | Actual | Result | Proof |
 |---|---|---|---|---|---|
 | Q1 | The demo: two hackathons with different rubrics, all four paths, a rubric change and reports | scripts/add-demo.sh adds both. In the second: final in round 1, final in round 2, decided by a person, on hold without any request. The rubric changed after the start and everything was marked again. TXT and PDF can be downloaded. | 19 projects. Agreed in round 1: AUTO_FINALISED, 4 requests. Agreed in round 2: AUTO_FINALISED, 8 requests. Decided by a person: MANUALLY_FINALISED, 8 requests. On hold, first team: ON_HOLD, 0 requests. On hold, second team: ON_HOLD, 0 requests. Rubric version 1 archived, version 2 used: Solves the problem 30, Works without errors 25, Easy to use 15, Tests 15, Documentation 10, New idea 5. Report with 77.5 marks as TXT (6817 characters) and PDF (48770 bytes). | pass | shots/Q1-demo-2.png; tools/seed/demo.py |
-| Q2 |  |  | No result. | not tested |  |
-| Q3 |  |  | No result. | not tested |  |
-| Q4 |  |  | No result. | not tested |  |
-| Q5 |  |  | No result. | not tested |  |
-| Q6 |  |  | No result. | not tested |  |
+| Q2 | The whole browser test in Firefox | Every test of the app passes in the engine of Firefox, with the outside checks. | Exit code 0. 45 outside checks ok. 50 passed (4.2m) | pass | scripts/test-app.sh |
+| Q3 | The whole browser test in WebKit (the engine of Safari) | Every test of the app passes in the engine of Safari, with the outside checks. | Exit code 0. 45 outside checks ok. 50 passed (4.0m) | pass | scripts/test-app.sh |
+| Q4 | Production settings, backup and restore | The app runs with production settings over https. A backup is restored into an empty copy, and the numbers are the same as before. | Exit code 0. 62 outside checks ok. 6 passed (43.9s) \| 5 passed (1.4m) \| 5 passed (1.1m) \| PDF reports compared: 10 \| Before: 31 tables, 936 rows, 418 rules, 29 files, 157 addresses of the API \| 1 passed (1.3m) \| Production mode, backup and restore: everything passed. | pass | scripts/test-production.sh |
+| Q5 | Clean setup by following the README | On an empty Docker, with only the files of the repository, the commands of the README start the app, create the Admin, add the demo, and make and restore a backup. | Exit code 0. 12 outside checks ok. | pass | scripts/test-clean-setup.sh |
+| Q6 | All security scanners | No critical or high security issue is open (MASTER_PROMPT.md). No secret is in the files or the history. Every finding in the code was looked at. | Exit code 0. 7 outside checks ok. Images: api: {'Medium': 19, 'High': 2, 'Low': 2, 'Negligible': 1}; web: nothing; db: nothing \| 15 findings, 0 new Not met: 2 high reports for SQLite in the image of the API and the worker (CVE-2026-154739 and CVE-2026-154740). There is no fix yet, and the app never loads SQLite. The owner decides: accept this risk, or remove SQLite from the image. Everything else in this check is as expected. | FAIL | scripts/security-scan.sh, SECURITY_AUDIT.md |

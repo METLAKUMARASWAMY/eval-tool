@@ -13,7 +13,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Approved |
 | 5b. Problem statement from text, files or a ZIP (asked for before Phase 6) | Done with the fake server only |
 | Full test of Phases 1 to 5 (FULL_TEST_PROMPT.md) | Done: 117 of 117 checks passed, 22 problems found and fixed. Results: [docs/walkthrough/RESULTS.md](docs/walkthrough/RESULTS.md) |
-| 6. Full tests, security audit, documentation | Running. See "Phase 6, step by step" |
+| 6. Full tests, security audit, documentation | Tests done: 137 of 138 checks passed, Q6 waits for a decision. Waiting for the owner's review |
 
 ## Phase 6, step by step
 
@@ -27,10 +27,12 @@ The steps come from FULL_TEST_PROMPT.md. A new session continues at the first st
 | 4. Production mode with the worker, backup and restore | Done: `scripts/test-production.sh` |
 | 5. Clean setup with only the README | Done: `scripts/test-clean-setup.sh`, on an empty machine (Docker in Docker). By hand also all key replacements and the developer steps from a fresh clone |
 | 6. Comparison with MASTER_PROMPT.md, line by line | Done: [docs/COMPARISON.md](docs/COMPARISON.md) |
-| End: sections A to Q again, M2 by eye, full suite, commit, update of the owner's copy | Running |
+| End: sections A to Q again, M2 by eye, full suite, commit | Done on 28 December 2026: 137 of 138 checks. 979 backend tests, 130 website tests, 50 browser tests each in Chrome, Firefox and WebKit. Q6 is not met: 2 high reports for SQLite without a fix |
+| Update of the owner's copy | Not done. Less than 15 GB was free after the tests. It still runs commit acca2b5. First `./scripts/backup.sh`, then `docker compose up -d --build --wait` and `docker compose restart fake-llm` |
 
 ## Waiting for the owner
 
+0. **The two SQLite reports (Q6).** Accept them until a fix exists, or remove SQLite from the image? Removing it changes the image, so everything has to be tested again.
 1. **Remove two unused lines?** `DOCS_DIRS` and `DATA_DIRS` in `backend/app/packer/rules.py` are lists that nothing reads. No unused package, route, file or test account was found. Nothing was removed.
 2. **Keep the extras?** The sample data, the design preview (`/preview`) and `legacy/` (320 MB, not in Git) are not needed to run the app. They stay until the owner decides.
 3. The points marked "Owner" in [docs/COMPARISON.md](docs/COMPARISON.md), above all the order of the queue and TanStack Table.
