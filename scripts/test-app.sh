@@ -2,6 +2,7 @@
 # Tests the whole app in a separate, temporary copy: its own database, network, images and port.
 # It creates its own user with a random password and deletes everything at the end.
 # Usage: test-app.sh [playwright options]
+# E2E_BROWSER=firefox or E2E_BROWSER=webkit runs the same tests in the engine of Firefox or Safari.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); project="calibo-selftest-$$"
@@ -17,13 +18,15 @@ CORS_ORIGINS=http://localhost:8089
 WEB_PORT=8089
 NET_PREFIX=172.30.51
 IMAGE_SUFFIX=-selftest
-COOKIE_SECURE=true
+COOKIE_SECURE=$secure
 DESIGN_PREVIEW=1
 RATE_LIMIT_LOGIN_PER_MINUTE=$1
 RATE_LIMIT_API_PER_MINUTE=$2
 ENV
 }
 umask 077
+# Safari does not keep secure cookies on http://localhost. With https it does.
+secure=true; [ "${E2E_BROWSER:-}" != webkit ] || secure=false
 pg=$(rand) owner=$(rand) app=$(rand) jwt=$(rand 48)
 # A run that was killed could not clean up. Its number is the process that is gone now.
 for old in $(docker volume ls -q --filter label=com.docker.compose.project | sed -nE 's/^calibo-selftest-([0-9]+)_.*/\1/p' | sort -u); do

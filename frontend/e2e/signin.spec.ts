@@ -3,12 +3,14 @@ import { call, email, password, signIn, words } from "./helpers";
 
 test.skip(!email || !password, "run it with scripts/test-app.sh");
 
-test("correct login, protected cookies, and a session that renews itself", async ({ page, context }) => {
+test("correct login, protected cookies, and a session that renews itself", async ({ page, context, browserName }) => {
   await signIn(page, email, password);
   await expect(page.getByRole("heading", { name: "Hackathons" })).toBeVisible();
+  // Safari does not keep secure cookies on http://localhost, so this copy runs without them. With https they are always secure.
+  const secure = browserName !== "webkit" || !!process.env.E2E_URL?.startsWith("https:");
   const tokens = (await context.cookies()).filter((c) => c.name.endsWith("_token"));
   expect(tokens.filter((c) => c.httpOnly).map((c) => c.name).sort()).toEqual(["access_token", "refresh_token"]);
-  expect(tokens.every((c) => c.secure && c.sameSite === "Strict")).toBe(true);
+  expect(tokens.every((c) => c.secure === secure && c.sameSite === "Strict")).toBe(true);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("token");
   expect(await page.evaluate(() => document.cookie)).not.toMatch(/access_token|refresh_token/);
   await context.clearCookies({ name: "access_token" });

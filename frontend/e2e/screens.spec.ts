@@ -65,10 +65,10 @@ test("charts have tables, and the menu follows the role", async ({ page }) => {
   await expect(page.getByText("You do not have access to this page")).toBeVisible();
 });
 
-test("keyboard only: menu, search and hackathon switcher", async ({ page }) => {
+test("keyboard only: menu, search and hackathon switcher", async ({ page, browserName }) => {
   await page.goto("/preview/dashboard");
   await expect(page.locator("h1")).toBeVisible();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab"); // Safari reaches links with Option and Tab.
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#content")).toBeFocused();

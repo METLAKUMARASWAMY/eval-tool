@@ -9,11 +9,19 @@ export const email = process.env.E2E_EMAIL ?? "";
 export const password = process.env.E2E_PASSWORD ?? "";
 export const words = () => `${crypto.randomUUID()} ${crypto.randomUUID()}`.slice(0, 60);
 
+const shooting = new WeakSet<Page>();
+
 /** Fails on script errors, blocked resources and anything loaded from another site. */
 export function watch(page: Page) {
   const problems: string[] = [];
-  page.on("console", (m) => m.type() === "error" && !/status of 4(01|09|22)/.test(m.text()) && problems.push(m.text()));
+  page.on("console", (m) => {
+    // In WebKit, Playwright adds a style of its own while it takes a picture. The security policy blocks it.
+    if (shooting.has(page) && /style-src-elem inline|Refused to apply a stylesheet/.test(m.text())) return;
+    if (m.type() === "error" && !/status of 4(01|09|22)/.test(m.text())) problems.push(m.text());
+  });
   page.on("pageerror", (e) => problems.push(e.message));
+  // Chrome does not show every blocked script in the console, so ask the page itself.
+  void page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error(`blocked by the security policy: ${e.violatedDirective} ${e.blockedURI}`)));
   page.on("request", (r) => {
     if (!r.url().startsWith("data:") && new URL(r.url()).host !== new URL(page.url() === "about:blank" ? r.url() : page.url()).host) problems.push(`external: ${r.url()}`);
   });
@@ -26,7 +34,10 @@ export async function check(page: Page, name: string, fullPage = true) {
   // Colours fade for 0.15 s after a change of the theme. Check the finished page, not the fade.
   await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running"));
   if (fullPage) await page.evaluate(() => window.scrollTo(0, 0));
+  shooting.add(page);
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
+  await page.evaluate(() => new Promise(requestAnimationFrame)); // Its messages have arrived now.
+  shooting.delete(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect.soft(overflow, `${name} sideways scrolling`).toBeLessThanOrEqual(0);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();

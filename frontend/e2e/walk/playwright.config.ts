@@ -8,5 +8,5 @@ export default defineConfig({
   timeout: 180_000,
   expect: { timeout: 10_000 },
   reporter: [["list"], ["./reporter.ts"]],
-  use: { baseURL: process.env.E2E_URL, channel: process.env.E2E_CHANNEL, trace: "off", viewport: { width: 1440, height: 900 }, acceptDownloads: true },
+  use: { browserName: (process.env.E2E_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit", baseURL: process.env.E2E_URL, channel: process.env.E2E_CHANNEL, trace: "off", viewport: { width: 1440, height: 900 }, acceptDownloads: true },
 });

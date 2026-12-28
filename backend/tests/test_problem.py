@@ -2,7 +2,12 @@
 
 import json
 import struct
+import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from pathlib import Path
+from threading import Barrier
 from urllib.parse import quote
 
 import pytest
@@ -13,6 +18,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.config import get_core_settings
 from app.core.database import session_factory
 from app.models import Role
+from app.packer import pack
 from app.reader.common import ReadLimits
 from app.reader.read import read_file
 from app.worker import reader
@@ -781,3 +787,24 @@ def test_criteria_and_statement_can_change_one_after_the_other(event, llm):
     assert one.admin.put(f"{one.base}/problem", body("New", **more)).status_code == 200
     one.work()
     assert one.project(own)["score"] == 85.0 and len(llm.requests) == 4
+
+
+def test_people_who_come_at_the_same_moment_share_the_tokenizers(monkeypatch):
+    """Four copies need more memory than the API container has."""
+    loaded, start = [], Barrier(4)
+
+    def slow_load(path):
+        loaded.append(path.name)
+        time.sleep(0.05)
+        return path
+
+    monkeypatch.setattr(pack, "_tokenizer", lru_cache(slow_load))
+
+    def come():
+        start.wait()
+        pack.token_counter(Path("/tokenizers"))
+
+    with ThreadPoolExecutor(4) as people:
+        for one in [people.submit(come) for _ in range(4)]:
+            one.result()
+    assert loaded == list(pack.TOKENIZERS)

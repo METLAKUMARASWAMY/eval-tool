@@ -7,5 +7,5 @@ export default defineConfig({
   outputDir: "test-results",
   workers: 2,
   reporter: "list",
-  use: { baseURL: process.env.E2E_URL ?? "http://localhost:8088", channel: process.env.E2E_CHANNEL, trace: "off" },
+  use: { browserName: (process.env.E2E_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit", baseURL: process.env.E2E_URL ?? "http://localhost:8088", channel: process.env.E2E_CHANNEL, trace: "off" },
 });

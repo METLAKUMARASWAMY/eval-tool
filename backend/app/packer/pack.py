@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
+from threading import Lock
 
 from app.packer import summary
 from app.packer.fingerprint import Print, fingerprint
@@ -20,6 +21,7 @@ TOKENIZERS = ("judge_a.json", "judge_b.json")
 DATA_LINES = 20
 MAX_TEXT_BYTES = 50 * 1_048_576
 MAX_LOGGED = 2_000
+_loading = Lock()
 
 
 class NoSource(UnsafeZip):
@@ -50,7 +52,9 @@ def _tokenizer(path: Path):  # type: ignore[no-untyped-def]
 
 
 def token_counter(folder: Path) -> Callable[[str], tuple[int, int]]:
-    judges = [_tokenizer(folder / name) for name in TOKENIZERS]
+    # Both need 320 MB. Without the lock, people who come at the same moment each load their own.
+    with _loading:
+        judges = [_tokenizer(folder / name) for name in TOKENIZERS]
 
     def count(text: str) -> tuple[int, int]:
         # Special-token text inside a submission is counted as normal text.

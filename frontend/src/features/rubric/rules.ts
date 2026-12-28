@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { Criterion } from "@/features/hackathon/data";
 import { formatMark, toTenths } from "@/lib/marks";
 

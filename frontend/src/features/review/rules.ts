@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { Judge } from "@/components/ui/badge";
 import type { Criterion, ShownRound } from "@/features/review/types";
 import { sumMarks, toTenths } from "@/lib/marks";
