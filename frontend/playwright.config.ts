@@ -7,5 +7,6 @@ export default defineConfig({
   outputDir: "test-results",
   workers: 2,
   reporter: "list",
-  use: { browserName: (process.env.E2E_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit", baseURL: process.env.E2E_URL ?? "http://localhost:8088", channel: process.env.E2E_CHANNEL, trace: "off" },
+  // Only scripts/test-production.sh sets E2E_OWN_CERTIFICATE. It makes its certificate itself.
+  use: { ignoreHTTPSErrors: process.env.E2E_OWN_CERTIFICATE === "1", browserName: (process.env.E2E_BROWSER ?? "chromium") as "chromium" | "firefox" | "webkit", baseURL: process.env.E2E_URL ?? "http://localhost:8088", channel: process.env.E2E_CHANNEL, trace: "off" },
 });

@@ -2,11 +2,11 @@
 
 Scores hackathon projects for Calibo with two independent AI judges, fixed rules and human review.
 
-**Status: Phase 5 of 6.** The dashboard, results, leaderboard, CSV export, usage, calibration and audit log work. Accounts, hackathons, rubrics, safe uploads, the queue, the check for copies, both judges, the scoring rules, reviews by people, reports and publishing work too. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Results from the fake server can never be published. [REAL_LLM_CHECKLIST.md](REAL_LLM_CHECKLIST.md) lists what is needed for real judges. The security audit and backups come in Phase 6. See [PROGRESS.md](PROGRESS.md).
+**Status:** all functions work and are tested. The judges are played by a fake server on your computer: no real LLM is called and no code is sent anywhere. Results from the fake server can never be published. [REAL_LLM_CHECKLIST.md](REAL_LLM_CHECKLIST.md) lists what is needed for real judges. [SECURITY_AUDIT.md](SECURITY_AUDIT.md) has the security checks and the remaining risks, [PROGRESS.md](PROGRESS.md) all decisions and what is not tested yet.
 
 ## Start it on your computer
 
-You need Docker Desktop, running.
+You need Docker (Docker Desktop on a Mac or PC), running, with at least 6 GB of free disk space and 4 GB of memory. The scripts need `bash`; on Windows use WSL.
 
 1. Create `.env` with random passwords (it does not show or overwrite them): `./scripts/create-env.sh`
 2. Build and start: `docker compose up -d --build --wait`
@@ -23,7 +23,26 @@ The first build downloads the judges' public tokenizer files (39 MB) and open fo
 
 ## Settings
 
-All settings are in `.env`; [.env.example](.env.example) explains each one. The app refuses to start if a value is missing, weak or still a placeholder. Admins see the values that matter on the **Settings** page, but never a password or key. The page cannot change anything.
+All settings are in `.env`. The app refuses to start if a value is missing, weak or still a placeholder. After a change run `docker compose up -d`. Admins see the values that matter on the **Settings** page, but never a password or key. The page cannot change anything.
+
+| Variable | What it does | Value from `create-env.sh` |
+|---|---|---|
+| `APP_ENV` | `development` or `production` | `development` |
+| `POSTGRES_PASSWORD` | Password of the database administrator | random |
+| `MIGRATION_DB_PASSWORD` | Password of the database user that creates the tables | random |
+| `APP_DB_PASSWORD` | Password of the database user of the app. It has the fewest rights | random |
+| `JWT_SECRET` | Signs the sign-in cookies. At least 32 characters | random |
+| `CORS_ORIGINS` | The exact address people type in the browser | `http://localhost:8088` |
+| `WEB_PORT` | The port on your computer. Change `CORS_ORIGINS` too | `8088` |
+| `COOKIE_SECURE` | Must be `true` in production | `true` |
+| `DESIGN_PREVIEW` | `1` adds the design preview with sample data. Never in production | `1` |
+| `RATE_LIMIT_LOGIN_PER_MINUTE` | Sign-in tries for one address and for one email | `5` |
+| `RATE_LIMIT_API_PER_MINUTE` | Other requests for one address and for one person | `100` |
+| `RATE_LIMIT_UPLOAD_PER_HOUR` | Team ZIPs and problem statement files for one Admin | `300` |
+| `REEVALUATION_ROUND` | `false` leaves out the second round | `true` |
+| `PROBLEM_TOKEN_LIMIT` | Longest problem statement | `8000` |
+| `PROBLEM_FILE_MB`, `PROBLEM_MAX_PAGES`, `PROBLEM_MAX_FILES` | Limits for files of a problem statement | `20`, `200`, `20` |
+| `COMPOSE_FILE`, `TLS_CERT_DIR`, `HTTP_PORT`, `HTTPS_PORT` | Production only, see below | not set |
 
 ## How a project moves
 
@@ -47,9 +66,9 @@ All settings are in `.env`; [.env.example](.env.example) explains each one. The 
 
 Every project with a final score has a report on the screen, as TXT and as PDF. The full report is for Admins and assigned Reviewers. Admins can also download a version for the team, without the reviewer's name and internal notes. Examples are in [samples/reports](samples/reports).
 
-If the problem statement changes after the start, all clean projects are evaluated again. Its limits (`PROBLEM_...`) are in [.env.example](.env.example).
+If the problem statement changes after the start, all clean projects are evaluated again.
 
-With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person. Run `docker compose up -d` after changing it. An evaluation that has started keeps its rules.
+With `REEVALUATION_ROUND=false` in `.env`, there is no second round, and more than 5 marks apart goes straight to a person.  An evaluation that has started keeps its rules.
 
 ## Is it accurate?
 
@@ -67,11 +86,35 @@ There is no sign-up. Admins create accounts on the **Accounts** page with a temp
 
 ## Production
 
-Set `APP_ENV=production`, `CORS_ORIGINS=https://your-domain` and `TLS_CERT_DIR` in `.env`, then:
+1. Put `fullchain.pem` and `privkey.pem` of your domain in one folder. User 101 (the web server) must be able to read both files.
+2. Run `./scripts/create-env.sh` and change these lines in `.env`:
 
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+       APP_ENV=production
+       DESIGN_PREVIEW=0
+       CORS_ORIGINS=https://your-domain
+       TLS_CERT_DIR=/folder/with/both/files
+       COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
 
-HTTP is redirected to HTTPS. API docs, source maps and the design preview are left out.
+3. `docker compose up -d --build --wait`, then create the first Admin as in step 3 above.
+
+`COMPOSE_FILE` makes every later command use production mode, also the backup and the restore. HTTP goes to HTTPS. API docs, source maps and the design preview are left out. Only the ports 80 and 443 are open; `HTTP_PORT` and `HTTPS_PORT` change them. After a new certificate run `docker compose restart web`.
+
+**Security updates:** about once a month, and at once after news about a serious problem, make a backup and run `docker compose build --pull --no-cache`, then `docker compose up -d --wait`.
+
+## Backup and restore
+
+    ./scripts/backup.sh
+
+saves the database and all uploaded files in `backups/<date and time>`, with checksums. Nobody has to stop working. Run it every day, and copy the folder to another computer.
+
+    ./scripts/restore.sh backups/<date and time>
+
+replaces **everything** in the app with that backup. It checks the backup first, asks, and makes a safety copy of the present state. The app must be set up and running. It can be a new, empty copy on another server, with other passwords.
+
+- A backup does not hold `.env`. Keep a copy of `.env` in another safe place, for example a password manager.
+- A backup holds all accounts and everything the teams uploaded. Keep it as safe as the server.
+- The app deletes the code of the teams 90 days after publishing. **Older backups still have it.** Delete them too.
+- Try a restore on another computer from time to time. `./scripts/test-production.sh` does the same with made-up data.
 
 ## Checks
 
@@ -82,6 +125,9 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 | Whole app: browser, accessibility, sign-in and outside security checks. Uses a temporary copy with its own user and database, and deletes it afterwards | `cd frontend && npx playwright install chromium`, then `./scripts/test-app.sh` |
 | The full walkthrough of docs/walkthrough/RESULTS.md, on a temporary copy at port 8090 | `./scripts/walkthrough.sh up`, then `test`, then `./scripts/walkthrough-report.py`, then `down` |
 | Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
+| The same browser tests in the engines of Firefox and Safari | `cd frontend && npx playwright install firefox webkit`, then `E2E_BROWSER=firefox ./scripts/test-app.sh`, and with `webkit` |
+| Production mode with https, and a backup that is restored after everything was deleted. Uses a temporary copy | `./scripts/test-production.sh` |
+| All security scanners, also for the images. They read the code without a network | `./scripts/security-scan.sh` |
 | Similarity of partly copied and unrelated projects | `./scripts/measure-similarity.sh` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |
 
@@ -95,6 +141,18 @@ PDF reports use fpdf2 (LGPL 3.0, used unchanged) and the Inter and Noto fonts (S
 
 ## Replace a leaked key
 
-1. Replace it at its source first. Removing it from Git is not enough.
-2. `JWT_SECRET`: put a new value in `.env` and run `docker compose up -d api`. Everyone has to sign in again.
-3. Database passwords: change the role's password in PostgreSQL (`ALTER ROLE calibo_app PASSWORD ...`), update `.env`, then run `docker compose up -d`. Changing only `.env` does not change the database.
+Do this at once, also if you are not sure that somebody saw it. Deleting it from a file or from Git is not enough.
+
+| What leaked | What to do |
+|---|---|
+| Key of an LLM provider | Delete the key on the website of the provider first. Make a new one, put it in `.env`, run `docker compose up -d` |
+| `JWT_SECRET` | Put a new random value in `.env`, run `docker compose up -d`. Everybody has to sign in again |
+| `APP_DB_PASSWORD` | `docker compose exec db psql -U postgres -c '\password calibo_app'` asks for the new password. Put the same one in `.env`, run `docker compose up -d` |
+| `MIGRATION_DB_PASSWORD` | The same with `calibo_owner` |
+| `POSTGRES_PASSWORD` | The same with `postgres` |
+| Password of a person | An Admin gives a temporary password on the **Accounts** page. This also ends all sessions of that person |
+| A backup | All of the above except the LLM key, and new passwords for all people |
+
+A random value: `openssl rand -hex 24`. Use letters and digits only. Changing a database password only in `.env` does not work, because the database keeps the old one.
+
+Then look at the **Audit log** for sign-ins and changes that nobody can explain, and run `./scripts/scan-secrets.sh history`.

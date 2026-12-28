@@ -1,4 +1,4 @@
-# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Used in production. The README has the steps.
 services:
   api:
     environment:
@@ -11,7 +11,7 @@ services:
     build:
       target: production
       args: { VITE_PREVIEW: "0" }
-    image: calibo-evaluation-web-prod
+    image: calibo-evaluation-web-prod${IMAGE_SUFFIX:-}
     ports: !override
       - "${HTTP_PORT:-80}:8080"
       - "${HTTPS_PORT:-443}:8443"
