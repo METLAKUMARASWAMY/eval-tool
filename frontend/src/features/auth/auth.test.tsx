@@ -36,6 +36,17 @@ it("explains an ended session after a reload, but not to a new visitor", async (
   expect(await screen.findByText("Your session has ended. Please sign in again.")).toBeDefined();
 });
 
+it("comes back by itself after the server was away", async () => {
+  signedIn = true;
+  const works = globalThis.fetch;
+  let away = true;
+  vi.stubGlobal("fetch", vi.fn((url: string, init: RequestInit) => (away ? Promise.resolve(new Response("<html>502</html>", { status: 502 })) : works(url, init))));
+  open();
+  expect(await screen.findByRole("button", { name: "Try again" }, { timeout: 4000 })).toBeDefined();
+  away = false;
+  expect(await screen.findByRole("heading", { name: "Hackathons" }, { timeout: 6000 })).toBeDefined();
+}, 12_000);
+
 it("changes the own password while signed in", async () => {
   render(<QueryClientProvider client={createClient()}><ChangePasswordPage /></QueryClientProvider>);
   await userEvent.type(screen.getByLabelText("Current password"), "old password here");

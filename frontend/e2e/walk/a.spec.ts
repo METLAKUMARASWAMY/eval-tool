@@ -109,7 +109,7 @@ test("A5 Accounts: create, assign, reset, turn off, and refuse weak passwords", 
   const temporary: Record<string, string> = {};
   const mail = (role: string) => `${role.toLowerCase()}-${id.slice(0, 8)}@example.com`;
   await page.goto("/accounts");
-  const find = async (words: string) => { await page.getByLabel("Name or email").fill(words); await page.getByRole("button", { name: "Search" }).click(); };
+  const find = async (words: string) => { await page.getByLabel("Name or email").fill(words); await page.getByRole("button", { name: "Search", exact: true }).click(); };
   for (const role of ["Reviewer", "Viewer"]) {
     await page.getByRole("button", { name: "New account" }).click();
     const dialog = page.getByRole("dialog");
@@ -173,7 +173,7 @@ test("A6 The app never loses its last active Admin", async ({ browser }) => {
   for (const change of [{ is_active: false }, { role: "VIEWER" }]) expect((await boss.refused("PATCH", `/users/${boss.id}`, change)).status).toBe(403);
   await boss.page.goto("/accounts");
   await boss.page.getByLabel("Name or email").fill(adminEmail);
-  await boss.page.getByRole("button", { name: "Search" }).click();
+  await boss.page.getByRole("button", { name: "Search", exact: true }).click();
   await boss.page.getByRole("row", { name: new RegExp(adminEmail) }).getByRole("button", { name: /Change/ }).click();
   await expect(boss.page.getByRole("dialog").getByLabel("Role")).toBeDisabled();
   await expect(boss.page.getByRole("dialog").getByRole("button", { name: "Turn off" })).toHaveCount(0);

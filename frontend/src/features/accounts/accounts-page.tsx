@@ -202,7 +202,7 @@ export function AccountsPage({ me }: { me: Me }) {
                       <td className="px-4 py-2.5 wrap-anywhere sm:px-5">
                         <p className="font-medium">{a.name}{a.id === me.id && <span className="font-normal text-muted"> (you)</span>}</p>
                         <p className="text-[13px] text-muted">{a.email}</p>
-                        {(!a.is_active || a.must_change_password) && <span className="mt-1 flex flex-wrap gap-1.5">{!a.is_active ? <Badge tone="danger">Turned off</Badge> : <Badge>Has not signed in with the new password</Badge>}</span>}
+                        {(!a.is_active || a.must_change_password) && <span className="mt-1 flex flex-wrap gap-1.5">{!a.is_active ? <Badge tone="danger">Turned off</Badge> : <span className="rounded-sm bg-subtle px-2 py-1 text-xs font-medium text-muted">Has not signed in with the new password</span>}</span>}
                       </td>
                       <td className="px-3 py-2.5"><Badge tone={a.role === "ADMIN" ? "info" : "neutral"}>{ROLE_LABEL[a.role]}</Badge></td>
                       <td className="hidden px-3 py-2.5 wrap-anywhere md:table-cell"><AccessList account={a} /></td>

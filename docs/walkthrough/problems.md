@@ -35,6 +35,8 @@ Each problem has a test, so that it cannot come back unseen.
 | 29 | Firefox | One library tried on every page whether it may run text as a program. Our security policy blocked it, as it should, but Firefox reported an error each time. | The library no longer tries. | `zod.test.ts`, Q2 |
 | 30 | Comparison with MASTER_PROMPT.md | The sample data had only one hackathon. The plan asks for two with different rubrics, all four paths and a rubric change. | `scripts/add-demo.sh` adds a second one. | Q1 |
 | 31 | Comparison with MASTER_PROMPT.md | The pictures were checked at 1440, 768 and 390 px, not at 1366 px. | 1366 px was added. | M1 |
+| 32 | M1 | On a phone the Accounts page was 109 px too wide as soon as one person had not signed in with a new password yet. The note could not wrap, and the button "Change" was outside the screen. | The note wraps. | M1 always has such a person now |
+| 33 | G16 | If somebody opened the app in the few seconds of a restart, the page stayed on "The server is starting" until a click on "Try again". | The page looks again every 3 seconds and opens by itself. | `auth.test.tsx`, G16 |
 
 Some tests of this walkthrough had mistakes of their own, for example a wrong button name. They were corrected.
 No expected result was changed and no check was weakened.

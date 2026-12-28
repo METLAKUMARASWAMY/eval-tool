@@ -13,7 +13,7 @@
    "test_auth: wrong_email_and_wrong_password_take_similar_time"
   ],
   "error": "",
-  "at": "2026-12-28T12:26:28.537Z",
+  "at": "2026-12-28T15:24:52.843Z",
   "failures": []
  },
  "A2": {
@@ -30,7 +30,7 @@
    "test_auth: sixth_login_in_a_minute_gets_429, repeated_failures_slow_down_known_and_unknown_emails"
   ],
   "error": "",
-  "at": "2026-12-28T12:26:29.496Z",
+  "at": "2026-12-28T15:24:53.800Z",
   "failures": []
  },
  "A3": {
@@ -47,7 +47,7 @@
    "test_auth: logout_ends_the_session_even_if_the_token_was_copied, password_change_ends_other_sessions, admin_changes_end_the_users_sessions"
   ],
   "error": "",
-  "at": "2026-12-28T12:26:32.920Z",
+  "at": "2026-12-28T15:24:57.215Z",
   "failures": [
    "Test timeout of 180000ms exceeded.",
    "Error: expect(locator).toBeVisible() failed",
@@ -67,7 +67,7 @@
    "shots/A4-expired.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:26:33.873Z",
+  "at": "2026-12-28T15:24:58.181Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed",
    "Error: expect(locator).toBeVisible() failed",
@@ -89,11 +89,12 @@
    "test_auth: weak_or_reused_passwords_are_refused"
   ],
   "error": "",
-  "at": "2026-12-28T12:26:37.302Z",
+  "at": "2026-12-28T15:25:01.678Z",
   "failures": [
    "Error: expect(locator).toContainText(expected) failed",
    "Error: expect(locator).toContainText(expected) failed",
-   "Error: expect(locator).toContainText(expected) failed"
+   "Error: expect(locator).toContainText(expected) failed",
+   "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Search' }) resolved to 2 elements:"
   ]
  },
  "A6": {
@@ -107,10 +108,11 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:26:53.352Z",
+  "at": "2026-12-28T15:25:17.730Z",
   "failures": [
    "Test timeout of 180000ms exceeded.",
-   "Test timeout of 180000ms exceeded."
+   "Test timeout of 180000ms exceeded.",
+   "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Search' }) resolved to 2 elements:"
   ]
  },
  "B1": {
@@ -126,7 +128,7 @@
    "shots/B1-zip.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:09.848Z",
+  "at": "2026-12-28T15:03:15.061Z",
   "failures": []
  },
  "B2": {
@@ -143,7 +145,7 @@
    "problem.test.tsx: the box fills itself"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:11.851Z",
+  "at": "2026-12-28T15:03:17.096Z",
   "failures": []
  },
  "B3": {
@@ -159,7 +161,7 @@
    "shots/B3-preview.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:14.286Z",
+  "at": "2026-12-28T15:03:19.561Z",
   "failures": []
  },
  "B4": {
@@ -175,7 +177,7 @@
    "shots/B4-bad-files.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:25.263Z",
+  "at": "2026-12-28T15:03:30.699Z",
   "failures": []
  },
  "B5": {
@@ -191,7 +193,7 @@
    "shots/B5-warning.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:25.555Z",
+  "at": "2026-12-28T15:03:31.030Z",
   "failures": []
  },
  "B6": {
@@ -207,7 +209,7 @@
    "shots/B6-outsider.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:30.870Z",
+  "at": "2026-12-28T15:03:36.346Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed",
    "Error: expect(locator).toBeVisible() failed"
@@ -227,7 +229,7 @@
    "test_problem: a_change_after_the_start_evaluates_every_clean_project_again, an_answer_to_the_old_text_is_never_saved"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:41.113Z",
+  "at": "2026-12-28T15:03:46.994Z",
   "failures": []
  },
  "C1": {
@@ -244,7 +246,7 @@
    "test_gate: two_hackathons_never_use_each_others_rubric"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:51.611Z",
+  "at": "2026-12-28T15:03:58.011Z",
   "failures": []
  },
  "C2": {
@@ -260,7 +262,7 @@
    "shots/C2-draft.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:52.378Z",
+  "at": "2026-12-28T15:03:58.821Z",
   "failures": [
    "Error: expect(locator).toHaveValue(expected) failed",
    "Error: expect(locator).toHaveValue(expected) failed"
@@ -280,7 +282,7 @@
    "test_rubrics: total_must_be_exactly_100, empty_missing_or_repeated_parts_block_activation"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:53.172Z",
+  "at": "2026-12-28T15:03:59.643Z",
   "failures": []
  },
  "C4": {
@@ -294,7 +296,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:27:53.857Z",
+  "at": "2026-12-28T15:04:00.332Z",
   "failures": []
  },
  "C5": {
@@ -310,7 +312,7 @@
    "shots/C5-no-rubric.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:27:56.927Z",
+  "at": "2026-12-28T15:04:03.434Z",
   "failures": []
  },
  "C6": {
@@ -327,7 +329,7 @@
    "test_judging: a_new_rubric_evaluates_everything_again"
   ],
   "error": "",
-  "at": "2026-12-28T12:28:03.682Z",
+  "at": "2026-12-28T15:04:10.563Z",
   "failures": []
  },
  "C7": {
@@ -344,7 +346,7 @@
    "test_results: the_leaderboard_has_one_hackathon_and_one_rubric_version"
   ],
   "error": "",
-  "at": "2026-12-28T12:28:10.753Z",
+  "at": "2026-12-28T15:04:17.744Z",
   "failures": []
  },
  "C8": {
@@ -360,7 +362,7 @@
    "shots/C8-viewer.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:28:12.316Z",
+  "at": "2026-12-28T15:04:19.478Z",
   "failures": []
  },
  "D1": {
@@ -376,7 +378,7 @@
    "shots/D1-upload.png"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:04.315Z",
+  "at": "2026-12-28T15:04:33.660Z",
   "failures": []
  },
  "D2": {
@@ -393,7 +395,7 @@
    "test_uploads: unsafe_zip_is_rejected_and_nothing_is_kept, a_zip_that_lies_about_its_size_is_stopped"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:07.543Z",
+  "at": "2026-12-28T15:04:36.058Z",
   "failures": [
    "SyntaxError: Unexpected token '<', \"<html>\r",
    "Error: expect(locator).toBeVisible() failed"
@@ -413,7 +415,7 @@
    "test_judging: no_source_code_goes_to_review_without_a_call"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:14.335Z",
+  "at": "2026-12-28T15:04:42.753Z",
   "failures": []
  },
  "D4": {
@@ -429,7 +431,7 @@
    "shots/D4-left-out.png"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:16.167Z",
+  "at": "2026-12-28T15:04:44.606Z",
   "failures": [
    "Error: Junk: {\"error\":{\"code\":\"ZIP_REJECTED\",\"message\":\"This ZIP unpacks to more than 100 times its size, like a zip bomb.\",\"request_id\":\"216fdc9a97dd459ea97ab87b94a65063\"}}"
   ]
@@ -447,7 +449,7 @@
    "test_worker: packer_removes_what_a_judge_must_not_get"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:18.729Z",
+  "at": "2026-12-28T15:04:46.757Z",
   "failures": []
  },
  "D6": {
@@ -463,7 +465,7 @@
    "test_worker: packing_is_the_same_every_time"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:22.905Z",
+  "at": "2026-12-28T15:04:51.272Z",
   "failures": []
  },
  "D7": {
@@ -480,7 +482,7 @@
    "test_worker: large_project_is_cut_to_the_limit"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:31.967Z",
+  "at": "2026-12-28T15:04:59.987Z",
   "failures": []
  },
  "D8": {
@@ -496,7 +498,7 @@
    "shots/D8-names.png"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:34.674Z",
+  "at": "2026-12-28T15:05:01.942Z",
   "failures": []
  },
  "D9": {
@@ -510,7 +512,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T13:18:39.348Z",
+  "at": "2026-12-28T15:05:06.682Z",
   "failures": [
    "Error: expect(received).toBe(expected) // Object.is equality"
   ]
@@ -529,7 +531,7 @@
    "test_gate: nothing_is_evaluated_before_closing_and_checking_everything"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:03.024Z",
+  "at": "2026-12-28T15:05:12.990Z",
   "failures": []
  },
  "E2": {
@@ -539,13 +541,13 @@
    "All 6 projects of the three pairs on hold, DUPLICATE twice and PLAGIARISM once. An unrelated project goes on."
   ],
   "actual": [
-   "Maple zipped again and Maple: DUPLICATE 100%, River copy and River: DUPLICATE 100%, Clinic and Clinic renamed: PLAGIARISM 95.5%"
+   "Maple and Maple zipped again: DUPLICATE 100%, River and River copy: DUPLICATE 100%, Clinic renamed and Clinic: PLAGIARISM 95.5%"
   ],
   "proof": [
    "shots/E2-matches.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:11.683Z",
+  "at": "2026-12-28T15:05:22.822Z",
   "failures": []
  },
  "E3": {
@@ -561,7 +563,7 @@
    "test_gate: flagged_projects_make_zero_llm_calls"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:18.714Z",
+  "at": "2026-12-28T15:05:30.638Z",
   "failures": []
  },
  "E4": {
@@ -577,7 +579,7 @@
    "shots/E4-choose.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:23.653Z",
+  "at": "2026-12-28T15:05:36.115Z",
   "failures": []
  },
  "E5": {
@@ -595,7 +597,7 @@
    "test_gate: similarity_rules (exactly 50.0 matches, 49.98 does not), test_similarity: the_limits_for_similar_pairs"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:33.961Z",
+  "at": "2026-12-28T15:05:46.950Z",
   "failures": []
  },
  "E6": {
@@ -609,7 +611,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:29:49.285Z",
+  "at": "2026-12-28T15:06:04.308Z",
   "failures": [
    "Error: ENOENT: no such file or directory, open '/Users/kumar/Downloads/eval-tool/tools/similarity/projects/flask-polls/app.py'"
   ]
@@ -628,7 +630,7 @@
    "test_gate: matching_code_is_shown_for_both_sides, both_teams_are_held_and_decided_separately"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:53.837Z",
+  "at": "2026-12-28T15:06:08.958Z",
   "failures": []
  },
  "E8": {
@@ -644,7 +646,7 @@
    "shots/E8-board.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:29:58.545Z",
+  "at": "2026-12-28T15:06:14.046Z",
   "failures": []
  },
  "E9": {
@@ -661,7 +663,7 @@
    "test_gate: late_copy_withdraws_a_project_that_was_already_scored"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:06.270Z",
+  "at": "2026-12-28T15:06:22.363Z",
   "failures": []
  },
  "E10": {
@@ -677,7 +679,7 @@
    "shots/E10-four.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:13.041Z",
+  "at": "2026-12-28T15:06:29.798Z",
   "failures": []
  },
  "E11": {
@@ -694,7 +696,7 @@
    "test_gate: a_failed_check_evaluates_nothing"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:25.979Z",
+  "at": "2026-12-28T15:06:43.470Z",
   "failures": []
  },
  "G1": {
@@ -710,7 +712,7 @@
    "shots/G1.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:13.570Z",
+  "at": "2026-12-28T15:25:51.822Z",
   "failures": []
  },
  "G2": {
@@ -724,7 +726,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:13.775Z",
+  "at": "2026-12-28T15:25:52.020Z",
   "failures": []
  },
  "G3": {
@@ -738,7 +740,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:13.964Z",
+  "at": "2026-12-28T15:25:52.203Z",
   "failures": []
  },
  "G4": {
@@ -752,7 +754,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:14.157Z",
+  "at": "2026-12-28T15:25:52.389Z",
   "failures": []
  },
  "G5": {
@@ -766,7 +768,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:14.350Z",
+  "at": "2026-12-28T15:25:52.576Z",
   "failures": []
  },
  "G6": {
@@ -782,7 +784,7 @@
    "shots/G6.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:14.717Z",
+  "at": "2026-12-28T15:25:52.855Z",
   "failures": []
  },
  "G7": {
@@ -798,7 +800,7 @@
    "shots/G7.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:15.013Z",
+  "at": "2026-12-28T15:25:53.119Z",
   "failures": []
  },
  "G8": {
@@ -812,7 +814,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:15.209Z",
+  "at": "2026-12-28T15:25:53.318Z",
   "failures": []
  },
  "G9": {
@@ -826,7 +828,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:15.391Z",
+  "at": "2026-12-28T15:25:53.514Z",
   "failures": []
  },
  "G10": {
@@ -840,7 +842,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:15.584Z",
+  "at": "2026-12-28T15:25:53.706Z",
   "failures": []
  },
  "G11": {
@@ -854,7 +856,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:15.761Z",
+  "at": "2026-12-28T15:25:53.947Z",
   "failures": []
  },
  "G12": {
@@ -868,7 +870,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:34:15.949Z",
+  "at": "2026-12-28T15:25:54.142Z",
   "failures": []
  },
  "G13": {
@@ -878,13 +880,13 @@
    "For every automatic result in the whole database, the final score is the higher total of its last round. The database refuses an average."
   ],
   "actual": [
-   "106 automatic results in this copy, 103 with different marks. All use the higher one."
+   "320 automatic results in this copy, 309 with different marks. All use the higher one."
   ],
   "proof": [
    "test_judging: highest_score_is_used_for_every_possible_pair, the_database_refuses_an_average_and_a_changed_mark"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:16.015Z",
+  "at": "2026-12-28T15:25:54.232Z",
   "failures": []
  },
  "G14": {
@@ -900,7 +902,7 @@
    "test_judging: round_2_uses_only_round_2"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:16.186Z",
+  "at": "2026-12-28T15:25:54.400Z",
   "failures": []
  },
  "G15": {
@@ -916,7 +918,7 @@
    "shots/G15-off.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:29.470Z",
+  "at": "2026-12-28T15:26:07.994Z",
   "failures": [
    "Error: POST /hackathons: 502 <html>\r"
   ]
@@ -934,9 +936,10 @@
    "shots/G16-no-judge.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:34:35.840Z",
+  "at": "2026-12-28T15:26:15.195Z",
   "failures": [
    "\"beforeAll\" hook timeout of 300000ms exceeded.",
+   "Error: expect(locator).toBeVisible() failed",
    "Error: expect(locator).toBeVisible() failed",
    "Error: expect(locator).toBeVisible() failed",
    "Error: expect(locator).toBeVisible() failed"
@@ -955,7 +958,7 @@
    "shots/F1-cost.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:31.614Z",
+  "at": "2026-12-28T15:06:49.081Z",
   "failures": []
  },
  "F2": {
@@ -971,7 +974,7 @@
    "test_problem: both_judges_get_exactly_the_saved_text_and_no_file"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:40.654Z",
+  "at": "2026-12-28T15:06:58.464Z",
   "failures": [
    "SyntaxError: Unexpected end of JSON input"
   ]
@@ -989,7 +992,7 @@
    "test_answers: wrong_judge_settings_stop_the_start"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:42.401Z",
+  "at": "2026-12-28T15:07:00.331Z",
   "failures": []
  },
  "F4": {
@@ -1005,7 +1008,7 @@
    "test_judging: no_prompt_contains_another_answer_an_earlier_score_or_a_hint, requests_carry_no_memory"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:47.110Z",
+  "at": "2026-12-28T15:07:05.088Z",
   "failures": [
    "SyntaxError: Unexpected end of JSON input"
   ]
@@ -1023,7 +1026,7 @@
    "test_answers: wrong_answers_are_refused"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:53.945Z",
+  "at": "2026-12-28T15:07:11.814Z",
   "failures": []
  },
  "F6": {
@@ -1039,7 +1042,7 @@
    "shots/F6-reasons.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:30:58.342Z",
+  "at": "2026-12-28T15:07:16.712Z",
   "failures": [
    "Error: expect(received).toBe(expected) // Object.is equality"
   ]
@@ -1058,7 +1061,7 @@
    "test_answers: evidence_must_be_in_the_packed_project (invented file, wrong lines, false quote); test_judging: any_flag_means_review_without_a_second_round"
   ],
   "error": "",
-  "at": "2026-12-28T12:31:02.743Z",
+  "at": "2026-12-28T15:07:21.235Z",
   "failures": []
  },
  "F8": {
@@ -1074,7 +1077,7 @@
    "shots/F8-injection.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:31:07.133Z",
+  "at": "2026-12-28T15:07:25.803Z",
   "failures": [
    "SyntaxError: Unexpected end of JSON input",
    "Error: expect(locator).toBeAttached() failed"
@@ -1094,7 +1097,7 @@
    "test_judging: waits_and_tries_again (also time-out and Retry-After), unusable_answers_never_give_a_score"
   ],
   "error": "",
-  "at": "2026-12-28T12:31:41.707Z",
+  "at": "2026-12-28T15:08:01.268Z",
   "failures": [
    "Error: 429"
   ]
@@ -1106,7 +1109,7 @@
    "Paused: no new job starts. Resumed: it goes on. A failed job can be tried again. Cancelled: waiting projects stop, results stay, and it can be started again. Numbers change without a reload."
   ],
   "actual": [
-   "Paused: 0 requests. Cancelled after 3 of 60, nothing more was sent. After a new start 60 of 60 with exactly 120 requests. When all were finished: no Cancel button, the server refuses it, and the evaluation stays as it is."
+   "Paused: 0 requests. Cancelled after 4 of 60, nothing more was sent. After a new start 60 of 60 with exactly 120 requests. When all were finished: no Cancel button, the server refuses it, and the evaluation stays as it is."
   ],
   "proof": [
    "shots/F10-paused.png",
@@ -1114,7 +1117,7 @@
    "test_judging: cancel_keeps_results_and_can_be_started_again, a_finished_evaluation_cannot_be_cancelled, test_worker: pause_stops_new_jobs"
   ],
   "error": "",
-  "at": "2026-12-28T12:33:09.478Z",
+  "at": "2026-12-28T15:09:35.510Z",
   "failures": [
    "Test timeout of 300000ms exceeded.",
    "Test timeout of 300000ms exceeded.",
@@ -1135,7 +1138,7 @@
    "test_judging: answers_survive_a_crash_of_the_worker, test_worker: interrupted_job_is_done_again"
   ],
   "error": "",
-  "at": "2026-12-28T12:33:30.778Z",
+  "at": "2026-12-28T15:09:58.340Z",
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality"
   ]
@@ -1155,7 +1158,7 @@
    "test_usage: the_warning_starts_at_exactly_80_percent, the_queue_stops_at_the_budget_and_never_goes_over_it"
   ],
   "error": "",
-  "at": "2026-12-28T12:33:41.658Z",
+  "at": "2026-12-28T15:10:09.917Z",
   "failures": []
  },
  "H1": {
@@ -1171,7 +1174,7 @@
    "shots/H1-queue.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:05.288Z",
+  "at": "2026-12-28T15:11:44.342Z",
   "failures": [
    "Error: expect(locator).toHaveCount(expected) failed",
    "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8090/",
@@ -1192,7 +1195,7 @@
    "shots/H2-code.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:05.710Z",
+  "at": "2026-12-28T15:11:44.834Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed"
   ]
@@ -1208,7 +1211,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:35:05.948Z",
+  "at": "2026-12-28T15:11:45.122Z",
   "failures": []
  },
  "H4": {
@@ -1225,7 +1228,7 @@
    "test_reviews: the_smallest_change_needs_a_reason, a_mark_outside_the_criterion_is_refused"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:08.606Z",
+  "at": "2026-12-28T15:11:47.747Z",
   "failures": [
    "Test timeout of 180000ms exceeded."
   ]
@@ -1243,7 +1246,7 @@
    "test_reviews: a_reviewer_can_set_any_final_mark, the_server_adds_up_the_total"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:09.835Z",
+  "at": "2026-12-28T15:11:48.961Z",
   "failures": []
  },
  "H6": {
@@ -1259,7 +1262,7 @@
    "shots/H6-leave.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:13.295Z",
+  "at": "2026-12-28T15:11:52.418Z",
   "failures": []
  },
  "H7": {
@@ -1275,7 +1278,7 @@
    "test_reviews: a_changed_review_keeps_the_old_one, the_database_itself_refuses_a_wrong_review"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:13.680Z",
+  "at": "2026-12-28T15:11:52.825Z",
   "failures": []
  },
  "H8": {
@@ -1292,7 +1295,7 @@
    "test_reviews: two_reviewers_cannot_overwrite_each_other"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:15.059Z",
+  "at": "2026-12-28T15:11:54.256Z",
   "failures": []
  },
  "H9": {
@@ -1309,7 +1312,7 @@
    "test_reviews: a_failed_judge_cannot_be_the_start, a_zip_that_no_judge_saw_can_be_reviewed"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:15.991Z",
+  "at": "2026-12-28T15:11:55.250Z",
   "failures": [
    "Error: expect(locator).toBeDisabled() failed"
   ]
@@ -1328,7 +1331,7 @@
    "test_reviews: only_an_assigned_reviewer_can_review, a_reviewer_of_another_hackathon_cannot_use_its_address"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:18.049Z",
+  "at": "2026-12-28T15:11:57.308Z",
   "failures": []
  },
  "I1": {
@@ -1338,11 +1341,11 @@
    "TXT and PDF are byte for byte the same before, after a new sign-in, and after a restart of all containers."
   ],
   "actual": [
-   "TXT 4669 bytes and PDF 55198 bytes, identical three times. The content is stored once and can never be changed by the app. The two files are drawn from it for each download."
+   "TXT 4669 bytes and PDF 55179 bytes, identical three times. The content is stored once and can never be changed by the app. The two files are drawn from it for each download."
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T13:18:52.159Z",
+  "at": "2026-12-28T15:12:09.331Z",
   "failures": [
    "Error: expect(received).toBe(expected) // Object.is equality",
    "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8090/"
@@ -1361,7 +1364,7 @@
    "test_reports: the_full_report_has_everything_the_prompt_asks_for"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:52.938Z",
+  "at": "2026-12-28T15:12:10.003Z",
   "failures": []
  },
  "I3": {
@@ -1378,7 +1381,7 @@
    "test_reports: txt_and_pdf_show_the_same_marks_changes_and_reasons, the_screen_shows_the_same_report"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:53.901Z",
+  "at": "2026-12-28T15:12:10.898Z",
   "failures": []
  },
  "I4": {
@@ -1394,7 +1397,7 @@
    "test_reports: a_changed_review_makes_a_new_report_and_keeps_the_old_one"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:54.121Z",
+  "at": "2026-12-28T15:12:11.096Z",
   "failures": []
  },
  "I5": {
@@ -1411,7 +1414,7 @@
    "test_reports: the_team_version_hides_the_reviewer_and_internal_notes"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:54.824Z",
+  "at": "2026-12-28T15:12:11.808Z",
   "failures": []
  },
  "I6": {
@@ -1427,7 +1430,7 @@
    "test_reports: an_automatic_score_has_a_report_of_the_winning_judge"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:55.118Z",
+  "at": "2026-12-28T15:12:12.096Z",
   "failures": []
  },
  "I7": {
@@ -1448,7 +1451,7 @@
    "test_reports: long_text_goes_over_pages_and_nothing_is_lost, mixed_languages_over_many_pages_keep_every_letter"
   ],
   "error": "",
-  "at": "2026-12-28T13:18:56.547Z",
+  "at": "2026-12-28T15:12:13.331Z",
   "failures": [
    "Error: {\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"Some fields need attention.\",\"request_id\":\"99912a4ceb851018a236b94d7886eeaa\",\"fields\":[{\"field\":\"items.0.reason\",\"message\":\"String should have at most 2000 characters\"}]}}"
   ]
@@ -1467,7 +1470,7 @@
    "test_results: every_number_on_the_dashboard_is_in_the_database_and_opens_the_same_list, the_criterion_averages_are_calculated_from_the_saved_marks"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:38.439Z",
+  "at": "2026-12-28T15:12:18.028Z",
   "failures": []
  },
  "J2": {
@@ -1484,7 +1487,7 @@
    "test_results: the_leaderboard_has_one_hackathon_and_one_rubric_version"
   ],
   "error": "",
-  "at": "2026-12-28T12:35:55.904Z",
+  "at": "2026-12-28T15:12:35.746Z",
   "failures": []
  },
  "J3": {
@@ -1498,7 +1501,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:36:00.953Z",
+  "at": "2026-12-28T15:12:41.462Z",
   "failures": []
  },
  "J4": {
@@ -1508,14 +1511,14 @@
    "Every order and filter gives the same as the database. Each step on the screen takes less than 1 second."
   ],
   "actual": [
-   "8 orders, 2 filters equal the database. sort 124 ms, next page 60 ms, filter 71 ms, search 144 ms."
+   "8 orders, 2 filters equal the database. sort 103 ms, next page 75 ms, filter 71 ms, search 150 ms."
   ],
   "proof": [
    "shots/J4-filter.png",
    "test_results: results_stay_fast_with_200_teams"
   ],
   "error": "",
-  "at": "2026-12-28T12:36:01.816Z",
+  "at": "2026-12-28T15:12:42.367Z",
   "failures": []
  },
  "J5a": {
@@ -1531,7 +1534,7 @@
    "test_results: a_team_name_can_never_run_as_a_formula, the_csv_file_has_the_same_rows_and_numbers_as_the_page"
   ],
   "error": "",
-  "at": "2026-12-28T12:36:08.200Z",
+  "at": "2026-12-28T15:12:48.338Z",
   "failures": [
    "Error: Command failed: perl -e alarm 90; exec @ARGV osascript -e tell application \"Numbers\""
   ]
@@ -1549,7 +1552,7 @@
    "test_results: a_team_name_can_never_run_as_a_formula, the_csv_file_has_the_same_rows_and_numbers_as_the_page"
   ],
   "error": "",
-  "at": "2026-12-28T12:36:28.079Z",
+  "at": "2026-12-28T15:13:08.294Z",
   "failures": [
    "Error: Command failed: perl -e alarm 90; exec @ARGV osascript -e tell application \"Microsoft Excel\"",
    "Error: expect(received).toEqual(expected) // deep equality"
@@ -1562,13 +1565,13 @@
    "The totals, each judge and each hackathon are the sums of the single requests, and each cost is tokens times price."
   ],
   "actual": [
-   "748 requests, 25153069 tokens, $13.4945. 323 single costs calculated again."
+   "794 requests, 25241612 tokens, $13.5204. 366 single costs calculated again."
   ],
   "proof": [
    "shots/J6-usage.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:36:29.507Z",
+  "at": "2026-12-28T15:13:09.662Z",
   "failures": []
  },
  "J7": {
@@ -1585,7 +1588,7 @@
    "test_calibration: spearman, the_error_numbers_with_an_example_by_hand"
   ],
   "error": "",
-  "at": "2026-12-28T12:36:50.514Z",
+  "at": "2026-12-28T15:13:32.097Z",
   "failures": []
  },
  "K1": {
@@ -1602,7 +1605,7 @@
    "test_publishing: blocked_until_everything_is_finished, every_unfinished_status_blocks, an_open_choice_between_uploads_blocks, a_failed_job_blocks"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:00.431Z",
+  "at": "2026-12-28T15:13:41.845Z",
   "failures": []
  },
  "K2": {
@@ -1620,7 +1623,7 @@
    "test_publishing: test_mode_can_never_be_published"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:07.371Z",
+  "at": "2026-12-28T15:13:49.107Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed"
   ]
@@ -1639,29 +1642,25 @@
    "test_publishing: nothing_can_change_after_publishing"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:07.745Z",
+  "at": "2026-12-28T15:13:49.482Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'id')"
   ]
  },
  "K4": {
   "check": "The audit log records who, when and what, and finds changed and deleted entries",
-  "pass": true,
+  "pass": false,
   "expected": [
    "Every important action of this walkthrough is there with a person or the server, a time and values. A changed and a deleted entry are found, and after the repair the log is complete again."
   ],
-  "actual": [
-   "42 kinds of actions in 1093 entries, all 29 important ones. The change, the gap and the missing end were named."
-  ],
-  "proof": [
-   "shots/K4-tampered.png",
-   "test_audit: changed_and_deleted_entries_are_found, a_saved_code_finds_even_a_perfect_forgery"
-  ],
-  "error": "",
-  "at": "2026-12-28T12:37:15.070Z",
+  "actual": [],
+  "proof": [],
+  "error": "Error: expect(received).toEqual(expected) // deep equality  - Expected  - 1 + Received  + 3  - Array []",
+  "at": "2026-12-28T15:13:56.902Z",
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality",
-   "Error: POST /hackathons/3937d959-3fbc-458e-8748-f0e1e4d81fca/evaluation/cancel: 409 {\"error\":{\"code\":\"FINISHED\",\"message\":\"Every project is finished, so nothing can be cancelled.\",\"request_id\":\"29290b8d3d634d8415dc766b7686e68b\"}}"
+   "Error: POST /hackathons/3937d959-3fbc-458e-8748-f0e1e4d81fca/evaluation/cancel: 409 {\"error\":{\"code\":\"FINISHED\",\"message\":\"Every project is finished, so nothing can be cancelled.\",\"request_id\":\"29290b8d3d634d8415dc766b7686e68b\"}}",
+   "Error: expect(received).toEqual(expected) // deep equality"
   ]
  },
  "L1": {
@@ -1671,14 +1670,16 @@
    "Without a sign-in 401. Viewer and assigned Reviewer only what their role allows. The unassigned Reviewer gets 404 for everything of a hackathon. No address answers with 500."
   ],
   "actual": [
-   "74 addresses, 320 requests, no surprise."
+   "76 addresses, 330 requests, no surprise."
   ],
   "proof": [
    "test_roles: every_endpoint_is_in_the_matrix, endpoint_for_role, every_hackathon_endpoint_hides_other_hackathons"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:34.451Z",
-  "failures": []
+  "at": "2026-12-28T15:26:36.128Z",
+  "failures": [
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
  },
  "L2": {
   "check": "Changing an ID never shows another hackathon's data",
@@ -1691,7 +1692,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:37:37.257Z",
+  "at": "2026-12-28T15:26:38.950Z",
   "failures": []
  },
  "L3": {
@@ -1708,7 +1709,7 @@
    "test_results: a_viewer_gets_nothing_private_from_any_new_address, a_viewer_cannot_find_out_scores_by_sorting_or_filtering"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:42.191Z",
+  "at": "2026-12-28T15:26:43.839Z",
   "failures": []
  },
  "L4": {
@@ -1724,7 +1725,7 @@
    "shots/L4-script.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:52.381Z",
+  "at": "2026-12-28T15:26:54.439Z",
   "failures": [
    "Error: expect(received).toContain(expected) // indexOf"
   ]
@@ -1742,7 +1743,7 @@
    "test_http: 101st_request_in_a_minute_gets_429, cors_allows_only_our_origin, test_auth: sixth_login_in_a_minute_gets_429, csrf_and_origin_are_checked, test_uploads: upload_rate_limit"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:52.436Z",
+  "at": "2026-12-28T15:26:54.493Z",
   "failures": []
  },
  "L6": {
@@ -1752,31 +1753,28 @@
    "gitleaks finds nothing in the whole history and the working files. None of the 5 secrets of this copy and no password is in a log, a file of the website or an error message."
   ],
   "actual": [
-   "gitleaks: exit 0. 9 secrets searched in 2957820 characters."
+   "gitleaks: exit 0. 9 secrets searched in 2044933 characters."
   ],
   "proof": [
    "test_auth: secrets_never_reach_logs_errors_or_audit"
   ],
   "error": "",
-  "at": "2026-12-28T12:37:53.591Z",
+  "at": "2026-12-28T15:26:55.813Z",
   "failures": []
  },
  "M1": {
-  "check": "Pictures of every screen at three sizes, light and dark",
-  "pass": true,
+  "check": "Pictures of every screen at four sizes, light and dark",
+  "pass": false,
   "expected": [
-   "34 screens in 6 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them."
+   "35 screens in 8 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them."
   ],
-  "actual": [
-   "204 pictures in shots/M."
-  ],
-  "proof": [
-   "shots/M"
-  ],
-  "error": "",
-  "at": "2026-12-28T12:39:53.099Z",
+  "actual": [],
+  "proof": [],
+  "error": "Error: expect(received).toEqual(expected) // deep equality  - Expected  - 1 + Received  + 4  - Array []",
+  "at": "2026-12-28T15:17:35.573Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(received).toEqual(expected) // deep equality",
    "Error: expect(received).toEqual(expected) // deep equality"
   ]
  },
@@ -1787,11 +1785,11 @@
    "Each page shows a loading state, a clear text when there is nothing, a clear error with Try again, and a clear text without access."
   ],
   "actual": [
-   "13 empty, 30 error, 30 loading and 10 no-access states, and one without a connection."
+   "13 empty, 31 error, 31 loading and 10 no-access states, and one without a connection."
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:40:55.740Z",
+  "at": "2026-12-28T15:19:05.417Z",
   "failures": [
    "Error: plagiarism",
    "Error: expect(locator).toBeVisible() failed"
@@ -1810,7 +1808,7 @@
    "screens.spec.ts: keyboard only"
   ],
   "error": "",
-  "at": "2026-12-28T12:40:57.082Z",
+  "at": "2026-12-28T15:19:06.677Z",
   "failures": [
    "Error: Tab never reached Skip to content",
    "Error: expect(locator).toBeFocused() failed",
@@ -1826,11 +1824,11 @@
    "Every link of every page leads to a page that loads. No script error on any screen of M1. Every button of the pages does something or is disabled with a reason."
   ],
   "actual": [
-   "248 links, 57 of all 28 kinds opened. 70 buttons pressed. 0 script errors."
+   "253 links, 58 of all 29 kinds opened. 77 buttons pressed. 0 script errors."
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T12:41:22.107Z",
+  "at": "2026-12-28T15:19:30.285Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed",
    "Error: expect(received).toEqual(expected) // deep equality",
@@ -1850,7 +1848,7 @@
    "shots/N1-report.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:14.730Z",
+  "at": "2026-12-28T15:20:24.054Z",
   "failures": [
    "Test timeout of 400000ms exceeded."
   ]
@@ -1868,7 +1866,7 @@
    "shots/N2-second.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:15.832Z",
+  "at": "2026-12-28T15:20:25.186Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'getByRole')"
   ]
@@ -1886,7 +1884,7 @@
    "shots/N3-report.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:17.502Z",
+  "at": "2026-12-28T15:20:26.801Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'getByRole')"
   ]
@@ -1904,7 +1902,7 @@
    "shots/N4-decisions.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:24.262Z",
+  "at": "2026-12-28T15:20:33.569Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'getByRole')"
   ]
@@ -1922,7 +1920,7 @@
    "shots/N5-board.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:31.247Z",
+  "at": "2026-12-28T15:20:40.570Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'getByRole')"
   ]
@@ -1941,7 +1939,7 @@
    "test_judging: each_hackathon_is_marked_with_its_own_rubric"
   ],
   "error": "",
-  "at": "2026-12-28T12:42:49.183Z",
+  "at": "2026-12-28T15:20:58.815Z",
   "failures": [
    "TypeError: Cannot read properties of undefined (reading 'goto')",
    "Error: expect(locator).toContainText(expected) failed"
@@ -1954,13 +1952,13 @@
    "No sideways scrolling, and no text reaches out of its box, at three sizes on the pages with a 100 character name, 200 projects and a 1190 character reason."
   ],
   "actual": [
-   "30 pages without a problem."
+   "40 pages without a problem."
   ],
   "proof": [
    "shots/M/project-390-light.png"
   ],
   "error": "",
-  "at": "2026-12-28T12:41:35.686Z",
+  "at": "2026-12-28T15:19:47.629Z",
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality"
   ]
@@ -1978,7 +1976,7 @@
    "next-step.test.tsx"
   ],
   "error": "",
-  "at": "2026-12-28T12:41:55.781Z",
+  "at": "2026-12-28T15:20:05.033Z",
   "failures": []
  },
  "O1": {
@@ -1995,7 +1993,7 @@
    "test_search: settings_show_the_real_values_and_no_secret"
   ],
   "error": "",
-  "at": "2026-12-28T13:26:51.068Z",
+  "at": "2026-12-28T15:21:09.040Z",
   "failures": []
  },
  "O2": {
@@ -2012,7 +2010,7 @@
    "test_roles: endpoint_for_role"
   ],
   "error": "",
-  "at": "2026-12-28T13:26:51.222Z",
+  "at": "2026-12-28T15:21:09.195Z",
   "failures": []
  },
  "O3": {
@@ -2026,7 +2024,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T13:27:00.636Z",
+  "at": "2026-12-28T15:21:16.727Z",
   "failures": []
  },
  "O4": {
@@ -2043,7 +2041,7 @@
    "test_search: an_admin_finds_everything"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:02.470Z",
+  "at": "2026-12-28T15:21:18.628Z",
   "failures": []
  },
  "O5": {
@@ -2061,7 +2059,7 @@
    "test_search: members_find_only_their_own_hackathons, a_viewer_gets_no_trace_of_a_hold_or_a_copy, access_ends_at_once"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:06.181Z",
+  "at": "2026-12-28T15:21:21.001Z",
   "failures": []
  },
  "O6": {
@@ -2071,14 +2069,14 @@
    "Open, type, reach a result and open it with keys only. HTML and quotes are plain text. An error is explained and can be tried again. Only the first 8 are shown, with the real total."
   ],
   "actual": [
-   "All of it worked. \"team\" has 2 teams in the database, and 8 were listed."
+   "All of it worked. \"team\" has 10 teams in the database, and 8 were listed."
   ],
   "proof": [
    "shots/O6-error.png",
    "test_search: signs_are_plain_text, only_the_first_eight_with_the_real_total"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:10.005Z",
+  "at": "2026-12-28T15:21:25.132Z",
   "failures": []
  },
  "O7": {
@@ -2094,7 +2092,7 @@
    "shots/O7-*"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:16.441Z",
+  "at": "2026-12-28T15:21:31.656Z",
   "failures": []
  },
  "O8": {
@@ -2111,7 +2109,7 @@
    "test_retention: 5 tests"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:31.506Z",
+  "at": "2026-12-28T15:21:46.220Z",
   "failures": [
    "Error: expect(locator).toBeVisible() failed"
   ]
@@ -2123,13 +2121,13 @@
    "NUL characters, broken Unicode, SQL, paths, huge numbers and deep JSON: always a clear refusal, never 500, no inner details, and all tables are still there."
   ],
   "actual": [
-   "7050 requests: {200: 240, 201: 22, 204: 88, 400: 330, 401: 22, 404: 671, 409: 880, 422: 4783, 429: 14}. 0 server errors or leaks"
+   "7050 requests: {200: 240, 201: 23, 204: 88, 400: 330, 401: 22, 404: 671, 409: 879, 422: 4783, 429: 14}. 0 server errors or leaks"
   ],
   "proof": [
    "tools/attack/fuzz.py, test_http: values_the_database_cannot_hold_are_refused"
   ],
   "error": "",
-  "at": "2026-12-28T13:27:55.174Z",
+  "at": "2026-12-28T15:22:10.156Z",
   "failures": []
  },
  "P2": {
@@ -2145,7 +2143,7 @@
    "test_auth: forged_tokens_are_refused, refresh_rotates_and_a_stolen_old_token_ends_the_session"
   ],
   "error": "",
-  "at": "2026-12-28T13:28:06.963Z",
+  "at": "2026-12-28T15:22:21.970Z",
   "failures": []
  },
  "P3": {
@@ -2161,7 +2159,7 @@
    "test_auth: csrf_and_origin_are_checked, test_http: cors_allows_only_our_origin"
   ],
   "error": "",
-  "at": "2026-12-28T13:28:08.828Z",
+  "at": "2026-12-28T15:22:23.840Z",
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality"
   ]
@@ -2179,7 +2177,7 @@
    "test_problem, test_uploads: unsafe_zip_is_rejected_and_nothing_is_kept"
   ],
   "error": "",
-  "at": "2026-12-28T13:28:13.505Z",
+  "at": "2026-12-28T15:22:28.275Z",
   "failures": [
    "Error: shared"
   ]
@@ -2198,7 +2196,7 @@
    "test_judging, section F"
   ],
   "error": "",
-  "at": "2026-12-28T13:28:19.586Z",
+  "at": "2026-12-28T15:22:34.208Z",
   "failures": [
    "Error: Evil: {\"error\":{\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"Too many requests. Please wait 3486 seconds and try again.\",\"request_id\":\"7e28b3df0fdba3f28162af809640789e\"}}"
   ]
@@ -2214,7 +2212,7 @@
   ],
   "proof": [],
   "error": "",
-  "at": "2026-12-28T13:28:26.164Z",
+  "at": "2026-12-28T15:22:41.171Z",
   "failures": [
    "Error: Gap: {\"error\":{\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"Too many requests. Please wait 3485 seconds and try again.\",\"request_id\":\"2e09d41f566fa85bf432d28c6de22b4b\"}}"
   ]
@@ -2232,7 +2230,7 @@
    "test_audit, test_judging, test_worker: app user cannot change"
   ],
   "error": "",
-  "at": "2026-12-28T13:28:29.149Z",
+  "at": "2026-12-28T15:22:44.238Z",
   "failures": []
  },
  "Q1": {
@@ -2249,7 +2247,7 @@
    "tools/seed/demo.py"
   ],
   "error": "",
-  "at": "2026-12-28T14:52:17.835Z",
+  "at": "2026-12-28T15:22:46.022Z",
   "failures": [
    "Error: expect(received).toEqual(expected) // deep equality"
   ]

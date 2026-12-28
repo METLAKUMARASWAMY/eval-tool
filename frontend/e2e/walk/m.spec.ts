@@ -24,6 +24,8 @@ test.beforeAll(async ({ browser }) => {
   expect((await review(boss, h, ids[LONG]!, [20, 30, 10], ["A very long reason. ".repeat(60).slice(0, 1190), "Clear names.", "New idea."])).status()).toBe(201);
   rita = await person(browser, boss, "REVIEWER", "Rita Reviewer", [h.id]);
   vera = await person(browser, boss, "VIEWER", "Vera Viewer", [h.id]);
+  // Has not signed in yet. The note about it once made the Accounts page too wide on a phone.
+  await boss.json("/users", "POST", { name: "Aaron With A Rather Long Name", email: `aaron-${crypto.randomUUID()}@example.com`, role: "REVIEWER", temporary_password: `${crypto.randomUUID()}Aa` });
   many = one<{ id: string }>("SELECT id FROM hackathons WHERE name = 'Two Hundred Teams'").id;
   calibration = one<{ id: string }>("SELECT h.id FROM hackathons h JOIN calibration_runs r ON r.hackathon_id = h.id WHERE r.state = 'DONE' ORDER BY r.finished_at DESC LIMIT 1").id;
   // A project whose last job failed, so that this state is on the pages as well.

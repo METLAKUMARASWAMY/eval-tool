@@ -33,7 +33,7 @@ test("L1 Every address as five kinds of people", async ({ browser }) => {
   const nobody = await browser.newContext();
   const OPEN = new Set(["GET /health", "POST /auth/login"]);
   // GET addresses that more than an Admin may use.
-  const VIEWER = [/^\/hackathons$/, /^\/hackathons\/[^/]+$/, /\/(rubrics|submissions|results|results\/csv|dashboard|problem)$/, /\/problem\/files\//, /^\/auth\/me$/];
+  const VIEWER = [/^\/hackathons$/, /^\/hackathons\/[^/]+$/, /\/(rubrics|submissions|results|results\/csv|dashboard|problem)$/, /\/problem\/files\//, /^\/auth\/me$/, /^\/search$/];
   const REVIEWER = [/\/submissions\/[^/]+(\/(packed|evaluation|reviews|report|report\/txt))?$/, /\/(reviews|starter|starter\/download)$/];
   let n = 0;
   const wrong: string[] = [];
@@ -43,7 +43,7 @@ test("L1 Every address as five kinds of people", async ({ browser }) => {
     if (!OPEN.has(key) && none.status() !== 401) wrong.push(`${key} without a sign-in: ${none.status()}`);
     n++;
     if (key.startsWith("POST /auth")) continue;
-    const query = path.endsWith("/problem-files") ? `?id=${file}` : "";
+    const query = path.endsWith("/problem-files") ? `?id=${file}` : path.endsWith("/search") ? "?q=team" : "";
     const may = { viewer: VIEWER.some((r) => r.test(p)), reviewer: VIEWER.some((r) => r.test(p)) || REVIEWER.some((r) => r.test(p)) };
     for (const [who, name] of [[viewer, "viewer"], [inn, "reviewer"]] as const) {
       const status = (await who.api(method, p + query, method === "GET" ? undefined : {})).status();
@@ -55,7 +55,7 @@ test("L1 Every address as five kinds of people", async ({ browser }) => {
     }
     const s = (await out.api(method, p + query, method === "GET" ? undefined : {})).status();
     n++;
-    if (path.includes("{hackathon_id}") ? s !== 404 : ![403].includes(s) && !(method === "GET" && ["/health", "/hackathons", "/auth/me"].includes(p))) wrong.push(`${key} unassigned: ${s}`);
+    if (path.includes("{hackathon_id}") ? s !== 404 : ![403].includes(s) && !(method === "GET" && ["/health", "/hackathons", "/auth/me", "/search"].includes(p))) wrong.push(`${key} unassigned: ${s}`);
     if (method === "GET") { const a = (await boss.api(method, p + query)).status(); n++; if (a !== 200 && !(a === 404 && /starter|calibration/.test(p))) wrong.push(`${key} admin: ${a}`); }
   }
   expect(wrong).toEqual([]);

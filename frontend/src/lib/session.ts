@@ -29,6 +29,8 @@ export const useMe = () =>
         throw error;
       }),
     staleTime: 60_000,
+    // While the server cannot be reached, look again. After a restart the page comes back by itself.
+    refetchInterval: (query) => (query.state.status === "error" ? 3000 : false),
   });
 
 export function useLogout() {
