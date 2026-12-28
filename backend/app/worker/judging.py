@@ -92,6 +92,12 @@ def _begin(make: sessionmaker[Session], job_id: int) -> tuple[UUID, int, list[Ju
             jobs.finish(db, job, "Not needed any more")
             db.commit()
             return None
+        if not hackathon.evaluation_started_at:
+            if submission.status == SubmissionStatus.EVALUATING:
+                move(submission, SubmissionStatus.QUEUED)
+            jobs.finish(db, job, "The evaluation was cancelled")
+            db.commit()
+            return None
         try:
             gate.release(db, submission.id)
         except gate.NotReleased as refused:

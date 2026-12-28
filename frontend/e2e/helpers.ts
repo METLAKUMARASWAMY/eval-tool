@@ -23,6 +23,8 @@ export function watch(page: Page) {
 /** Takes a screenshot, then checks for sideways scrolling and accessibility problems. */
 export async function check(page: Page, name: string, fullPage = true) {
   await page.evaluate(() => document.fonts.ready);
+  // Colours fade for 0.15 s after a change of the theme. Check the finished page, not the fade.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running"));
   if (fullPage) await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

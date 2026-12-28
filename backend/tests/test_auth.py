@@ -1,6 +1,7 @@
 import logging
 import statistics
 import time
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -267,3 +268,29 @@ def test_login_and_failure_are_audited(browser, make_user, db):
     assert rows == [(a, str(user.id)) for a in ("LOGIN_FAILED", "LOGIN", "LOGOUT")]
     assert db.scalar(select(User.id)) == user.id
     assert ORIGIN  # The browser helper always sends an allowed origin.
+
+
+def test_two_admins_cannot_turn_each_other_off_at_the_same_moment(as_role, db, monkeypatch):
+    """Both requests are held after the sign-in check, which is the worst possible moment."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier, BrokenBarrierError
+
+    from app.api import users
+
+    (first, one), (second, two) = (as_role(Role.ADMIN, f"{n}@example.com") for n in "ab")
+    barrier, original = Barrier(2), users.audit.record
+
+    def slow(*args, **kwargs):
+        with suppress(BrokenBarrierError):
+            barrier.wait(timeout=1.5)
+        original(*args, **kwargs)
+
+    monkeypatch.setattr(users.audit, "record", slow)
+    with ThreadPoolExecutor(2) as pool:
+        replies = [
+            pool.submit(first.patch, f"/users/{two}", {"is_active": False}),
+            pool.submit(second.patch, f"/users/{one}", {"role": "VIEWER"}),
+        ]
+        codes = sorted(r.result().status_code for r in replies)
+    query = "SELECT count(*) FROM users WHERE role = 'ADMIN' AND is_active"
+    assert (db.scalar(text(query)), codes) == (1, [200, 401])

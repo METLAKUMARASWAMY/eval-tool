@@ -57,7 +57,7 @@ export function ProjectPage() {
   const path = `/submissions/${projectId}`;
   const project = useHackathonData<ProjectDetail>(hackathon.id, path, { refetchInterval: 5000 });
   return (
-    <Loaded query={project} label="Loading the project">
+    <Loaded query={project} label="Loading the project" page>
       {(data) => {
         const { details } = data;
         const isAdmin = me.role === "ADMIN";
@@ -77,7 +77,7 @@ export function ProjectPage() {
               {data.flags.filter((f) => f !== "UNSUPPORTED_SUBMISSION").map((f) => <Notice key={f} tone="warning">{flagText(f)}</Notice>)}
               {(data.versions.length > 1) && <Versions data={data} canChoose={isAdmin && hackathon.status !== "PUBLISHED"} />}
               {data.decisions.length > 0 && <Panel title="Decisions"><DecisionList decisions={data.decisions} /></Panel>}
-              {data.is_kept && details && <ResultPanel project={data} />}
+              {data.is_kept && (details || data.score != null) && <ResultPanel project={data} />}
               <div className="grid items-start gap-4 lg:grid-cols-2">
                 <Panel title="Upload">
                   <dl>

@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field
@@ -69,3 +70,5 @@ Block = Annotated[Heading | Paragraph | Facts | Table | Items, Field(discriminat
 class Report(Out):
     title: Text
     blocks: list[Block]
+    # When the marks were decided. The PDF gets this date, so every download is the same file.
+    decided_at: datetime | None = Field(default=None, exclude=True)

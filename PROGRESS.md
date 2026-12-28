@@ -11,7 +11,8 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 | 3. Judges, fake LLM server, scoring engine, round 2 | Done with the fake server only. Approved |
 | 4. Manual review, reports, publishing, user accounts screen (moved from Phase 5) | Done with the fake server only. Approved |
 | 5. Dashboard, results, leaderboard, exports, usage, calibration, audit log screen | Done with the fake server only. Approved |
-| 5b. Problem statement from text, files or a ZIP (asked for before Phase 6) | Done with the fake server only. Waiting for review |
+| 5b. Problem statement from text, files or a ZIP (asked for before Phase 6) | Done with the fake server only |
+| Full test of Phases 1 to 5 (FULL_TEST_PROMPT.md) | Done: 117 of 117 checks passed, 22 problems found and fixed. Results: [docs/walkthrough/RESULTS.md](docs/walkthrough/RESULTS.md) |
 | 6. Full tests, security audit, documentation | Not started |
 
 ## Not tested yet
@@ -25,7 +26,7 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - **Word files from Microsoft Word.** The reader was tested with files made by the tests, which follow the Word format, and with one made by macOS. No file that Microsoft Word, Google Docs or LibreOffice saved was available.
 - PDFs were tested from three programs. In a PDF a table is only text at certain places, so columns that are very close together, or cells with several lines, can come out wrong. That is why the Admin has to check the text.
 - **Accuracy.** Every calibration so far used the fake server. It proves the calculation, not that the real judges are good.
-- The CSV file was checked by reading it as text. It was not opened in Excel, Numbers or Google Sheets.
+- The CSV file was opened in Numbers and Excel, not in Google Sheets.
 - Speed was measured with 200 made-up teams on one Mac with one user, not on a server and not with many users.
 - The finish time in the live queue was tested only with fast fake answers.
 - **Publishing in the browser.** Only live results can be published, and only the fake server is used. So a successful publish was tested in the backend, with the mode set to live while the fake server still answered, and in the screen with a simulated server. In the browser only the block was tested.
@@ -151,6 +152,26 @@ Read this file and MASTER_PROMPT.md at the start of every session.
 - Two teams that both handed in only the starter code are not a match.
 - Uploads that are never saved are deleted after 24 hours.
 - The API container may use 1 GB instead of 512 MB, because counting tokens needs about 320 MB.
+
+## Decisions made during the full test of Phases 1 to 5
+
+The problems found and fixed are listed in docs/walkthrough/RESULTS.md. These choices belong to them:
+
+- **Cancel evaluation** (test F10; MASTER_PROMPT.md does not mention it): finished results stay. A project that is with the judges right now still gets its answers, because they are paid for, but its next step does not start. The rest waits and can be started again. Then the same judges, mode and number of rounds are used; if the server settings now name other judges, the start is refused.
+- **Order of the queue:** a project whose evaluation has begun is finished, round 2 included, before the next one begins. Otherwise the oldest job is first. MASTER_PROMPT.md says "take the oldest queued job" and speaks of the stages of a job. Here each stage is a job of its own, so with the plain order every project had to be marked before the first score was finished.
+- **Change password** is in the account menu, for every role. All other browsers of that person are signed out.
+- **Accounts** can be searched by name and email, on the server.
+- Changes of a role, and turning accounts off, run one after the other, so the last active Admin can never disappear.
+- The web server asks Docker for the address of the API again every 5 seconds.
+- A PDF carries the date of the decision, not of the download. The same report is always the same file.
+- **Next step** on the dashboard is shown only to Admins, and not for calibration sets.
+- Without a connection the app says so at once. It does not wait silently.
+- New or removed starter code after the check compares all projects again. The server refuses it until the Admin has confirmed, because the page can be a few seconds behind.
+- `scripts/add-demo.sh` adds the hackathon "DEMO - sample data". It goes through the functions of the app, not through a sign-in. Its two made-up people are disabled accounts without a password, so nobody can sign in with them. It stops if a kind of result is missing, and it never changes existing accounts or hackathons.
+- The pictures of the walkthrough (50 MB) are not in Git. `scripts/walkthrough.sh test` makes them again.
+- "Failed" is shown only while a project waits for the work that failed, everywhere by the same rule.
+
+To repeat the test: `scripts/walkthrough.sh up`, `scripts/walkthrough.sh test`, `scripts/walkthrough-report.py`, `scripts/walkthrough.sh down`. A result older than the last change of the app counts as "not tested".
 
 ## Before real LLMs
 

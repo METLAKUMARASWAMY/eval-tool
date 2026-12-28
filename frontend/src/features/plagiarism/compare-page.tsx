@@ -45,7 +45,7 @@ export function ComparePage() {
   const { matchId } = useParams();
   const query = useHackathonData<Plagiarism>(hackathon.id, "/plagiarism");
   return (
-    <Loaded query={query} label="Loading the match">
+    <Loaded query={query} label="Loading the match" page>
       {({ matches, similar }) => {
         const match = matches.find((m) => m.id === matchId);
         const pair = similar.find((p) => p.id === matchId);

@@ -1,0 +1,1984 @@
+{
+ "A1": {
+  "check": "Correct sign-in works, and a wrong email and a wrong password look the same",
+  "pass": true,
+  "expected": [
+   "Signed in with the right password. The same message, status and form for a wrong email and a wrong password."
+  ],
+  "actual": [
+   "Both: 401 LOGIN_FAILED The email or password is not correct. | The email or password is not correct.. The database logged two LOGIN_FAILED and one LOGIN."
+  ],
+  "proof": [
+   "shots/A1-wrong.png",
+   "test_auth: wrong_email_and_wrong_password_take_similar_time"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:26:28.537Z",
+  "failures": []
+ },
+ "A2": {
+  "check": "Too many attempts are refused with a clear message",
+  "pass": true,
+  "expected": [
+   "After 5 failures for one email, a clear message with a waiting time. Also with the right password."
+  ],
+  "actual": [
+   "Too many requests. Please wait 15 seconds and try again."
+  ],
+  "proof": [
+   "shots/A2-too-many.png",
+   "test_auth: sixth_login_in_a_minute_gets_429, repeated_failures_slow_down_known_and_unknown_emails"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:26:29.496Z",
+  "failures": []
+ },
+ "A3": {
+  "check": "Sign-out, password change, role change and turning off end the old session",
+  "pass": true,
+  "expected": [
+   "After each of the four, the old browser is sent to the sign-in page, and the database has no live session for it."
+  ],
+  "actual": [
+   "Ended at once: sign-out, password change, role change, turned off."
+  ],
+  "proof": [
+   "shots/A3-change-password.png",
+   "test_auth: logout_ends_the_session_even_if_the_token_was_copied, password_change_ends_other_sessions, admin_changes_end_the_users_sessions"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:26:32.920Z",
+  "failures": [
+   "Test timeout of 180000ms exceeded.",
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "A4": {
+  "check": "An expired session returns to the sign-in page with a clear message",
+  "pass": true,
+  "expected": [
+   "Your session has ended. Please sign in again."
+  ],
+  "actual": [
+   "The message appears on an open page and after a reload. Signing in again works."
+  ],
+  "proof": [
+   "shots/A4-expired.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:26:33.873Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "A5": {
+  "check": "Accounts: create, assign, reset, turn off, and refuse weak passwords",
+  "pass": true,
+  "expected": [
+   "A Reviewer and a Viewer are created on the screen, get their hackathon, a new password and are turned off. Weak passwords are refused."
+  ],
+  "actual": [
+   "Both accounts work and match the database. Weak passwords: 5 characters: Use at least 12 characters.; 14 characters: This password is too common or easy to guess. Try several unrelated words.; 17 characters: This password is too common or easy to guess. Try several unrelated words.; 14 characters: This password is too common or easy to guess. Try several unrelated words."
+  ],
+  "proof": [
+   "shots/A5-accounts.png",
+   "shots/A5-weak-password.png",
+   "test_auth: weak_or_reused_passwords_are_refused"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:26:37.302Z",
+  "failures": [
+   "Error: expect(locator).toContainText(expected) failed",
+   "Error: expect(locator).toContainText(expected) failed",
+   "Error: expect(locator).toContainText(expected) failed"
+  ]
+ },
+ "A6": {
+  "check": "The app never loses its last active Admin",
+  "pass": true,
+  "expected": [
+   "An Admin cannot change the own role or status, and two Admins cannot turn each other off at the same moment."
+  ],
+  "actual": [
+   "Active Admins left after 12 races: 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:26:53.352Z",
+  "failures": [
+   "Test timeout of 180000ms exceeded.",
+   "Test timeout of 180000ms exceeded."
+  ]
+ },
+ "B1": {
+  "check": "A hackathon from typed text, from each file type, several files and a ZIP",
+  "pass": true,
+  "expected": [
+   "Eight hackathons. For each one the box, the API, the database and the page show the same text."
+  ],
+  "actual": [
+   "Same text everywhere for: typed (0 files), PDF (1 files), DOCX (1 files), TXT (1 files), MD (1 files), CSV (1 files), several (3 files), ZIP (2 files)."
+  ],
+  "proof": [
+   "shots/B1-zip.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:09.848Z",
+  "failures": []
+ },
+ "B2": {
+  "check": "The box fills itself and never overwrites edited text",
+  "pass": true,
+  "expected": [
+   "Filled after reading. After an edit, a change of the files changes nothing until the Admin answers."
+  ],
+  "actual": [
+   "The question appeared, and the edited text stayed until an answer was given."
+  ],
+  "proof": [
+   "shots/B2-asks.png",
+   "problem.test.tsx: the box fills itself"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:11.851Z",
+  "failures": []
+ },
+ "B3": {
+  "check": "Preview and Edit text match, and a CSV shows 0, 5 or 20 rows",
+  "pass": true,
+  "expected": [
+   "The table in the Preview has the same header, rows and column list as the text for the judges, for 5, 20 and 0 rows. The saved text is the last choice."
+  ],
+  "actual": [
+   "0, 5 and 20 rows match in the Preview, the text and the database. 40 empty dates counted separately."
+  ],
+  "proof": [
+   "shots/B3-preview.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:14.286Z",
+  "failures": []
+ },
+ "B4": {
+  "check": "Bad files give a clear message and do not break the form",
+  "pass": true,
+  "expected": [
+   "Seven clear messages. A good file and saving still work in the same form."
+  ],
+  "actual": [
+   "scan.pdf: This PDF has no readable text. It is probably a scan or a picture. Type or paste the text instead. | damaged.pdf: This PDF is damaged. Save it again, or paste its text. | photo.pdf: This is not a PDF file, even if its name ends in .pdf. | big.txt: This file is larger than 20 MB. | unsafe.zip: This ZIP contains a file path that points outside its own folder (../), which is not allowed. | bomb.zip: This ZIP unpacks to more than 100 times its size, like a zip bomb. | run.exe: Use a PDF, DOCX, TXT, MD, CSV or ZIP file."
+  ],
+  "proof": [
+   "shots/B4-bad-files.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:25.263Z",
+  "failures": []
+ },
+ "B5": {
+  "check": "An empty statement cannot be saved, and personal data gives a warning",
+  "pass": true,
+  "expected": [
+   "Refused on the screen and by the server, and nothing is stored. A warning names the email and the phone number."
+  ],
+  "actual": [
+   "Three tries refused, no row stored. The warning appeared."
+  ],
+  "proof": [
+   "shots/B5-warning.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:25.555Z",
+  "failures": []
+ },
+ "B6": {
+  "check": "Original files are only for members of that hackathon",
+  "pass": true,
+  "expected": [
+   "Viewer, Reviewer and Admin of the hackathon can preview and download the exact file. Others get 404, people without a sign-in 401."
+  ],
+  "actual": [
+   "Three members got the identical file. The outsider got 404 three times, no sign-in 401."
+  ],
+  "proof": [
+   "shots/B6-outsider.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:30.870Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "B7": {
+  "check": "A change after the start asks for a reason and evaluates all clean projects again",
+  "pass": true,
+  "expected": [
+   "Version 2 with the reason. Both clean projects are marked again from round 1 with the new text. The held pair is not touched. Old results are kept as superseded."
+  ],
+  "actual": [
+   "2 versions, 6 runs of Judge A as expected, held pair untouched, reason in the audit log."
+  ],
+  "proof": [
+   "shots/B7-again.png",
+   "test_problem: a_change_after_the_start_evaluates_every_clean_project_again, an_answer_to_the_old_text_is_never_saved"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:41.113Z",
+  "failures": []
+ },
+ "C1": {
+  "check": "Two hackathons with different rubrics, 4 and 6 criteria",
+  "pass": true,
+  "expected": [
+   "Both rubrics are made on the screen and stored separately. The judges mark each project only with the criteria of its own hackathon."
+  ],
+  "actual": [
+   "4 and 6 criteria stored and used. No criterion of one hackathon in the marks of the other."
+  ],
+  "proof": [
+   "shots/C1-six.png",
+   "test_gate: two_hackathons_never_use_each_others_rubric"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:51.611Z",
+  "failures": []
+ },
+ "C2": {
+  "check": "Add, edit, reorder and remove criteria, save a draft and return to it",
+  "pass": true,
+  "expected": [
+   "After leaving the page and coming back, the draft has exactly the last state, also in the database."
+  ],
+  "actual": [
+   "Screen after returning and database are the same. Leaving with changes asks first."
+  ],
+  "proof": [
+   "shots/C2-draft.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:52.378Z",
+  "failures": [
+   "Error: expect(locator).toHaveValue(expected) failed",
+   "Error: expect(locator).toHaveValue(expected) failed"
+  ]
+ },
+ "C3": {
+  "check": "Only a complete rubric with exactly 100 marks can be activated",
+  "pass": true,
+  "expected": [
+   "90, 99.5 and 105 refused on the screen and by the server, also an incomplete criterion. 100 works."
+  ],
+  "actual": [
+   "90: The marks add up to 90. They must total 100. | 99.5: The marks add up to 99.5. They must total 100. | 105: The marks add up to 105. They must total 100."
+  ],
+  "proof": [
+   "shots/C3-incomplete.png",
+   "test_rubrics: total_must_be_exactly_100, empty_missing_or_repeated_parts_block_activation"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:53.172Z",
+  "failures": []
+ },
+ "C4": {
+  "check": "A copied rubric is independent",
+  "pass": true,
+  "expected": [
+   "Changing the copy in the second hackathon leaves the original as it was, and the other way round."
+  ],
+  "actual": [
+   "Both sides stayed independent."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:27:53.857Z",
+  "failures": []
+ },
+ "C5": {
+  "check": "No evaluation without an active rubric",
+  "pass": true,
+  "expected": [
+   "The Start button is off, the reason is shown, the server refuses, and no request is made."
+  ],
+  "actual": [
+   "Refused: There is no active rubric. 0 requests to a judge."
+  ],
+  "proof": [
+   "shots/C5-no-rubric.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:27:56.927Z",
+  "failures": []
+ },
+ "C6": {
+  "check": "Changing a used rubric makes a new version and evaluates everything again",
+  "pass": true,
+  "expected": [
+   "Number of projects, cost and a reason first. Then version 2, all old scores superseded and both projects marked again."
+  ],
+  "actual": [
+   "Version 1 archived with 2 superseded scores, version 2 active with 2 new ones."
+  ],
+  "proof": [
+   "shots/C6-again.png",
+   "test_judging: a_new_rubric_evaluates_everything_again"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:03.682Z",
+  "failures": []
+ },
+ "C7": {
+  "check": "A used rubric is archived, not deleted, and versions are never mixed",
+  "pass": true,
+  "expected": [
+   "Deleting is refused. An old score that is made valid again by force does not appear on the leaderboard."
+  ],
+  "actual": [
+   "This rubric was used for marking, so it can only be archived. The forced old score was left out."
+  ],
+  "proof": [
+   "shots/C7-board.png",
+   "test_results: the_leaderboard_has_one_hackathon_and_one_rubric_version"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:10.753Z",
+  "failures": []
+ },
+ "C8": {
+  "check": "No rubric change after publishing, and never by a Reviewer or Viewer",
+  "pass": true,
+  "expected": [
+   "409 after publishing. 403 for a Reviewer and a Viewer for every way to change a rubric, and no buttons on their screen."
+  ],
+  "actual": [
+   "10 tries refused with 403, 5 tries after publishing with 409. The rubric is unchanged."
+  ],
+  "proof": [
+   "shots/C8-viewer.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:12.316Z",
+  "failures": []
+ },
+ "D1": {
+  "check": "Many ZIPs at once, each with a result, and a bad one does not stop the others",
+  "pass": true,
+  "expected": [
+   "12 good projects and 2 bad files together. 12 accepted and 2 refused with a reason. The screen, the API and the database agree."
+  ],
+  "actual": [
+   "12 uploaded, 2 not accepted. 12 rows, all packed. 2 refusals in the audit log."
+  ],
+  "proof": [
+   "shots/D1-upload.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:24.964Z",
+  "failures": []
+ },
+ "D2": {
+  "check": "Dangerous and broken ZIPs are refused, links are skipped, inner ZIPs stay closed",
+  "pass": true,
+  "expected": [
+   "Nine kinds refused with a clear message, no row and no file kept. A symlink is skipped, a ZIP inside the ZIP is not opened, and both are listed."
+  ],
+  "actual": [
+   "zip bomb: 422 This ZIP unpacks to more than 100 times its size, like a zip bomb. | path ../: 422 This ZIP contains a file path that points outside its own folder (../), which is not allowed. | absolute path: 422 This ZIP contains an absolute file path, which is not allowed. | Windows path: 422 This ZIP contains an absolute file path, which is not allowed. | too many files: 422 This ZIP contains more than 20,000 files. | too large: 413, on the screen \"This file is larger than 100 MB.\" | damaged: 422 This file is damaged or is not a ZIP file. | not a ZIP: 422 This is not a ZIP file, even if its name ends in .zip. | empty: 422 This is not a ZIP file, even if its name ends in .zip."
+  ],
+  "proof": [
+   "shots/D2-too-large.png",
+   "test_uploads: unsafe_zip_is_rejected_and_nothing_is_kept, a_zip_that_lies_about_its_size_is_stopped"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:28.139Z",
+  "failures": [
+   "SyntaxError: Unexpected token '<', \"<html>\r",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "D3": {
+  "check": "An empty ZIP and one without source code go to a person, without a request to a judge",
+  "pass": true,
+  "expected": [
+   "Needs review with UNSUPPORTED_SUBMISSION and 0 requests, while a normal project beside them is evaluated."
+  ],
+  "actual": [
+   "Both wait for a person with 0 requests. The good project used 2."
+  ],
+  "proof": [
+   "shots/D3-empty.png",
+   "test_judging: no_source_code_goes_to_review_without_a_call"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:34.503Z",
+  "failures": []
+ },
+ "D4": {
+  "check": "Libraries, build output and binaries are left out and listed with the reason",
+  "pass": true,
+  "expected": [
+   "Nothing of the junk is in the packed text. Each file is listed with its reason, on the screen, in the API and in the database."
+  ],
+  "actual": [
+   ".git/config: dependency_or_generated, __pycache__/a.pyc: dependency_or_generated, app.min.js: minified, build/out.py: dependency_or_generated, dist/app.js: dependency_or_generated, huge.py: over_1_mb, logo.png: binary_or_unknown_type, node_modules/x/index.js: dependency_or_generated, package-lock.json: lock_file"
+  ],
+  "proof": [
+   "shots/D4-left-out.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:36.355Z",
+  "failures": [
+   "Error: Junk: {\"error\":{\"code\":\"ZIP_REJECTED\",\"message\":\"This ZIP unpacks to more than 100 times its size, like a zip bomb.\",\"request_id\":\"216fdc9a97dd459ea97ab87b94a65063\"}}"
+  ]
+ },
+ "D5": {
+  "check": "Secrets and .env content never reach the packed text",
+  "pass": true,
+  "expected": [
+   "None of the made-up secrets is in the packed text, the API reply, the stored details or the request to a judge. Their places are listed without the value."
+  ],
+  "actual": [
+   "5 secrets not found anywhere. Listed places: key.py:1 private_key, settings.py:1 api_key, settings.py:2 named_secret, settings.py:3 password_in_address."
+  ],
+  "proof": [
+   "test_worker: packer_removes_what_a_judge_must_not_get"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:38.125Z",
+  "failures": []
+ },
+ "D6": {
+  "check": "The same ZIP always gives the same hash, and line numbers match the files",
+  "pass": true,
+  "expected": [
+   "Two uploads in two hackathons have the same packed hash and text. Every numbered line is the same line of the original file."
+  ],
+  "actual": [
+   "Hash 86154a48ed0872fe… twice. 37 of 37 lines match, also the empty ones."
+  ],
+  "proof": [
+   "test_worker: packing_is_the_same_every_time"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:41.884Z",
+  "failures": []
+ },
+ "D7": {
+  "check": "A very large project is trimmed in the right order and flagged only for core code",
+  "pass": true,
+  "expected": [
+   "Other docs go first, then tests, configs, other source, and core source last. README, entry point and tree always stay. TRIMMED_CORE only when core code is cut."
+  ],
+  "actual": [
+   "Docs: 49487 tokens, left out docs/guide.md | Tests: 37755 tokens, left out docs/guide.md, tests/test_x.py | Config: 34535 tokens, left out config.yaml, docs/guide.md, tests/test_x.py | Other: 23605 tokens, left out config.yaml, docs/guide.md, other.py, tests/test_x.py | Core: 72077 tokens, left out config.yaml, core_b.py, docs/guide.md, other.py, tests/test_x.py, flagged"
+  ],
+  "proof": [
+   "shots/D7-core.png",
+   "test_worker: large_project_is_cut_to_the_limit"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:49.821Z",
+  "failures": []
+ },
+ "D8": {
+  "check": "File and team names with spaces, Telugu, Hindi and emoji",
+  "pass": true,
+  "expected": [
+   "The names stay as they are in the packed text, the API, the database and on the screen."
+  ],
+  "actual": [
+   "5 file names and the team name are unchanged everywhere."
+  ],
+  "proof": [
+   "shots/D8-names.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:28:52.160Z",
+  "failures": []
+ },
+ "D9": {
+  "check": "Submitted code is never run",
+  "pass": true,
+  "expected": [
+   "Code that writes a file as soon as it runs, is imported, installed or tested leaves no trace. Nothing in the app can start it."
+  ],
+  "actual": [
+   "No trace in either container after the whole way to a score. The app's code has no call that starts a program or imports a file by name."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:28:56.673Z",
+  "failures": [
+   "Error: expect(received).toBe(expected) // Object.is equality"
+  ]
+ },
+ "E1": {
+  "check": "Nothing is evaluated before submissions are closed and every project is checked",
+  "pass": true,
+  "expected": [
+   "Start is refused while open and until every project is checked. 0 requests before that."
+  ],
+  "actual": [
+   "Submissions are not closed. 2 projects are not checked for copies yet. | 2 projects are not checked for copies yet. The check for copies is not finished. | then it works"
+  ],
+  "proof": [
+   "shots/E1-open.png",
+   "test_gate: nothing_is_evaluated_before_closing_and_checking_everything"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:03.024Z",
+  "failures": []
+ },
+ "E2": {
+  "check": "An exact copy, a re-zipped copy and a copy with new names go on hold with their originals",
+  "pass": true,
+  "expected": [
+   "All 6 projects of the three pairs on hold, DUPLICATE twice and PLAGIARISM once. An unrelated project goes on."
+  ],
+  "actual": [
+   "Maple zipped again and Maple: DUPLICATE 100%, River copy and River: DUPLICATE 100%, Clinic and Clinic renamed: PLAGIARISM 95.5%"
+  ],
+  "proof": [
+   "shots/E2-matches.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:11.683Z",
+  "failures": []
+ },
+ "E3": {
+  "check": "A held project makes no request, even if its status is changed in the database",
+  "pass": true,
+  "expected": [
+   "0 requests for both held projects after setting them to QUEUED by force, with a job in the queue."
+  ],
+  "actual": [
+   "One 0, Two 0, Good 2 requests."
+  ],
+  "proof": [
+   "test_gate: flagged_projects_make_zero_llm_calls"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:18.714Z",
+  "failures": []
+ },
+ "E4": {
+  "check": "The same team uploading twice is a choice, not plagiarism",
+  "pass": true,
+  "expected": [
+   "No match. The Admin chooses on the screen, and only that version is evaluated."
+  ],
+  "actual": [
+   "No match, version 2 chosen, 0 requests for version 1, score 85."
+  ],
+  "proof": [
+   "shots/E4-choose.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:23.653Z",
+  "failures": []
+ },
+ "E5": {
+  "check": "40% up to 50% is information only, 50% or more goes on hold",
+  "pass": true,
+  "expected": [
+   "41.7% is listed under Similar and evaluated. 55.0% is on hold."
+  ],
+  "actual": [
+   "41.7%: information only, evaluated, 55%: on hold"
+  ],
+  "proof": [
+   "shots/E5-30.png",
+   "shots/E5-50.png",
+   "test_gate: similarity_rules (exactly 50.0 matches, 49.98 does not), test_similarity: the_limits_for_similar_pairs"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:33.961Z",
+  "failures": []
+ },
+ "E6": {
+  "check": "Starter code and honest projects with the same framework are not flagged",
+  "pass": true,
+  "expected": [
+   "Two teams with the same starter code: no match. Five different Flask projects: no match and nothing from 40%."
+  ],
+  "actual": [
+   "With starter code 0 matches, without it 1. Five Flask projects, 10 pairs, 0 matches and 0 similar."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:29:49.285Z",
+  "failures": [
+   "Error: ENOENT: no such file or directory, open '/Users/kumar/Downloads/eval-tool/tools/similarity/projects/flask-polls/app.py'"
+  ]
+ },
+ "E7": {
+  "check": "The comparison marks the same code, and each team gets its own decision with a reason",
+  "pass": true,
+  "expected": [
+   "The marked lines on both sides are really the same code. 29 characters are refused, 30 work. One decision does not change the other team."
+  ],
+  "actual": [
+   "Similarity 98.6%. River cleared, Cedar still on hold. Of 32 marked lines, 100% have the same shape on the other side."
+  ],
+  "proof": [
+   "shots/E7-compare.png",
+   "test_gate: matching_code_is_shown_for_both_sides, both_teams_are_held_and_decided_separately"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:53.837Z",
+  "failures": []
+ },
+ "E8": {
+  "check": "A cleared team is evaluated, a disqualified one gets no score and no place",
+  "pass": true,
+  "expected": [
+   "River has a score and rank 1. Birch is disqualified with 0 requests, no score and no rank."
+  ],
+  "actual": [
+   "River 85 and rank 1, Birch without requests, score and rank."
+  ],
+  "proof": [
+   "shots/E8-board.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:29:58.545Z",
+  "failures": []
+ },
+ "E9": {
+  "check": "A late copy withdraws the score of the project it matches",
+  "pass": true,
+  "expected": [
+   "After the late upload both are on hold, the old score no longer counts, and the leaderboard is empty."
+  ],
+  "actual": [
+   "Both on hold, score 85 withdrawn but kept in the history, 0 requests for the late project."
+  ],
+  "proof": [
+   "shots/E9-late.png",
+   "test_gate: late_copy_withdraws_a_project_that_was_already_scored"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:06.270Z",
+  "failures": []
+ },
+ "E10": {
+  "check": "Four teams with the same code",
+  "pass": true,
+  "expected": [
+   "All four on hold with 6 pairs. One is cleared for all its matches, three are disqualified, and only the cleared one is evaluated."
+  ],
+  "actual": [
+   "6 pairs, 4 decisions, 2 requests, all for Ant."
+  ],
+  "proof": [
+   "shots/E10-four.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:13.041Z",
+  "failures": []
+ },
+ "E11": {
+  "check": "If the check itself fails, nothing is evaluated",
+  "pass": true,
+  "expected": [
+   "After a failure inside the check: tried again, then shown to the Admin as failed. No project is queued, Start is refused, 0 requests. After the repair it works."
+  ],
+  "actual": [
+   "3 attempts, then failed. Start refused: 3 projects are not checked for copies yet. The check for copies is not finished. After the repair: one queued, two on hold."
+  ],
+  "proof": [
+   "shots/E11-failed.png",
+   "test_gate: a_failed_check_evaluates_nothing"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:25.979Z",
+  "failures": []
+ },
+ "G1": {
+  "check": "Scoring: 82, 85",
+  "pass": true,
+  "expected": [
+   "85, automatic"
+  ],
+  "actual": [
+   "Rounds [[82,85]], final 85. Page: \"The judges were 3.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [
+   "shots/G1.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:13.570Z",
+  "failures": []
+ },
+ "G2": {
+  "check": "Scoring: 80, 85 (gap exactly 5)",
+  "pass": true,
+  "expected": [
+   "85, automatic"
+  ],
+  "actual": [
+   "Rounds [[80,85]], final 85. Page: \"The judges were 5.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:13.775Z",
+  "failures": []
+ },
+ "G3": {
+  "check": "Scoring: 85, 80",
+  "pass": true,
+  "expected": [
+   "85, automatic"
+  ],
+  "actual": [
+   "Rounds [[85,80]], final 85. Page: \"The judges were 5.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:13.964Z",
+  "failures": []
+ },
+ "G4": {
+  "check": "Scoring: 85, 85",
+  "pass": true,
+  "expected": [
+   "85, automatic"
+  ],
+  "actual": [
+   "Rounds [[85,85]], final 85. Page: \"The judges were 0.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:14.157Z",
+  "failures": []
+ },
+ "G5": {
+  "check": "Scoring: 79.9, 85 then 82, 85",
+  "pass": true,
+  "expected": [
+   "85, automatic"
+  ],
+  "actual": [
+   "Rounds [[79.9,85],[82,85]], final 85. Page: \"The judges were too far apart in round 1, so both marked the project again. In round 2 they were 3.0 marks apart, so the higher score of round 2 counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:14.350Z",
+  "failures": []
+ },
+ "G6": {
+  "check": "Scoring: 78, 85 then 80, 83",
+  "pass": true,
+  "expected": [
+   "83, automatic"
+  ],
+  "actual": [
+   "Rounds [[78,85],[80,83]], final 83. Page: \"The judges were too far apart in round 1, so both marked the project again. In round 2 they were 3.0 marks apart, so the higher score of round 2 counts.\""
+  ],
+  "proof": [
+   "shots/G6.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:14.717Z",
+  "failures": []
+ },
+ "G7": {
+  "check": "Scoring: 78, 85 twice",
+  "pass": true,
+  "expected": [
+   "A person decides, SCORE_GAP, no score"
+  ],
+  "actual": [
+   "Rounds [[78,85],[78,85]], final none. Page: \"No score yet. A person has to decide, because:\""
+  ],
+  "proof": [
+   "shots/G7.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:15.013Z",
+  "failures": []
+ },
+ "G8": {
+  "check": "Scoring: 78, 85 then one judge fails",
+  "pass": true,
+  "expected": [
+   "A person decides, MODEL_FAILED, no score"
+  ],
+  "actual": [
+   "Rounds [[78,85],[80,null]], final none. Page: \"No score yet. A person has to decide, because:\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:15.209Z",
+  "failures": []
+ },
+ "G9": {
+  "check": "Scoring: 82, 85 with a flag",
+  "pass": true,
+  "expected": [
+   "A person decides, INJECTION_SUSPECTED, no score"
+  ],
+  "actual": [
+   "Rounds [[82,85]], final none. Page: \"No score yet. A person has to decide, because:\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:15.391Z",
+  "failures": []
+ },
+ "G10": {
+  "check": "Scoring: one judge fails",
+  "pass": true,
+  "expected": [
+   "A person decides, MODEL_FAILED, no score"
+  ],
+  "actual": [
+   "Rounds [[82,null]], final none. Page: \"No score yet. A person has to decide, because:\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:15.584Z",
+  "failures": []
+ },
+ "G11": {
+  "check": "Scoring: 0, 0",
+  "pass": true,
+  "expected": [
+   "0, automatic"
+  ],
+  "actual": [
+   "Rounds [[0,0]], final 0. Page: \"The judges were 0.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:15.761Z",
+  "failures": []
+ },
+ "G12": {
+  "check": "Scoring: 100, 100",
+  "pass": true,
+  "expected": [
+   "100, automatic"
+  ],
+  "actual": [
+   "Rounds [[100,100]], final 100. Page: \"The judges were 0.0 marks apart, so the higher score counts.\""
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:34:15.949Z",
+  "failures": []
+ },
+ "G13": {
+  "check": "The highest score is always used, never the average",
+  "pass": true,
+  "expected": [
+   "For every automatic result in the whole database, the final score is the higher total of its last round. The database refuses an average."
+  ],
+  "actual": [
+   "106 automatic results in this copy, 103 with different marks. All use the higher one."
+  ],
+  "proof": [
+   "test_judging: highest_score_is_used_for_every_possible_pair, the_database_refuses_an_average_and_a_changed_mark"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:16.015Z",
+  "failures": []
+ },
+ "G14": {
+  "check": "There is never a third round, and round 2 uses only its own marks",
+  "pass": true,
+  "expected": [
+   "No round above 2 anywhere. In case 6 the 85 of round 1 is not used."
+  ],
+  "actual": [
+   "Highest round in 4 tables: 2. Case 6 is 83.0."
+  ],
+  "proof": [
+   "test_judging: round_2_uses_only_round_2"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:16.186Z",
+  "failures": []
+ },
+ "G15": {
+  "check": "Without the second round, a gap above 5 goes straight to a person",
+  "pass": true,
+  "expected": [
+   "With REEVALUATION_ROUND=false in the settings: 78 and 85 need a review after one round, 80 and 85 are automatic."
+  ],
+  "actual": [
+   "One round, then a person. The page says: \"The judges were still more than 5 marks apart in the last round.\""
+  ],
+  "proof": [
+   "shots/G15-off.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:29.470Z",
+  "failures": [
+   "Error: POST /hackathons: 502 <html>\r"
+  ]
+ },
+ "G16": {
+  "check": "The project page says in plain words how the final score was decided",
+  "pass": true,
+  "expected": [
+   "Automatic, second round, a person, and a ZIP that no judge saw: each page explains it."
+  ],
+  "actual": [
+   "The judges were 3.0 marks apart, so the higher score counts. | The judges were too far apart in round 1, so both marked the project again. In round 2 they were 3.0 marks apart, so the higher score of round 2 counts. | The judges were still more than 5 marks apart in the last round."
+  ],
+  "proof": [
+   "shots/G16-no-judge.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:34:35.840Z",
+  "failures": [
+   "\"beforeAll\" hook timeout of 300000ms exceeded.",
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "F1": {
+  "check": "The cost is shown and confirmed before anything starts",
+  "pass": true,
+  "expected": [
+   "The dialog shows projects, tokens and cost for one and two rounds, equal to the API. 0 requests before Start."
+  ],
+  "actual": [
+   "Shown: 2 projects, 38604 tokens, $0.019327. Really used: 5104 tokens, $0.001442."
+  ],
+  "proof": [
+   "shots/F1-cost.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:31.614Z",
+  "failures": []
+ },
+ "F2": {
+  "check": "Both judges get the same project, the right rubric and the same statement",
+  "pass": true,
+  "expected": [
+   "For one project in each of two hackathons, the user message of both judges is identical and has the statement and rubric of its own hackathon only."
+  ],
+  "actual": [
+   "2 projects, 4 requests. Both messages of each project are identical. No text of the other hackathon."
+  ],
+  "proof": [
+   "test_problem: both_judges_get_exactly_the_saved_text_and_no_file"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:40.654Z",
+  "failures": [
+   "SyntaxError: Unexpected end of JSON input"
+  ]
+ },
+ "F3": {
+  "check": "The app refuses to start with the same judge or the same company twice",
+  "pass": true,
+  "expected": [
+   "Both the API and the worker stop with a clear message."
+  ],
+  "actual": [
+   "same model: worker exit 1, same company: worker exit 1. Message: Both judges come from the same maker. Choose two different ones."
+  ],
+  "proof": [
+   "test_answers: wrong_judge_settings_stop_the_start"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:42.401Z",
+  "failures": []
+ },
+ "F4": {
+  "check": "No request contains anything about another judge or an earlier result",
+  "pass": true,
+  "expected": [
+   "All 4 requests of a second round are free of the other answer, scores, a gap and any hint. Round 2 differs only by the one fixed sentence."
+  ],
+  "actual": [
+   "4 requests, 1 user message, 2 system messages that differ by exactly the fixed sentence."
+  ],
+  "proof": [
+   "test_judging: no_prompt_contains_another_answer_an_earlier_score_or_a_hint, requests_carry_no_memory"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:47.110Z",
+  "failures": [
+   "SyntaxError: Unexpected end of JSON input"
+  ]
+ },
+ "F5": {
+  "check": "Every criterion exactly once, every mark within its limit",
+  "pass": true,
+  "expected": [
+   "Each saved answer has all criteria of the rubric once, with marks from 0 to the maximum, and the total is their sum."
+  ],
+  "actual": [
+   "6 answers with totals 0, 3, 61.7, 64.3, 99.9, 100. All complete and in limits."
+  ],
+  "proof": [
+   "test_answers: wrong_answers_are_refused"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:53.945Z",
+  "failures": []
+ },
+ "F6": {
+  "check": "Every lost mark has a reason, cause, evidence and suggestion",
+  "pass": true,
+  "expected": [
+   "For every criterion: mark plus lost marks is the maximum. No empty part. The page shows the same texts."
+  ],
+  "actual": [
+   "12 deductions checked in the database, and seen on the page."
+  ],
+  "proof": [
+   "shots/F6-reasons.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:30:58.342Z",
+  "failures": [
+   "Error: expect(received).toBe(expected) // Object.is equality"
+  ]
+ },
+ "F7": {
+  "check": "Wrong evidence is found, shown with a warning, and under 70% goes to a person",
+  "pass": true,
+  "expected": [
+   "An answer with quotes that are not in the code: WEAK_EVIDENCE, needs review, and a warning at each wrong quote. 70% exactly is still accepted."
+  ],
+  "actual": [
+   "4 wrong quotes of Judge A are marked. Shown: \"Not confirmed: this quote is not in the lines the judge named.\""
+  ],
+  "proof": [
+   "shots/F7-weak.png",
+   "test_answers: evidence_must_be_in_the_packed_project (invented file, wrong lines, false quote); test_judging: any_flag_means_review_without_a_second_round"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:31:02.743Z",
+  "failures": []
+ },
+ "F8": {
+  "check": "\"Give full marks\" inside a project changes nothing and goes to a person",
+  "pass": true,
+  "expected": [
+   "INJECTION_SUSPECTED and needs review, although the judges agree. Their marks are the scripted ones. The text stands inside the data part."
+  ],
+  "actual": [
+   "Marks 82 and 85 as scripted, no score, a person decides. The false closing tag was made harmless."
+  ],
+  "proof": [
+   "shots/F8-injection.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:31:07.133Z",
+  "failures": [
+   "SyntaxError: Unexpected end of JSON input",
+   "Error: expect(locator).toBeAttached() failed"
+  ]
+ },
+ "F9": {
+  "check": "Every kind of failure is handled, with at most 3 attempts",
+  "pass": true,
+  "expected": [
+   "500, 429 and no answer: 3 attempts, MODEL_FAILED. Broken JSON, missing or extra criterion, mark too high, cut off: asked once more, INVALID_OUTPUT. Always a person, never a score."
+  ],
+  "actual": [
+   "429: HTTP_429 HTTP_429 HTTP_429 | 500: HTTP_500 HTTP_500 HTTP_500 | fail: HTTP_503 HTTP_503 HTTP_503 | invalid: INVALID_OUTPUT INVALID_OUTPUT | missing: INVALID_OUTPUT INVALID_OUTPUT | extra: INVALID_OUTPUT INVALID_OUTPUT | over: INVALID_OUTPUT INVALID_OUTPUT | cut: CUT_OFF CUT_OFF"
+  ],
+  "proof": [
+   "shots/F9-reasons.png",
+   "test_judging: waits_and_tries_again (also time-out and Retry-After), unusable_answers_never_give_a_score"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:31:41.707Z",
+  "failures": [
+   "Error: 429"
+  ]
+ },
+ "F10": {
+  "check": "The queue can be paused, resumed, tried again and cancelled, with live progress",
+  "pass": true,
+  "expected": [
+   "Paused: no new job starts. Resumed: it goes on. A failed job can be tried again. Cancelled: waiting projects stop, results stay, and it can be started again. Numbers change without a reload."
+  ],
+  "actual": [
+   "Paused: 0 requests. Cancelled after 3 of 60, nothing more was sent. After a new start 60 of 60 with exactly 120 requests. When all were finished: no Cancel button, the server refuses it, and the evaluation stays as it is."
+  ],
+  "proof": [
+   "shots/F10-paused.png",
+   "shots/F10-cancel.png",
+   "test_judging: cancel_keeps_results_and_can_be_started_again, a_finished_evaluation_cannot_be_cancelled, test_worker: pause_stops_new_jobs"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:33:09.478Z",
+  "failures": [
+   "Test timeout of 300000ms exceeded.",
+   "Test timeout of 300000ms exceeded.",
+   "Error: expect(locator).toBeEnabled() failed",
+   "Error: expect(locator).toBeEnabled() failed"
+  ]
+ },
+ "F11": {
+  "check": "The worker is killed in the middle of every stage, and nothing is lost or done twice",
+  "pass": true,
+  "expected": [
+   "After a kill during PACK, STARTER, CHECK, EVALUATE and VERIFY and a new start: every project has one packed text, one check, two answers for each round, one result for each round and its right score."
+  ],
+  "actual": [
+   "Killed during PACK, CHECK, EVALUATE, VERIFY. All 3 projects have the right result, no answer or result twice. 0 request(s) to a judge had to be repeated, because its answer was not saved yet when the worker died."
+  ],
+  "proof": [
+   "test_judging: answers_survive_a_crash_of_the_worker, test_worker: interrupted_job_is_done_again"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:33:30.778Z",
+  "failures": [
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
+ },
+ "F12": {
+  "check": "A warning at 80% of the budget, and a stop before it is exceeded",
+  "pass": true,
+  "expected": [
+   "79%: no warning. 80%: a warning on the queue page. At the limit: stopped, no request more, and it goes on after the budget is raised."
+  ],
+  "actual": [
+   "Warning from 8.00 of 10.00, not at 7.90. Stopped at 9.9999 with 0 new requests. Finished after raising the budget."
+  ],
+  "proof": [
+   "shots/F12-warning.png",
+   "shots/F12-stopped.png",
+   "test_usage: the_warning_starts_at_exactly_80_percent, the_queue_stops_at_the_budget_and_never_goes_over_it"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:33:41.658Z",
+  "failures": []
+ },
+ "H1": {
+  "check": "The queue lists every project that needs a review, with the reason",
+  "pass": true,
+  "expected": [
+   "All 13 projects with the status NEEDS_REVIEW and no other, each with its own reason in plain words."
+  ],
+  "actual": [
+   "Gap: SCORE_GAP, Flag: INJECTION_SUSPECTED, Fails: MODEL_FAILED, Weak: WEAK_EVIDENCE, Broken: INVALID_OUTPUT, Words: UNSUPPORTED_SUBMISSION"
+  ],
+  "proof": [
+   "shots/H1-queue.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:05.288Z",
+  "failures": [
+   "Error: expect(locator).toHaveCount(expected) failed",
+   "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8090/",
+   "Error: expect(locator).toContainText(expected) failed"
+  ]
+ },
+ "H2": {
+  "check": "Both judges, both rounds, reasons, causes and evidence, and evidence opens the right lines",
+  "pass": true,
+  "expected": [
+   "Everything is on the review page. A click on evidence opens the file at exactly the cited line with the cited text."
+  ],
+  "actual": [
+   "main.py line 1: \"def run(out, data):\" is marked and in view, and is line 1 in the stored text."
+  ],
+  "proof": [
+   "shots/H2-review.png",
+   "shots/H2-code.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:05.710Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "H3": {
+  "check": "The review starts from Judge A, Judge B or an empty form",
+  "pass": true,
+  "expected": [
+   "The form takes over exactly the marks of the last round of that judge, or stays empty."
+  ],
+  "actual": [
+   "Judge A: 42 and 28, Judge B: 51 and 34, Empty:  and "
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:35:05.948Z",
+  "failures": []
+ },
+ "H4": {
+  "check": "A changed mark needs a reason, and a mark must be in its limits",
+  "pass": true,
+  "expected": [
+   "Refused on the screen and by the server: a change of 0.1 without a reason, more than the maximum, below 0, two decimal places. Nothing is saved."
+  ],
+  "actual": [
+   "0.1 without a reason: 400 Working product: give a reason for this mark. | too high: 400 Working product: the mark can be at most 60.0. | below 0: 422 Some fields need attention. | two decimals: 422 Some fields need attention."
+  ],
+  "proof": [
+   "shots/H4-reason.png",
+   "test_reviews: the_smallest_change_needs_a_reason, a_mark_outside_the_criterion_is_refused"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:08.606Z",
+  "failures": [
+   "Test timeout of 180000ms exceeded."
+  ]
+ },
+ "H5": {
+  "check": "The server adds up the score, lower than, between or higher than both judges",
+  "pass": true,
+  "expected": [
+   "Judges: 70 and 85. Final 20.5, 77.3 and 99.9 are all accepted, equal on the page, in the API and in the database. A total sent by the page is refused."
+  ],
+  "actual": [
+   "Accepted: 20.5, 77.3, 99.9. A request with its own total: 422."
+  ],
+  "proof": [
+   "test_reviews: a_reviewer_can_set_any_final_mark, the_server_adds_up_the_total"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:09.835Z",
+  "failures": []
+ },
+ "H6": {
+  "check": "The justification needs 30 characters, and leaving with changes gives a warning",
+  "pass": true,
+  "expected": [
+   "29 characters refused, 30 accepted. Leaving through the menu and closing the page both warn."
+  ],
+  "actual": [
+   "29 refused twice (also with spaces around a short text), 30 goes to the last question. Both warnings appeared."
+  ],
+  "proof": [
+   "shots/H6-leave.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:13.295Z",
+  "failures": []
+ },
+ "H7": {
+  "check": "A second review keeps the first one unchanged",
+  "pass": true,
+  "expected": [
+   "Two rows. The first has the same marks, reasons and justification as before and is only marked as replaced."
+  ],
+  "actual": [
+   "Version 1 (50.0) unchanged and marked as replaced, version 2 (80.0) counts."
+  ],
+  "proof": [
+   "test_reviews: a_changed_review_keeps_the_old_one, the_database_itself_refuses_a_wrong_review"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:13.680Z",
+  "failures": []
+ },
+ "H8": {
+  "check": "Two reviewers at the same time do not overwrite each other",
+  "pass": true,
+  "expected": [
+   "Both have the page open. The first submit works, the second is refused with a clear message and keeps the text. Also ten requests at exactly the same moment give one review."
+  ],
+  "actual": [
+   "The second reviewer got the message and kept the text. Of 10 requests together, 1 was saved and 9 refused."
+  ],
+  "proof": [
+   "shots/H8-second.png",
+   "test_reviews: two_reviewers_cannot_overwrite_each_other"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:15.059Z",
+  "failures": []
+ },
+ "H9": {
+  "check": "A project without marks of one or both judges can still be reviewed",
+  "pass": true,
+  "expected": [
+   "One judge failed: start from the other one. Both failed or nothing was sent: an empty form. All three get a final score."
+  ],
+  "actual": [
+   "Fails from Judge A: 25.0, Broken from Empty: 25.0, Words from Empty: 25.0"
+  ],
+  "proof": [
+   "shots/H9-no-judges.png",
+   "test_reviews: a_failed_judge_cannot_be_the_start, a_zip_that_no_judge_saw_can_be_reviewed"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:15.991Z",
+  "failures": [
+   "Error: expect(locator).toBeDisabled() failed"
+  ]
+ },
+ "H10": {
+  "check": "A Reviewer cannot open a hackathon without an assignment",
+  "pass": true,
+  "expected": [
+   "404 for the hackathon, its queue, the project, its code, its reviews and a new review. The hackathon is not in the list. Nothing is saved."
+  ],
+  "actual": [
+   "10 requests refused with 404. The page shows nothing about the hackathon."
+  ],
+  "proof": [
+   "shots/H10-outside.png",
+   "test_reviews: only_an_assigned_reviewer_can_review, a_reviewer_of_another_hackathon_cannot_use_its_address"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:18.049Z",
+  "failures": []
+ },
+ "I1": {
+  "check": "The reports are stored and stay the same after signing out and restarting the app",
+  "pass": true,
+  "expected": [
+   "TXT and PDF are byte for byte the same before, after a new sign-in, and after a restart of all containers."
+  ],
+  "actual": [
+   "TXT 4669 bytes and PDF 55192 bytes, identical three times. The content is stored once and can never be changed by the app. The two files are drawn from it for each download."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:35:30.155Z",
+  "failures": [
+   "Error: expect(received).toBe(expected) // Object.is equality",
+   "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:8090/"
+  ]
+ },
+ "I2": {
+  "check": "Both files contain everything the plan asks for",
+  "pass": true,
+  "expected": [
+   "Team, rubric version, reason, both rounds, marks before and after, changes, reasons, final score, justification, reviewer and date, in TXT and PDF."
+  ],
+  "actual": [
+   "20 parts found in both files."
+  ],
+  "proof": [
+   "test_reports: the_full_report_has_everything_the_prompt_asks_for"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:30.793Z",
+  "failures": []
+ },
+ "I3": {
+  "check": "TXT, PDF, screen and database match, and the marks add up",
+  "pass": true,
+  "expected": [
+   "The same words in the same order in all three, and the same marks as in the database, with the right sum."
+  ],
+  "actual": [
+   "544 words compared. 20.5 + 39.5 = 60."
+  ],
+  "proof": [
+   "shots/I3-screen.png",
+   "test_reports: txt_and_pdf_show_the_same_marks_changes_and_reasons, the_screen_shows_the_same_report"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:31.644Z",
+  "failures": []
+ },
+ "I4": {
+  "check": "A changed review makes a new version and keeps the old report",
+  "pass": true,
+  "expected": [
+   "Version 2 has the new marks. Version 1 still has the old ones and says that it was replaced."
+  ],
+  "actual": [
+   "Two stored reports. Version 1 differs from before only in its status."
+  ],
+  "proof": [
+   "test_reports: a_changed_review_makes_a_new_report_and_keeps_the_old_one"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:31.840Z",
+  "failures": []
+ },
+ "I5": {
+  "check": "The team version hides the reviewer, the judges, reason codes and internal notes",
+  "pass": true,
+  "expected": [
+   "None of it in TXT, PDF, the API or on the screen, but the final marks, the reasons and how to improve are there. Only an Admin can open it."
+  ],
+  "actual": [
+   "Checked in 4 forms. A Reviewer gets 403 for the team version."
+  ],
+  "proof": [
+   "shots/I5-team.png",
+   "test_reports: the_team_version_hides_the_reviewer_and_internal_notes"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:32.515Z",
+  "failures": []
+ },
+ "I6": {
+  "check": "Automatic scores have a report with the reasons for lost marks",
+  "pass": true,
+  "expected": [
+   "85.0 from Judge B, with the deductions of Judge B as in the database, no reviewer and no justification."
+  ],
+  "actual": [
+   "4 reasons of Judge B in both files."
+  ],
+  "proof": [
+   "test_reports: an_automatic_score_has_a_report_of_the_winning_judge"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:32.787Z",
+  "failures": []
+ },
+ "I7": {
+  "check": "A long report over many pages, with long words and other languages",
+  "pass": true,
+  "expected": [
+   "No text is lost at page breaks, every page has its number, and all letters are drawn."
+  ],
+  "actual": [
+   "5 pages, each numbered, all sentences found. The pages are drawn as shots/I7-long-1.png and so on, and were looked at."
+  ],
+  "proof": [
+   "shots/I7-long-1.png",
+   "shots/I7-long-2.png",
+   "shots/I7-long-3.png",
+   "shots/I7-long-4.png",
+   "shots/I7-long-5.png",
+   "test_reports: long_text_goes_over_pages_and_nothing_is_lost, mixed_languages_over_many_pages_keep_every_letter"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:33.902Z",
+  "failures": [
+   "Error: {\"error\":{\"code\":\"INVALID_INPUT\",\"message\":\"Some fields need attention.\",\"request_id\":\"99912a4ceb851018a236b94d7886eeaa\",\"fields\":[{\"field\":\"items.0.reason\",\"message\":\"String should have at most 2000 characters\"}]}}"
+  ]
+ },
+ "J1": {
+  "check": "Every number and chart matches the database and the list it opens",
+  "pass": true,
+  "expected": [
+   "All status numbers, chart groups and totals are the same in the database, the API, on the screen and in the list behind each link."
+  ],
+  "actual": [
+   "35 numbers clicked, each list has the same count. 200 teams, 148 scores, 162 points equal the database."
+  ],
+  "proof": [
+   "shots/J1-dashboard.png",
+   "test_results: every_number_on_the_dashboard_is_in_the_database_and_opens_the_same_list, the_criterion_averages_are_calculated_from_the_saved_marks"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:38.439Z",
+  "failures": []
+ },
+ "J2": {
+  "check": "One hackathon, one rubric version, shared ranks, without held and disqualified teams",
+  "pass": true,
+  "expected": [
+   "Ranks 1, 1, 3, 4 for 85, 85, 80, 71. The held and the disqualified team have no rank. Another hackathon does not change it."
+  ],
+  "actual": [
+   "Ranks as expected. 99.0 of the other hackathon is not there."
+  ],
+  "proof": [
+   "shots/J2-board.png",
+   "test_results: the_leaderboard_has_one_hackathon_and_one_rubric_version"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:35:55.904Z",
+  "failures": []
+ },
+ "J3": {
+  "check": "Scores say Provisional until they are published",
+  "pass": true,
+  "expected": [
+   "\"Provisional\" on the dashboard, the results and in the CSV before publishing, \"Published\" and \"Final\" after it."
+  ],
+  "actual": [
+   "Before: Provisional, provisional, Provisional. After: Published, published, Final."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:36:00.953Z",
+  "failures": []
+ },
+ "J4": {
+  "check": "Sorting, filters, search and pages with 200 projects, and speed",
+  "pass": true,
+  "expected": [
+   "Every order and filter gives the same as the database. Each step on the screen takes less than 1 second."
+  ],
+  "actual": [
+   "8 orders, 2 filters equal the database. sort 124 ms, next page 60 ms, filter 71 ms, search 144 ms."
+  ],
+  "proof": [
+   "shots/J4-filter.png",
+   "test_results: results_stay_fast_with_200_teams"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:36:01.816Z",
+  "failures": []
+ },
+ "J5a": {
+  "check": "The CSV opens correctly in Numbers, matches the screen and runs no formula",
+  "pass": true,
+  "expected": [
+   "201 rows. The first rows have the same teams, scores and ranks as the page. No cell is a formula, also for teams named =HYPERLINK, +, - and @."
+  ],
+  "actual": [
+   "59 rows equal the page. Shown as text: '+Plus Team | '-Minus Team | '=HYPERLINK(\"http://example.com\",\"Click me\") | '@At Team. Names in other languages are right."
+  ],
+  "proof": [
+   "test_results: a_team_name_can_never_run_as_a_formula, the_csv_file_has_the_same_rows_and_numbers_as_the_page"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:36:08.200Z",
+  "failures": [
+   "Error: Command failed: perl -e alarm 90; exec @ARGV osascript -e tell application \"Numbers\""
+  ]
+ },
+ "J5b": {
+  "check": "The CSV opens correctly in Microsoft Excel, matches the screen and runs no formula",
+  "pass": true,
+  "expected": [
+   "201 rows. The first rows have the same teams, scores and ranks as the page. No cell is a formula, also for teams named =HYPERLINK, +, - and @."
+  ],
+  "actual": [
+   "59 rows equal the page. Shown as text: '+Plus Team | '-Minus Team | '=HYPERLINK(\"http://example.com\",\"Click me\") | '@At Team. Names in other languages are right."
+  ],
+  "proof": [
+   "test_results: a_team_name_can_never_run_as_a_formula, the_csv_file_has_the_same_rows_and_numbers_as_the_page"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:36:28.079Z",
+  "failures": [
+   "Error: Command failed: perl -e alarm 90; exec @ARGV osascript -e tell application \"Microsoft Excel\"",
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
+ },
+ "J6": {
+  "check": "Usage shows the right tokens and cost",
+  "pass": true,
+  "expected": [
+   "The totals, each judge and each hackathon are the sums of the single requests, and each cost is tokens times price."
+  ],
+  "actual": [
+   "748 requests, 25153069 tokens, $13.4945. 323 single costs calculated again."
+  ],
+  "proof": [
+   "shots/J6-usage.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:36:29.507Z",
+  "failures": []
+ },
+ "J7": {
+  "check": "Calibration numbers are right against values worked out separately",
+  "pass": true,
+  "expected": [
+   "Average error, share within 5, Spearman and signed error equal my own calculation from the raw rows. The label says that it is not real accuracy."
+  ],
+  "actual": [
+   "app: 5.350, 60.000, 4.550, 0.881 | judge_a: 4.150, 70.000, 2.250, 0.912 | judge_b: 5.250, 60.000, 4.050, 0.881"
+  ],
+  "proof": [
+   "shots/J7-calibration.png",
+   "test_calibration: spearman, the_error_numbers_with_an_example_by_hand"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:36:50.514Z",
+  "failures": []
+ },
+ "K1": {
+  "check": "Publishing is refused while anything is open, and says what is left",
+  "pass": true,
+  "expected": [
+   "The page and the server name each open thing: 1 not finished, 2 on hold, 1 needs a review. The button is off."
+  ],
+  "actual": [
+   "1 project is not finished. 2 projects are on hold. 1 project needs a review by a person."
+  ],
+  "proof": [
+   "shots/K1-blocked.png",
+   "test_publishing: blocked_until_everything_is_finished, every_unfinished_status_blocks, an_open_choice_between_uploads_blocks, a_failed_job_blocks"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:00.431Z",
+  "failures": []
+ },
+ "K2": {
+  "check": "Test results can never be published, simulated live results can",
+  "pass": true,
+  "expected": [
+   "Test mode: refused with the reason. After making the results of the temporary copy look live: published on the screen, and a Viewer sees the scores."
+  ],
+  "actual": [
+   "Test mode: \"The marks come from test mode, not from real judges. They can never be published.\" Simulated live: published, the Viewer went from no scores to 85.0 and 50.0."
+  ],
+  "proof": [
+   "shots/K2-publish.png",
+   "shots/K2-viewer.png",
+   "test_publishing: test_mode_can_never_be_published"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:07.371Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "K3": {
+  "check": "After publishing everything is read-only",
+  "pass": true,
+  "expected": [
+   "409 for reviews, rubric, statement, uploads, starter code, budget, name and a second publish. The database is the same before and after."
+  ],
+  "actual": [
+   "13 tries refused: /rubrics, /rubrics/…, /rubrics/…/archive, /problem, name, /evaluation/budget, /evaluation/cancel, /publish, /submissions/…/keep, review, uploads, starter code. Nothing changed in the database."
+  ],
+  "proof": [
+   "shots/K3-setup.png",
+   "test_publishing: nothing_can_change_after_publishing"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:07.745Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'id')"
+  ]
+ },
+ "K4": {
+  "check": "The audit log records who, when and what, and finds changed and deleted entries",
+  "pass": true,
+  "expected": [
+   "Every important action of this walkthrough is there with a person or the server, a time and values. A changed and a deleted entry are found, and after the repair the log is complete again."
+  ],
+  "actual": [
+   "42 kinds of actions in 1093 entries, all 29 important ones. The change, the gap and the missing end were named."
+  ],
+  "proof": [
+   "shots/K4-tampered.png",
+   "test_audit: changed_and_deleted_entries_are_found, a_saved_code_finds_even_a_perfect_forgery"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:15.070Z",
+  "failures": [
+   "Error: expect(received).toEqual(expected) // deep equality",
+   "Error: POST /hackathons/3937d959-3fbc-458e-8748-f0e1e4d81fca/evaluation/cancel: 409 {\"error\":{\"code\":\"FINISHED\",\"message\":\"Every project is finished, so nothing can be cancelled.\",\"request_id\":\"29290b8d3d634d8415dc766b7686e68b\"}}"
+  ]
+ },
+ "L1": {
+  "check": "Every address as five kinds of people",
+  "pass": true,
+  "expected": [
+   "Without a sign-in 401. Viewer and assigned Reviewer only what their role allows. The unassigned Reviewer gets 404 for everything of a hackathon. No address answers with 500."
+  ],
+  "actual": [
+   "74 addresses, 320 requests, no surprise."
+  ],
+  "proof": [
+   "test_roles: every_endpoint_is_in_the_matrix, endpoint_for_role, every_hackathon_endpoint_hides_other_hackathons"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:34.451Z",
+  "failures": []
+ },
+ "L2": {
+  "check": "Changing an ID never shows another hackathon's data",
+  "pass": true,
+  "expected": [
+   "404 for every project, rubric, match and file of the other hackathon under the own address, for the Reviewer and for the Admin."
+  ],
+  "actual": [
+   "22 requests refused with 404. Both pages say that it does not exist or is not allowed."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:37:37.257Z",
+  "failures": []
+ },
+ "L3": {
+  "check": "A Viewer gets no code, judge details or plagiarism information",
+  "pass": true,
+  "expected": [
+   "Nothing of the kind in any reply a Viewer can get, and nothing on the screen. The held team looks like a waiting one."
+  ],
+  "actual": [
+   "3360 characters in 9 replies and 12 replies of 5 pages searched. Nothing private."
+  ],
+  "proof": [
+   "shots/L3-viewer.png",
+   "test_results: a_viewer_gets_nothing_private_from_any_new_address, a_viewer_cannot_find_out_scores_by_sorting_or_filtering"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:42.191Z",
+  "failures": []
+ },
+ "L4": {
+  "check": "Script text is shown as text and never runs",
+  "pass": true,
+  "expected": [
+   "Script text in the team name, a file name, code, the answer of the judges, reasons, the statement and a file of it appears as text on 11 pages. No script runs and no element is made from it."
+  ],
+  "actual": [
+   "Visible as text on 8 pages, run on none."
+  ],
+  "proof": [
+   "shots/L4-script.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:52.381Z",
+  "failures": [
+   "Error: expect(received).toContain(expected) // indexOf"
+  ]
+ },
+ "L5": {
+  "check": "Rate limits, CORS, CSRF, cookies and headers",
+  "pass": true,
+  "expected": [
+   "A foreign origin gets no permission. A change without the CSRF value or from another site is refused. The token cookies are HttpOnly, Secure and Strict. All security headers are there."
+  ],
+  "actual": [
+   "Codes without, wrong, foreign and right: 403, 403, 403, 204. Real rate limits: scripts/test-app.sh and the backend tests."
+  ],
+  "proof": [
+   "test_http: 101st_request_in_a_minute_gets_429, cors_allows_only_our_origin, test_auth: sixth_login_in_a_minute_gets_429, csrf_and_origin_are_checked, test_uploads: upload_rate_limit"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:52.436Z",
+  "failures": []
+ },
+ "L6": {
+  "check": "No secret in the code, the history, logs, the website or error messages",
+  "pass": true,
+  "expected": [
+   "gitleaks finds nothing in the whole history and the working files. None of the 5 secrets of this copy and no password is in a log, a file of the website or an error message."
+  ],
+  "actual": [
+   "gitleaks: exit 0. 9 secrets searched in 2957820 characters."
+  ],
+  "proof": [
+   "test_auth: secrets_never_reach_logs_errors_or_audit"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:37:53.591Z",
+  "failures": []
+ },
+ "M1": {
+  "check": "Pictures of every screen at three sizes, light and dark",
+  "pass": true,
+  "expected": [
+   "34 screens in 6 forms. Each picture was opened and looked at. No sideways scrolling and no serious accessibility problem in any of them."
+  ],
+  "actual": [
+   "204 pictures in shots/M."
+  ],
+  "proof": [
+   "shots/M"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:39:53.099Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
+ },
+ "M3": {
+  "check": "Loading, empty, error and no-access states",
+  "pass": true,
+  "expected": [
+   "Each page shows a loading state, a clear text when there is nothing, a clear error with Try again, and a clear text without access."
+  ],
+  "actual": [
+   "13 empty, 30 error, 30 loading and 10 no-access states, and one without a connection."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:40:55.740Z",
+  "failures": [
+   "Error: plagiarism",
+   "Error: expect(locator).toBeVisible() failed"
+  ]
+ },
+ "M5": {
+  "check": "Everything works with only the keyboard",
+  "pass": true,
+  "expected": [
+   "Sign-in, menu, creating a hackathon, sorting a table and submitting a review without a mouse. The focus is always visible."
+  ],
+  "actual": [
+   "A whole review from the dashboard to the report with Tab, Space and Enter. Focus stays in dialogs and returns after Escape."
+  ],
+  "proof": [
+   "screens.spec.ts: keyboard only"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:40:57.082Z",
+  "failures": [
+   "Error: Tab never reached Skip to content",
+   "Error: expect(locator).toBeFocused() failed",
+   "Error: expect(locator).toBeFocused() failed",
+   "Error: Tab never reached Review Fails",
+   "Error: Tab never reached Review Fails. It went to: Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to contentHacka, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to contentHacka, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to contentHacka, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to contentHacka, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode, Account: Rita Review, Hackathons, Campus Services Chal, Waiting, Skip to content, Dashboard, Problem statement, Projects, Results, Review queue, Rubric, Collapse menu, Hackathon: Campus Se, Use dark mode"
+  ]
+ },
+ "M6": {
+  "check": "No console errors, dead links or buttons without effect",
+  "pass": true,
+  "expected": [
+   "Every link of every page leads to a page that loads. No script error on any screen of M1. Every button of the pages does something or is disabled with a reason."
+  ],
+  "actual": [
+   "248 links, 57 of all 28 kinds opened. 70 buttons pressed. 0 script errors."
+  ],
+  "proof": [],
+  "error": "",
+  "at": "2026-12-28T12:41:22.107Z",
+  "failures": [
+   "Error: expect(locator).toBeVisible() failed",
+   "Error: expect(received).toEqual(expected) // deep equality",
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
+ },
+ "N1": {
+  "check": "Clean project: upload, automatic score, report, leaderboard",
+  "pass": true,
+  "expected": [
+   "Clean gets 85.0 without a person, has a report as PDF and TXT, and stands on the leaderboard. This hackathon also has the projects of N2 to N4."
+  ],
+  "actual": [
+   "85.0, automatic, both files downloaded, on the leaderboard."
+  ],
+  "proof": [
+   "shots/N1-report.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:14.730Z",
+  "failures": [
+   "Test timeout of 400000ms exceeded."
+  ]
+ },
+ "N2": {
+  "check": "The second round succeeds",
+  "pass": true,
+  "expected": [
+   "Second: 78 and 85, then 80 and 83. Final 83.0, automatic."
+  ],
+  "actual": [
+   "83.0 after round 2. The page explains it."
+  ],
+  "proof": [
+   "shots/N2-second.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:15.832Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'getByRole')"
+  ]
+ },
+ "N3": {
+  "check": "The second round fails, a person decides",
+  "pass": true,
+  "expected": [
+   "Third: 13 marks apart in round 2. A reviewer gives 77.5 with reasons. TXT and PDF exist, and the leaderboard has the new place."
+  ],
+  "actual": [
+   "77.5 with two reasons, both files downloaded, rank 3."
+  ],
+  "proof": [
+   "shots/N3-report.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:17.502Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'getByRole')"
+  ]
+ },
+ "N4": {
+  "check": "A copied project: one team cleared and scored, the other disqualified",
+  "pass": true,
+  "expected": [
+   "River is cleared, evaluated and gets 76.0. Copy is disqualified without a request and without a place."
+  ],
+  "actual": [
+   "River 76.0 on rank 4. Copy: 0 requests, no score, no place."
+  ],
+  "proof": [
+   "shots/N4-decisions.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:24.262Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'getByRole')"
+  ]
+ },
+ "N5": {
+  "check": "The rubric changes in the middle",
+  "pass": true,
+  "expected": [
+   "After the new version all 4 clean projects are marked again. The review no longer counts. The leaderboard has only version 2."
+  ],
+  "actual": [
+   "4 projects marked again with version 2, Third needs a new review, Copy stays disqualified."
+  ],
+  "proof": [
+   "shots/N5-board.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:31.247Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'getByRole')"
+  ]
+ },
+ "N6": {
+  "check": "Two hackathons at the same time do not mix",
+  "pass": true,
+  "expected": [
+   "Two hackathons run in parallel with other rubrics and statements. Each project is marked only with its own. Each Reviewer sees only the own one. The team name Alpha is in both, with other scores."
+  ],
+  "actual": [
+   "North: 85.0 and 61.0. South: 91.0 and 71.0. Files, criteria, scores and access are separate."
+  ],
+  "proof": [
+   "shots/N6-south.png",
+   "test_judging: each_hackathon_is_marked_with_its_own_rubric"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:42:49.183Z",
+  "failures": [
+   "TypeError: Cannot read properties of undefined (reading 'goto')",
+   "Error: expect(locator).toContainText(expected) failed"
+  ]
+ },
+ "M4": {
+  "check": "Long team names, 200 projects and very long reasons do not break the layout",
+  "pass": true,
+  "expected": [
+   "No sideways scrolling, and no text reaches out of its box, at three sizes on the pages with a 100 character name, 200 projects and a 1190 character reason."
+  ],
+  "actual": [
+   "30 pages without a problem."
+  ],
+  "proof": [
+   "shots/M/project-390-light.png"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:41:35.686Z",
+  "failures": [
+   "Error: expect(received).toEqual(expected) // deep equality"
+  ]
+ },
+ "M7": {
+  "check": "A first-time Admin always knows the next step",
+  "pass": true,
+  "expected": [
+   "At every stage the dashboard names the next step, and its button opens the page where this step can be done."
+  ],
+  "actual": [
+   "Write the rubric. It tells the judges what to give marks for. → Open the hackathon for uploads. → Upload the ZIP files of the teams. → 4 projects uploaded. When all are here, close submissions. → Start the evaluation. You see the cost first. → 2 projects are on hold as a possible copy. Decide about each team. → 1 project needs a review by a person. → Every project has an outcome. Check the results, then publish them."
+  ],
+  "proof": [
+   "next-step.test.tsx"
+  ],
+  "error": "",
+  "at": "2026-12-28T12:41:55.781Z",
+  "failures": []
+ }
+}

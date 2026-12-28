@@ -72,8 +72,16 @@ export async function api<T>(method: string, path: string, body?: unknown, reply
   return (await response[reply]()) as T;
 }
 
+/** For replies that come from the web server in front of the app, which knows no messages of ours. */
+const PLAIN: Record<number, string> = {
+  413: "This file is too large. A team project can have at most 100 MB, a file for the problem statement 20 MB.",
+  502: "The server is starting or not available. Wait a moment and try again.",
+  503: "The server is starting or not available. Wait a moment and try again.",
+  504: "The server took too long to answer. Wait a moment and try again.",
+};
+
 function toError(status: number, body?: { error?: { code?: string; message?: string; request_id?: string } }) {
-  const { code = "REQUEST_FAILED", message = "The server could not complete this. Please try again.", request_id } = body?.error ?? {};
+  const { code = "REQUEST_FAILED", message = PLAIN[status] ?? "The server could not complete this. Please try again.", request_id } = body?.error ?? {};
   return new ApiError(status, code, message, request_id);
 }
 

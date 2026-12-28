@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
 import { Dialog as Radix } from "radix-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { giveFocusBack } from "@/lib/focus";
 
 interface Props {
   open: boolean;
@@ -17,12 +18,17 @@ interface Props {
 }
 
 export function Dialog({ open, onOpenChange, title, description, children, footer, side = "center", wide }: Props) {
+  // Most dialogs are opened by our own code, so Radix does not know where the focus was before.
+  // This runs before the content exists, so a field with autoFocus has not taken the focus yet.
+  const opener = useRef<Element | null>(null);
+  useLayoutEffect(() => { if (open) opener.current = document.activeElement; }, [open]);
   return (
     <Radix.Root open={open} onOpenChange={onOpenChange}>
       <Radix.Portal>
         {/* Not Radix.Overlay: it adds an inline <style>, which our security policy blocks. */}
         <div aria-hidden data-dialog-backdrop className="fixed inset-0 z-40 bg-overlay" />
         <Radix.Content
+          onCloseAutoFocus={(event) => giveFocusBack(event, opener.current)}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
             "fixed z-50 bg-surface shadow-pop",

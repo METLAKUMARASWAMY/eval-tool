@@ -28,13 +28,13 @@ function Message({ icon: Icon, title, children, action, alert, page }: { icon: L
   );
 }
 
-export const EmptyState = ({ title, children, action, icon = Info }: { title: string; children: ReactNode; action?: ReactNode; icon?: LucideIcon }) => (
-  <Message icon={icon} title={title} action={action}>{children}</Message>
+export const EmptyState = ({ title, children, action, icon = Info, page }: { title: string; children: ReactNode; action?: ReactNode; icon?: LucideIcon; page?: boolean }) => (
+  <Message page={page} icon={icon} title={title} action={action}>{children}</Message>
 );
 
-export function ErrorState({ message, reference, onRetry }: { message: string; reference?: string; onRetry: () => void }) {
+export function ErrorState({ message, reference, page, onRetry }: { message: string; reference?: string; page?: boolean; onRetry: () => void }) {
   return (
-    <Message alert icon={CircleAlert} title="This did not load" action={<Button onClick={onRetry}><RotateCw aria-hidden />Try again</Button>}>
+    <Message page={page} alert icon={CircleAlert} title="This did not load" action={<Button onClick={onRetry}><RotateCw aria-hidden />Try again</Button>}>
       {message}
       {reference && <span className="mt-1 block text-xs">Reference for support: <code className="font-mono">{reference.slice(0, 8)}</code></span>}
     </Message>

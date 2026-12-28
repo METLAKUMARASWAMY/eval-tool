@@ -32,3 +32,10 @@ it("shows the server's plain message, and a friendly one when offline", async ()
   fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   await expect(api("GET", "/x")).rejects.toBeInstanceOf(ApiError);
 });
+
+it("explains the replies of the web server, which have no message of ours", async () => {
+  for (const [status, message] of [[413, /too large/], [502, /not available/], [503, /not available/], [504, /too long/]] as const) {
+    fetchMock.mockResolvedValueOnce(new Response("<html></html>", { status }));
+    await expect(api("GET", "/x")).rejects.toMatchObject({ status, message: expect.stringMatching(message) });
+  }
+});

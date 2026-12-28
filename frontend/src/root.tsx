@@ -20,7 +20,8 @@ export function createClient(): QueryClient {
   const client = new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
-    defaultOptions: { queries: { retry: (count, error) => count < 1 && !isSignedOut(error) } },
+    // "always": without a connection a request fails at once and says so, instead of waiting silently.
+    defaultOptions: { mutations: { networkMode: "always" }, queries: { networkMode: "always", retry: (count, error) => count < 1 && !isSignedOut(error) } },
   });
   return client;
 }
@@ -28,7 +29,7 @@ export function createClient(): QueryClient {
 /** Instead of the router's own page, which shows technical details to everybody. */
 export const Crashed = () => (
   <main className="mx-auto max-w-xl pt-24">
-    <EmptyState icon={CircleAlert} title="This page stopped working" action={<span className="flex gap-2"><Button variant="primary" onClick={() => window.location.reload()}>Load it again</Button><Button asChild><a href="/">Go to the start page</a></Button></span>}>
+    <EmptyState page icon={CircleAlert} title="This page stopped working" action={<span className="flex gap-2"><Button variant="primary" onClick={() => window.location.reload()}>Load it again</Button><Button asChild><a href="/">Go to the start page</a></Button></span>}>
       Your saved work is safe. If it happens again, tell the person who runs the server what you did.
     </EmptyState>
   </main>
@@ -37,7 +38,7 @@ export const Crashed = () => (
 export function Root() {
   const me = useMe();
   if (me.isPending) return <main className="mx-auto max-w-xl pt-24"><LoadingRows label="Opening the app" /></main>;
-  if (me.isError) return <main className="pt-24"><ErrorState message={me.error.message} onRetry={() => me.refetch()} /></main>;
+  if (me.isError) return <main className="pt-24"><ErrorState page message={me.error.message} onRetry={() => me.refetch()} /></main>;
   if (!me.data) return <LoginPage />;
   return me.data.must_change_password ? <ChoosePasswordPage /> : <AppRoutes me={me.data} />;
 }

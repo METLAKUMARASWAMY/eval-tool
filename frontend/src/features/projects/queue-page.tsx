@@ -21,7 +21,7 @@ export function QueuePage() {
   const retry = useChange(hackathon.id, (job: number) => api("POST", `/queue/jobs/${job}/retry`));
   const error = pause.error ?? retry.error;
   return (
-    <Loaded query={queue} label="Loading the queue">
+    <Loaded query={queue} label="Loading the queue" page>
       {(data) => (
         <>
           <PageHeader title="Queue" description="Work the server does by itself. This page updates every few seconds."

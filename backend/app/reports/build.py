@@ -178,7 +178,7 @@ def full(facts: ReportFacts, status: str, note: str | None = None) -> Report:
             Paragraph(text=facts.justification or ""),
             Facts(rows=[("Reviewer", facts.reviewer or ""), ("Reviewed", _date(facts.date))]),
         ]
-        return Report(title=f"Review report: {facts.team}", blocks=blocks)
+        return Report(title=f"Review report: {facts.team}", blocks=blocks, decided_at=facts.date)
     judge = facts.started_from.value
     blocks += [
         Heading(text="How the score was decided"),
@@ -192,7 +192,7 @@ def full(facts: ReportFacts, status: str, note: str | None = None) -> Report:
         Heading(text="Final score"),
         Paragraph(text=f"{_mark(facts.final_score)} of 100", strong=True),
     ]
-    return Report(title=f"Score report: {facts.team}", blocks=blocks)
+    return Report(title=f"Score report: {facts.team}", blocks=blocks, decided_at=facts.date)
 
 
 def _advice(facts: ReportFacts, c: CriterionFacts) -> Items | None:
@@ -241,4 +241,4 @@ def for_team(facts: ReportFacts, published: bool) -> Report:
         blocks += advice
     else:
         blocks.append(Paragraph(text="There are no more suggestions for this project."))
-    return Report(title=f"Results for {facts.team}", blocks=blocks)
+    return Report(title=f"Results for {facts.team}", blocks=blocks, decided_at=facts.date)

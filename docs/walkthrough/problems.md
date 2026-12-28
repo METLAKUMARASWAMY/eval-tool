@@ -1,0 +1,31 @@
+## Problems found and fixed
+
+Each problem has a test, so that it cannot come back unseen.
+
+| No. | Found in | Problem | What changed | Test |
+|---|---|---|---|---|
+| 1 | A3 | A person could not change their own password after the first sign-in. | "Change password" in the account menu. Other browsers are signed out. | A3, `auth.test.tsx` |
+| 2 | A4 | After an expired session and a reload, the sign-in page did not say why. | The page now says that the session has ended. | A4, `auth.test.tsx` |
+| 3 | A5 | With more than 25 accounts, one account was hard to find. | Search by name or email on Accounts. | A5, `test_uploads.py` |
+| 4 | A6 | Two Admins could turn each other off at the same moment. | These changes now run one after the other, and the second one is refused. | A6, `test_auth.py` |
+| 5 | B4, D2 | A file above the size limit of the web server gave a message without an explanation. | Plain messages for "too large", "not available" and "took too long". | D2, `api.test.ts` |
+| 6 | F10 | The evaluation could be paused, but not cancelled. MASTER_PROMPT.md does not mention cancelling, the test file does. | "Cancel evaluation". Finished results stay, and the rest can be started again with the same judges and rules. | F10, `test_judging.py` |
+| 7 | F | The fake judge server kept every request and slowly filled its memory. | It keeps the newest 100. | F4 |
+| 8 | G15 | After the API was created again with other settings, the web server still used its old address. Every request failed until a restart. | The web server asks for the address again every 5 seconds. | G15 |
+| 9 | G16 | When no judge marked a project and a person decided, the project page did not explain the score. | The page says that a person decided, and why. | G16 |
+| 10 | I1 | Two downloads of the same PDF were not the same file, because each had the time of the download inside. | The PDF has the date of the decision. | I1, `test_reports.py` |
+| 11 | M3 | Full-page messages such as "Not found" had no main heading for screen readers. | They have one. | M3 |
+| 12 | M5 | After closing a dialog, the keyboard focus was lost. | It goes back to the button that opened the dialog. | M5, `auth.test.tsx` |
+| 13 | M3 | Without a connection, signing in seemed to do nothing. | The page says at once that the server cannot be reached. | M3 |
+| 14 | M7 | A first-time Admin did not see what to do next. | "Next step" on the dashboard, with a link. | M7, `next-step.test.tsx` |
+| 15 | M2 | The Projects table was wider than its box on a tablet and a phone. | Notes stand below the team name on small screens. | M4 |
+| 16 | M2 | After fix 15, long notes lay over the status on a phone. The check in M4 did not see it, only the picture did. | The notes wrap, and M4 now finds text that lies over the next column. | M4 |
+| 17 | M2 | The column "Reviewer's reason" of the report was cut off on a tablet and a phone. | On small screens the reasons stand below the table. | M4 |
+| 18 | M2 | Projects could say "Failed" where Results and the dashboard did not. | All use the same rule. | `status.test.tsx` |
+| 19 | F10 | All projects were marked first, and only then were the judges compared for any of them. No score was finished until the very end, and an early cancel left nothing finished. | A project that has begun is finished first, with round 2, before the next one begins. | F10, `test_judging.py` |
+| 20 | F10 | If the last project finished at the moment of a cancel, the dashboard said "Start the evaluation", but there was nothing to start. | The server refuses to cancel a finished evaluation. "Next step" and the Queue page also handle the case that nothing is left. | F10, `next-step.test.tsx`, `test_judging.py` |
+| 21 | Full suite | Right after the check for copies, the Setup page could still show the time before it. Removing or replacing the starter code then compared all projects again **without asking**, and that can take scores back. | The server refuses until the Admin has confirmed, and both places on the Setup page then ask. | E6, `starter.test.tsx`, `problem.test.tsx`, `test_problem.py`, `problem.spec.ts` |
+| 22 | Full suite | A menu, dialog or field opened right after closing another one could close or lose the focus, because the app gave the focus back a moment too late. A test with quick keys failed in 11 of 40 runs. The first fix covered only dialogs; menus had the same fault. | Menus and dialogs share one rule: the focus goes back only if nothing else has it by then. | `screens.spec.ts` (40 runs each, also with a delay) |
+
+Some tests of this walkthrough had mistakes of their own, for example a wrong button name. They were corrected.
+No expected result was changed and no check was weakened.

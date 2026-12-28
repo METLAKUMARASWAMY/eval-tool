@@ -77,7 +77,7 @@ export function ProblemPage() {
   const problem = useHackathonData<Problem>(hackathon.id, "/problem");
   const staff = me.role !== "VIEWER";
   return (
-    <Loaded query={problem} label="Loading the problem statement">
+    <Loaded query={problem} label="Loading the problem statement" page>
       {(data) => {
         const old = data.versions?.filter((v) => !v.is_current) ?? [];
         return (

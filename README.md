@@ -19,7 +19,7 @@ Stop with `docker compose down`. Your data stays. Adding `-v` deletes the databa
 
 The first build downloads the judges' public tokenizer files (39 MB) and open fonts for the PDF reports. Both have fixed versions and are checked by hash. No key is needed.
 
-**Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps.
+**Try it:** [samples/README.md](samples/README.md) has small ZIP files and simple steps. Or run `./scripts/add-demo.sh`: it adds the hackathon "DEMO - sample data" with every kind of result. It works only with the fake judges and never in production.
 
 ## Settings
 
@@ -63,7 +63,7 @@ Admins can check this on the **Calibration** page. Add at least 10 past projects
 | Reviewer | View and review projects and download full reports, only in assigned hackathons |
 | Viewer | See the dashboard, teams and statuses, and after publishing scores and the leaderboard, only in assigned hackathons |
 
-There is no sign-up. Admins create accounts on the **Accounts** page with a temporary password that must be changed at first sign-in.
+There is no sign-up. Admins create accounts on the **Accounts** page with a temporary password that must be changed at first sign-in. Later everybody can change their own password in the account menu, at the top right.
 
 ## Production
 
@@ -80,6 +80,7 @@ HTTP is redirected to HTTPS. API docs, source maps and the design preview are le
 | Backend tests on a throwaway PostgreSQL | `./scripts/test-backend.sh` |
 | Frontend tests | `cd frontend && npm ci && npm test` |
 | Whole app: browser, accessibility, sign-in and outside security checks. Uses a temporary copy with its own user and database, and deletes it afterwards | `cd frontend && npx playwright install chromium`, then `./scripts/test-app.sh` |
+| The full walkthrough of docs/walkthrough/RESULTS.md, on a temporary copy at port 8090 | `./scripts/walkthrough.sh up`, then `test`, then `./scripts/walkthrough-report.py`, then `down` |
 | Outside security checks on a running copy (uses up the login limit for a minute) | `./scripts/smoke-test.sh http://localhost:8088` |
 | Similarity of partly copied and unrelated projects | `./scripts/measure-similarity.sh` |
 | Secret scan of all Git history | `./scripts/scan-secrets.sh history` |

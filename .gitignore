@@ -39,3 +39,6 @@ playwright-report/
 
 # Made by tools/get_fonts.py
 /backend/fonts/
+
+# Pictures of the walkthrough. About 50 MB, made again by scripts/walkthrough.sh
+/docs/walkthrough/shots/

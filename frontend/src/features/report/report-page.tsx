@@ -33,7 +33,7 @@ export function ReportPage() {
   // Without a current review, the newest report can still be the one of an automatic score.
   const choices = [...(current ? [] : [{ value: "", label: "Current" }]), ...all.map((r) => ({ value: r === current ? "" : String(r.version), label: `Version ${r.version}, ${formatDate(r.created_at)}${r === current ? "" : ", old"}` }))];
   return (
-    <Loaded query={report} label="Loading the report">
+    <Loaded query={report} label="Loading the report" page>
       {(data) => (
         <>
           <PageHeader title={data.title} action={

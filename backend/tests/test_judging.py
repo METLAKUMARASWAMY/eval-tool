@@ -590,3 +590,83 @@ def test_marks_always_come_in_the_order_of_the_rubric(evaluated, superuser):
     wanted = [c["id"] for c in result["criteria"]]
     for run in result["rounds"][0]["judges"].values():
         assert [s["criterion_id"] for s in run["scores"]] == wanted
+
+
+def test_cancel_keeps_results_and_can_be_started_again(event, llm, work, configure):
+    one = event()
+    ids = {w: one.upload(w, scripted(w, "A=82 B=85")) for w in ("ant", "bee", "cat")}
+    far = one.upload("far", scripted("far", "A=70,80 B=85,83"))
+    one.close()
+    original, calls = llm.reply, []
+
+    def cancel_during_round_one_of_far(request):
+        if "far_1(" in request["messages"][1]["content"]:
+            calls.append(request)
+            if calls[0] is request:  # Both judges ask at the same moment.
+                cancelled.append(one.admin.post(f"{one.base}/evaluation/cancel").json())
+        return original(request)
+
+    cancelled: list = []
+    llm.reply = cancel_during_round_one_of_far
+    one.start()
+    assert cancelled[0]["started_at"] is None
+    before = len(llm.requests)
+    work()
+    assert len(llm.requests) == before  # Nothing more is sent.
+    states = {t: one.project(i)["status"] for t, i in {**ids, "far": far}.items()}
+    assert set(states.values()) <= {"AUTO_FINALISED", "QUEUED"} and states["far"] == "QUEUED"
+    assert "not finished" in " ".join(one.admin.get(f"{one.base}/publish").json()["blockers"])
+    assert one.admin.post(f"{one.base}/evaluation/cancel").status_code == 409  # Only once.
+    # Other rules in the settings now do not change the rules of this hackathon.
+    configure("reevaluation_round", False)
+    assert one.start().status_code == 200
+    assert one.project(far)["score"] == 83.0  # It went on with round 2 and kept round 1.
+    assert [r["round"] for r in one.result(far)["rounds"]] == [1, 2]
+    assert len(llm.requests) == 3 * 2 + 4
+    log = one.admin.get("/audit?action=EVALUATION_CANCELLED").json()
+    assert log["total"] == 1
+
+
+def test_a_project_is_finished_before_the_next_one_begins(event, superuser):
+    one = event()
+    for word, script in (("ant", "A=82 B=85"), ("bee", "A=78,80 B=85,83"), ("cat", "A=82 B=85")):
+        one.upload(word, scripted(word, script))
+    one.close()
+    one.start()
+    query = (
+        "SELECT s.team_name, j.kind, j.round FROM jobs j JOIN submissions s"
+        " ON s.id = j.submission_id WHERE j.kind IN ('EVALUATE', 'VERIFY') ORDER BY j.started_at"
+    )
+    with superuser.connect() as db:
+        rows = db.execute(text(query)).all()
+    assert [f"{team} {kind} {number}" for team, kind, number in rows] == [
+        "ant EVALUATE 1", "ant VERIFY 1",
+        "bee EVALUATE 1", "bee VERIFY 1", "bee EVALUATE 2", "bee VERIFY 2",
+        "cat EVALUATE 1", "cat VERIFY 1",
+    ]  # fmt: skip
+
+
+def test_a_finished_evaluation_cannot_be_cancelled(event):
+    one = event()
+    ant = one.upload("ant", scripted("ant", "A=82 B=85"))
+    one.close()
+    one.start()
+    reply = one.admin.post(f"{one.base}/evaluation/cancel")
+    assert (reply.status_code, reply.json()["error"]["code"]) == (409, "FINISHED")
+    assert one.admin.get(f"{one.base}/evaluation").json()["started_at"] is not None
+    assert one.project(ant)["status"] == "AUTO_FINALISED"
+
+
+def test_after_a_cancel_other_judges_cannot_go_on(event, configure):
+    one = event()
+    for word in ("ant", "bee"):
+        one.upload(word, scripted(word, "A=82 B=85"))
+    one.close()
+    one.start()
+    late = one.admin.upload(one.id, "late", scripted("late", ""), query="?late=true").json()["id"]
+    assert one.admin.post(f"{one.base}/evaluation/cancel").status_code == 200
+    one.work()
+    assert one.project(late)["status"] == "QUEUED"
+    configure("judge_a_model", "other/model")
+    reply = one.admin.post(f"{one.base}/evaluation", {"projects": 1})
+    assert (reply.status_code, reply.json()["error"]["code"]) == (409, "JUDGES_CHANGED")

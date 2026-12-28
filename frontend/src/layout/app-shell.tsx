@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, CircleUser, LogOut, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleUser, KeyRound, LogOut, Menu as MenuIcon, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { setDark, useDark } from "@/lib/theme";
 export interface ShellProps {
   user: { name: string; role: Role };
   onSignOut: () => void;
+  onChangePassword?: () => void;
   navGroups?: { label?: string; items: (NavItem & { href: string })[] }[];
   hackathons?: { items: { id: string; name: string }[]; currentId: string; onSelect: (id: string) => void };
   search?: { id: string; label: string; detail: string; href: string }[];
@@ -92,7 +93,7 @@ function TeamSearch({ items }: { items: NonNullable<ShellProps["search"]> }) {
   );
 }
 
-export function AppShell({ user, onSignOut, navGroups, hackathons, search, crumbs, banner, children }: ShellProps) {
+export function AppShell({ user, onSignOut, onChangePassword, navGroups, hackathons, search, crumbs, banner, children }: ShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const dark = useDark();
@@ -151,6 +152,7 @@ export function AppShell({ user, onSignOut, navGroups, hackathons, search, crumb
                 <p className="text-[13px] text-muted">{ROLE_LABEL[user.role]}</p>
               </div>
               <MenuSeparator />
+              {onChangePassword && <MenuItem onSelect={onChangePassword}><KeyRound aria-hidden />Change password</MenuItem>}
               <MenuItem onSelect={onSignOut}><LogOut aria-hidden />Sign out</MenuItem>
             </Menu>
           </div>

@@ -150,6 +150,13 @@ test("a problem statement from files, starter code and a change after the start"
     await panel.getByRole("checkbox", { name: /Use as starter code/ }).check({ timeout: 60_000 });
     await panel.getByRole("checkbox", CONFIRM).check();
     await panel.getByRole("button", { name: "Save problem statement" }).click();
+    // New starter code compares all projects again, so the app asks first and changes nothing before the answer.
+    const again = page.getByRole("dialog", { name: "Compare all projects again?" });
+    await expect(again).toBeVisible();
+    await check(page, "problem-starter-from-zip", false);
+    expect((await get("/setup")).starter_state).toBe("NONE");
+    await again.getByRole("button", { name: "Use this starter code" }).click();
+    await expect(again).toHaveCount(0);
     await expect.poll(async () => (await get("/results")).items.map((r: { status: string }) => r.status), { timeout: 60_000 }).toEqual(["QUEUED", "QUEUED"]);
   });
 

@@ -5,7 +5,7 @@ team-river.zip                  a normal project
 team-maple.zip                  another normal project
 team-cedar-renamed-copy.zip     team-river with new file, function and variable names
 team-birch-exact-duplicate.zip  the same file as team-river.zip
-phase3/partly-copied-*.zip      a parking app with 30%, 50% or 70% of its lines from the library app
+phase3/partly-copied-*.zip      a parking app with 30%, 40%, 50% or 70% of its lines from the library app
 phase3/result-*.zip             scripted scores for the fake judges, one ZIP for each kind of result
 phase4/no-source-code.zip       only a text file, so no judge is called and a person decides
 calibration/*.zip               ten past projects for calibration, with scripted scores
@@ -162,9 +162,10 @@ def main() -> int:
     small = corpus()
     (ROOT / "phase3").mkdir(exist_ok=True)
     write("phase3/library-original.zip", small["flask-library"])
-    for share in (30, 50, 70):
+    # The 40% one is for the demo. Its score stays between 40% and 50% also when general code is ignored.
+    for share, seed in {**TYPICAL, 40: 39}.items():
         text, real = partial(
-            blocks(small["flask-library"]), blocks(small["flask-parking"]), share, random.Random(TYPICAL[share])
+            blocks(small["flask-library"]), blocks(small["flask-parking"]), share, random.Random(seed)
         )
         write(f"phase3/partly-copied-{share}.zip", {"app.py": rename_code(text)})
         print(f"     {real:.1f}% of its lines are copied")

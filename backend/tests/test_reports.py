@@ -448,3 +448,13 @@ def test_the_screen_uses_the_same_words_for_reason_codes():
     source = Path(__file__).parents[2] / "frontend/src/features/review/types.ts"
     found = dict(re.findall(r'^  ([A-Z_]+): "(.+)",$', source.read_text(), re.M))
     assert {code: found.get(code) for code in REASON_TEXT} == REASON_TEXT
+
+
+def test_every_download_of_a_report_is_the_same_file(desk):
+    one = desk()
+    assert one.send("EMPTY", [40, 20]).status_code == 201
+    base = f"{one.event.base}/submissions/{one.id}"
+    for path in ("report/pdf", "report/txt", "team-report/pdf"):
+        first = one.event.admin.get(f"{base}/{path}").content
+        time.sleep(1.1)  # A PDF stores its date in whole seconds.
+        assert one.event.admin.get(f"{base}/{path}").content == first

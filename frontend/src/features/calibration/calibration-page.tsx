@@ -127,7 +127,7 @@ export function CalibrationPage() {
   const stop = useChange(hackathon.id, () => api("POST", `${path}/stop`), () => setAsking(null));
   const close = () => { setAsking(null); start.reset(); stop.reset(); };
   return (
-    <Loaded query={query} label="Loading the calibration">
+    <Loaded query={query} label="Loading the calibration" page>
       {(data) => {
         const running = data.runs.find((r) => r.state === "RUNNING");
         const total = running ? running.projects * data.repeats : 0;

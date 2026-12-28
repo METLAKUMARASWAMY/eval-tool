@@ -28,6 +28,8 @@ class ProblemIn(Strict):
     files: Files = Field(default_factory=list)
     # An uploaded ZIP whose code files become the starter code.
     starter_from: UUID | None = None
+    # New starter code after the check means that all projects are compared again.
+    compare_again: bool = False
     # The Admin has read the text. There is no other way to save it.
     confirmed: Literal[True]
     # Needed only after the evaluation has started.

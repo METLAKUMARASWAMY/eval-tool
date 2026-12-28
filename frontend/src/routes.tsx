@@ -4,6 +4,7 @@ import { LoadingRows, NoPermission } from "@/components/ui/states";
 import { Loaded } from "@/components/ui/loaded";
 import { AccountsPage } from "@/features/accounts/accounts-page";
 import { AuditPage } from "@/features/audit/audit-page";
+import { ChangePasswordPage } from "@/features/auth/auth-page";
 import { CalibrationPage } from "@/features/calibration/calibration-page";
 import { CalibrationSetsPage } from "@/features/calibration/sets-page";
 import { type HackathonDetail, useHackathonData, useHackathons } from "@/features/hackathon/data";
@@ -49,6 +50,7 @@ function HackathonShell({ me }: { me: Me }) {
     <AppShell
       user={me}
       onSignOut={() => logout.mutate()}
+      onChangePassword={() => void navigate("/password")}
       navGroups={[
         ...(hackathon.data ? [{ label: calibration ? "This calibration set" : "This hackathon", items: nav.filter((n) => n.roles.includes(me.role)).map((n) => ({ ...n, href: `${base}/${n.path}` })) }] : []),
         ...generalGroups(me.role),
@@ -62,7 +64,7 @@ function HackathonShell({ me }: { me: Me }) {
         ...(page && item && part ? [{ label: "Report" }] : []),
       ]}
     >
-      <Loaded query={hackathon} label="Loading the hackathon">
+      <Loaded query={hackathon} label="Loading the hackathon" page>
         {(data) => ((page && !page.roles.includes(me.role)) || (section === "calibration" && me.role !== "ADMIN") ? <NoPermission /> : <Outlet key={data.id} context={{ me, hackathon: data } satisfies PageContext} />)}
       </Loaded>
     </AppShell>
@@ -75,8 +77,9 @@ const FirstPage = () => <Navigate to={usePage().hackathon.is_calibration ? "cali
 function GeneralShell({ me, page, children }: { me: Me; page?: string; children: ReactNode }) {
   const logout = useLogout();
   const groups = generalGroups(me.role);
+  const navigate = useNavigate();
   return (
-    <AppShell user={me} onSignOut={() => logout.mutate()} crumbs={page ? [{ label: "Hackathons", href: "/" }, { label: page }] : []}
+    <AppShell user={me} onSignOut={() => logout.mutate()} onChangePassword={() => void navigate("/password")} crumbs={page ? [{ label: "Hackathons", href: "/" }, { label: page }] : []}
       navGroups={groups.length ? [{ items: [HOME_NAV] }, ...groups] : undefined}>
       {children}
     </AppShell>
@@ -105,6 +108,7 @@ export function AppRoutes({ me }: { me: Me }) {
         <Route path="rubric" element={<RubricPage />} />
         <Route path="setup" element={<SetupPage />} />
       </Route>
+      <Route path="/password" element={<GeneralShell me={me} page="Change password"><ChangePasswordPage /></GeneralShell>} />
       <Route path="/accounts" element={<GeneralShell me={me} page="Accounts">{me.role === "ADMIN" ? <AccountsPage me={me} /> : <NoPermission />}</GeneralShell>} />
       {([["calibration", "Calibration", <CalibrationSetsPage />], ["usage", "Usage", <Later><UsagePage /></Later>], ["audit", "Audit log", <AuditPage />]] as const).map(([path, title, element]) => (
         <Route key={path} path={`/${path}`} element={<GeneralShell me={me} page={title}>{me.role === "ADMIN" ? element : <NoPermission />}</GeneralShell>} />

@@ -8,7 +8,9 @@ To try a certain case, put a line like this into the README of a project:
     fake-judges: A=78,80 B=85,83
 
 A gives 78 in round 1 and 80 in round 2, B gives 85 and then 83. Instead of a score you can write
-fail (no answer), invalid (broken JSON), cut (cut-off answer) or 82weak (evidence that is wrong).
+fail or 500 (no answer), 429 (too many requests), invalid (broken JSON), cut (cut-off answer),
+missing (a criterion is left out), extra (one too many), over (a mark above its maximum),
+or 82weak (evidence that is wrong).
 Real judges get this line as normal project text and do not know what it means.
 """
 
@@ -19,6 +21,7 @@ import re
 import sys
 import threading
 import time
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -114,12 +117,19 @@ def answer(rubric: list[dict[str, str]], text: str, total: float, weak: bool) ->
     }
 
 
+# About 40 MB with the largest projects, far below the limit of the container.
+KEEP = 100
+
+
 class FakeLlm:
     """Keeps every request, so tests can look at exactly what was sent."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 0, delay: float = 0) -> None:
-        self.requests: list[dict[str, Any]] = []
-        self.headers: list[dict[str, str]] = []
+    def __init__(
+        self, host: str = "127.0.0.1", port: int = 0, delay: float = 0, keep: int = 0
+    ) -> None:
+        # Tests read all of them. The server that runs for days keeps only the newest ones.
+        self.requests: Any = deque(maxlen=keep) if keep else []
+        self.headers: Any = deque(maxlen=keep) if keep else []
         self.script = ""  # Like the line in a README, but the project does not contain it.
         self.codes: list[int] = []  # Tests can put HTTP codes here. They are used up in order.
         fake = self
@@ -140,8 +150,12 @@ class FakeLlm:
                 self.wfile.write(data)
 
             def do_GET(self) -> None:
+                """/requests shows what was sent to the judges. Only our own network can ask."""
+                data = json.dumps(list(fake.requests)).encode() if self.path == "/requests" else b""
                 self.send_response(200)
+                self.send_header("content-length", str(len(data)))
                 self.end_headers()
+                self.wfile.write(data)
 
             def log_message(self, *_: object) -> None:
                 pass
@@ -155,15 +169,28 @@ class FakeLlm:
         judge = "A" if body["model"].startswith("openai/") else "B"
         rubric, text, again = read_prompt(body["messages"])
         value, finish = choose(judge, self.script or text, again), "stop"
-        if value == "fail":
-            return 503, {"error": "test"}
+        if value in ("fail", "500", "429"):
+            return {"fail": 503}.get(value) or int(value), {"error": "test"}
+        if value in ("missing", "extra", "over"):
+            made = answer(rubric, text, 80, False)
+            if value == "missing":
+                made["criteria"].pop()
+            elif value == "extra":
+                made["criteria"].append({**made["criteria"][0], "id": "c99"})
+            else:
+                made["criteria"][0]["score"] = made["criteria"][0]["max"] + 1
+            return 200, self._reply(json.dumps(made), "stop", body)
         if score := SCORE.fullmatch(value):
             content = json.dumps(answer(rubric, text, float(score[1]), bool(score[2])))
         else:
             content = '{"criteria": ['
             finish = "length" if value == "cut" else "stop"
+        return 200, self._reply(content, finish, body)
+
+    @staticmethod
+    def _reply(content: str, finish: str, body: dict[str, Any]) -> dict[str, Any]:
         size = sum(len(m["content"]) for m in body["messages"])
-        return 200, {
+        return {
             "choices": [{"message": {"content": content}, "finish_reason": finish}],
             "usage": {"prompt_tokens": size // 4, "completion_tokens": len(content) // 4},
         }
@@ -174,6 +201,6 @@ class FakeLlm:
 
 
 if __name__ == "__main__":
-    server = FakeLlm("0.0.0.0", 9000, float(os.environ.get("FAKE_LLM_DELAY", "1")))  # noqa: S104
+    server = FakeLlm("0.0.0.0", 9000, float(os.environ.get("FAKE_LLM_DELAY", "1")), KEEP)  # noqa: S104
     sys.stderr.write("fake LLM server is ready\n")
     server.server.serve_forever()

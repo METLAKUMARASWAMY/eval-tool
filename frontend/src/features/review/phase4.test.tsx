@@ -142,7 +142,7 @@ it("similar pairs are shown apart from the matches, without a decision", async (
 describe("accounts", () => {
   const list = { items: [{ ...me("ADMIN"), is_active: true, created_at: "", hackathons: [] }, { id: "u2", name: "Bo", email: "bo@example.com", role: "REVIEWER", is_active: true, must_change_password: false, created_at: "", hackathons: [{ id: "h1", name: "Open Day" }] }], total: 2, page: 1, page_size: 25 };
   beforeEach(() => {
-    answers["GET /users?page=1"] = list;
+    answers["GET /users?page=1&search="] = list;
     answers["GET /hackathons?page_size=100"] = { items: [{ id: "h1", name: "Open Day" }, { id: "h2", name: "Autumn" }], total: 2 };
   });
   it("creates a Reviewer for one hackathon and shows the password once", async () => {

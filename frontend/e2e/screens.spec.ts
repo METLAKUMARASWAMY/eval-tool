@@ -86,3 +86,44 @@ test("keyboard only: menu, search and hackathon switcher", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByText("Health Access Sprint. 41 projects")).toBeVisible();
 });
+
+for (const late of [0, 100]) test(`the focus stays where the person went after closing a menu or dialog, delay ${late} ms`, async ({ page }) => {
+  // Work that the page puts off for a moment can come later, like on a busy computer.
+  await page.addInitScript((wait) => {
+    const real = window.setTimeout;
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => real(run, ms || wait, ...rest)) as typeof window.setTimeout;
+  }, late);
+  await page.goto("/preview/dashboard");
+  const search = page.getByRole("button", { name: "Search teams" }), field = page.getByRole("searchbox", { name: "Team name" });
+  const switcher = page.getByRole("button", { name: /Change hackathon/ }), choice = page.getByRole("menuitemcheckbox");
+  const open = async (button: typeof search) => { await button.focus(); await page.keyboard.press("Enter"); };
+  const close = async (what: typeof search) => { await page.keyboard.press("Escape"); await expect(what).toHaveCount(0); };
+
+  await open(search);
+  await expect(field).toBeFocused();
+  await close(field);
+  await open(switcher); // Right after the dialog.
+  await expect(choice.first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(choice.first()).toBeFocused();
+
+  await close(choice);
+  await open(search); // Right after the menu.
+  await expect(field).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(field).toBeFocused();
+
+  // Without another choice, the focus goes back to the button that opened it.
+  await close(field);
+  await expect(search).toBeFocused();
+  await open(switcher);
+  await expect(choice.first()).toBeFocused();
+  await close(choice);
+  await expect(switcher).toBeFocused();
+  await switcher.click(); // A click on the page closes the menu too, and the focus stays on the page.
+  await expect(choice.first()).toBeVisible();
+  await page.locator("h1").click();
+  await expect(choice).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await expect(page.locator("#content")).toBeFocused();
+});

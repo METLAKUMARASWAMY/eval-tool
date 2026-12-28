@@ -5,6 +5,7 @@ import { Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
 import { toRounds } from "@/features/evaluation/convert";
 import { type ProjectDetail, type Result, useHackathonData } from "@/features/hackathon/data";
+import { flagText } from "@/features/projects/labels";
 import { PackedCode } from "@/features/review/packed-code";
 import type { OpenCode } from "@/features/review/judge-column";
 import { JudgeResults } from "@/features/review/judge-results";
@@ -36,7 +37,8 @@ export function ResultPanel({ project }: { project: ProjectDetail }) {
     <Loaded query={result} label="Loading the evaluation">
       {(data) => {
         const last = data.rounds.at(-1);
-        if (!last && !data.superseded.length) return null;
+        const noJudge = !last && project.score != null;
+        if (!last && !noJudge && !data.superseded.length) return null;
         return (
           <>
             <Panel title="Evaluation" description={data.rubric_version ? `Marked with rubric version ${data.rubric_version}` : undefined}>
@@ -53,6 +55,12 @@ export function ResultPanel({ project }: { project: ProjectDetail }) {
                   <div>
                     {project.score == null ? <p className="font-medium">No score yet. A person has to decide, because:</p> : <p><span className="nums text-3xl font-semibold">{formatMark(project.score)}</span> <span className="text-muted">/ 100, decided by a person, because:</span></p>}
                     <ul className="mt-1 list-disc pl-5">{last.reasons.map((r) => <li key={r}>{REASON_TEXT[r]}</li>)}</ul>
+                  </div>
+                )}
+                {noJudge && (
+                  <div>
+                    <p><span className="nums text-3xl font-semibold">{formatMark(project.score!)}</span> <span className="text-muted">/ 100, decided by a person. No judge marked this project, because:</span></p>
+                    <ul className="mt-1 list-disc pl-5">{project.flags.map((f) => <li key={f}>{flagText(f)}</li>)}</ul>
                   </div>
                 )}
                 {last && (

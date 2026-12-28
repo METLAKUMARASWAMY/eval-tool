@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 // Runs against a started copy of the whole app. See the README.
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "walk/**", // They need their own copy: scripts/walkthrough.sh
   outputDir: "test-results",
   workers: 2,
   reporter: "list",

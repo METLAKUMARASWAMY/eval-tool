@@ -131,6 +131,26 @@ def continue_evaluation(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> 
     return _out(db, hackathon)
 
 
+@router.post("/evaluation/cancel")
+def cancel_evaluation(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> EvaluationOut:
+    """Results so far stay. The projects that still wait can be started again."""
+    _changeable(db, hackathon)
+    if hackathon.is_calibration:
+        raise AppError(409, "CALIBRATION", "Stop this run on its Calibration page.")
+    waiting = evaluation.cancel(db, hackathon)
+    audit.record(
+        db,
+        admin.actor,
+        "EVALUATION_CANCELLED",
+        "hackathon",
+        hackathon.id,
+        hackathon_id=hackathon.id,
+        after={"projects_waiting": waiting},
+    )
+    db.commit()
+    return _out(db, hackathon)
+
+
 @router.put("/evaluation/budget")
 def change_budget(
     body: BudgetIn, hackathon: AdminHackathon, admin: AdminUser, db: Db

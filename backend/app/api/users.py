@@ -3,17 +3,18 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import AdminUser, Db
-from app.core.errors import AppError, forbidden, not_found
+from app.core.errors import AppError, forbidden, not_found, unauthenticated
 from app.core.security import hash_password, password_problem
 from app.models import Hackathon, HackathonMember, Role, User
 from app.schemas.access import HackathonName, UserCreate, UserOut, UserUpdate
 from app.schemas.common import Page
 from app.services import audit, sessions
 
+_ADMIN_LOCK = 4_201_981  # Any fixed number that nothing else uses.
 router = APIRouter(prefix="/users", tags=["users"])
 
 
@@ -43,13 +44,22 @@ def list_users(
     db: Db,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
+    search: Annotated[str, Query(max_length=120)] = "",
 ) -> Page[UserOut]:
+    words = search.strip()
+    found = or_(
+        User.name.icontains(words, autoescape=True), User.email.icontains(words, autoescape=True)
+    )
     rows = db.scalars(
-        select(User).order_by(User.name, User.id).offset((page - 1) * page_size).limit(page_size)
+        select(User)
+        .where(found)
+        .order_by(User.name, User.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
     ).all()
     return Page(
         items=_out(db, rows),
-        total=db.scalar(select(func.count()).select_from(User)) or 0,
+        total=db.scalar(select(func.count()).select_from(User).where(found)) or 0,
         page=page,
         page_size=page_size,
     )
@@ -79,6 +89,13 @@ def create_user(body: UserCreate, admin: AdminUser, db: Db) -> UserOut:
 
 @router.patch("/{user_id}")
 def update_user(user_id: UUID, body: UserUpdate, admin: AdminUser, db: Db) -> UserOut:
+    if body.role is not None or body.is_active is not None:
+        # One after the other, and only by somebody who still is an active Admin. Otherwise two
+        # Admins could turn each other off at the same moment, and nobody would be left.
+        db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _ADMIN_LOCK})
+        db.refresh(admin.user)
+        if not admin.user.is_active or admin.user.role != Role.ADMIN:
+            raise unauthenticated()
     user = db.scalar(select(User).where(User.id == user_id).with_for_update())
     if user is None:
         raise not_found("user")

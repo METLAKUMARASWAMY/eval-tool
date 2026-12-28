@@ -636,7 +636,11 @@ def test_new_starter_code_runs_the_check_again(event, work):
 
     assert set(status().values()) == {"ON_HOLD"}
     found = starter_zip(work, one.admin)
-    finished(one, found["parts"], starter_from=found["id"])
+    # The page may not know yet that the projects were compared. So the server asks.
+    refused = one.admin.put(f"{one.base}/problem", body("Help the city.", starter_from=found["id"]))
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "CONFIRM_COMPARE_AGAIN")
+    assert one.admin.get(f"{one.base}/setup").json()["starter_state"] == "NONE"
+    finished(one, found["parts"], starter_from=found["id"], compare_again=True)
     assert "not finished" in " ".join(one.admin.get(f"{one.base}/queue").json()["blockers"])
     one.work()
     assert status() == {"ant": "QUEUED", "bee": "QUEUED", "River": "ON_HOLD", "Birch": "ON_HOLD"}
@@ -646,7 +650,15 @@ def test_new_starter_code_runs_the_check_again(event, work):
     # Without it, the two teams match again. Their scores are taken back until an Admin decides.
     one.start()
     assert one.project(ids["ant"])["status"] in ("AUTO_FINALISED", "NEEDS_REVIEW")
-    assert one.admin.delete(f"{one.base}/starter").status_code == 200
+    before = status()
+    for method in ("PUT", "DELETE"):
+        refused = one.admin.request(
+            method, f"{one.base}/starter", content=make_zip({"a.py": "x = 1"}),
+            headers={"x-file-name": "s.zip"},
+        )  # fmt: skip
+        assert refused.json()["error"]["code"] == "CONFIRM_COMPARE_AGAIN"
+    assert one.work() == 0 and status() == before
+    assert one.admin.delete(f"{one.base}/starter?compare_again=true").status_code == 200
     one.work()
     assert set(status().values()) == {"ON_HOLD"} and one.project(ids["ant"])["score"] is None
 
@@ -661,7 +673,7 @@ def test_a_decision_stays_when_the_starter_code_changes(event, work):
     decision = {"decision": "CLEAR", "reason": WHY, "match_ids": side["open_match_ids"]}
     assert one.admin.post(f"{one.base}/submissions/{own}/decision", decision).status_code == 200
     found = starter_zip(work, one.admin)
-    finished(one, found["parts"], starter_from=found["id"])
+    finished(one, found["parts"], starter_from=found["id"], compare_again=True)
     one.work()
     assert one.project(own)["status"] == "QUEUED"
     assert len(one.admin.get(f"{one.base}/plagiarism").json()["matches"]) == 1
@@ -671,7 +683,7 @@ def test_a_problem_zip_never_becomes_a_project(event, work, db):
     one = event()
     one.upload("Ant", project("ant"))
     found = starter_zip(work, one.admin)
-    finished(one, found["parts"], starter_from=found["id"])
+    finished(one, found["parts"], starter_from=found["id"], compare_again=True)
     one.close()
     assert one.admin.get(f"{one.base}/submissions").json()["total"] == 1
     assert db.scalar(text("SELECT count(*) FROM submissions")) == 1

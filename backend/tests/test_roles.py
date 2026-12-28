@@ -106,6 +106,7 @@ MATRIX = {
     # 409: the Admin gets in, but this small hackathon is not ready. test_judging.py starts it.
     ("POST", f"{H}/evaluation"): ({"projects": 1}, 401, 403, 403, 409),
     ("POST", f"{H}/evaluation/continue"): (None, 401, 403, 403, 409),
+    ("POST", f"{H}/evaluation/cancel"): (None, 401, 403, 403, 409),
     ("PUT", f"{H}/evaluation/budget"): ({"max_budget_usd": 5}, 401, 403, 403, 409),
     ("GET", f"{H}/submissions/{{submission_id}}/evaluation"): (None, 401, 403, 200, 200),
     ("GET", f"{H}/reviews"): (None, 401, 403, 200, 200),

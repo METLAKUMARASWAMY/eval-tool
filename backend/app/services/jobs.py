@@ -1,9 +1,13 @@
-"""The queue: a table of jobs, done one at a time in order. No message broker."""
+"""The queue: a table of jobs, done one at a time in order. No message broker.
+
+Each stage of a project is a job. A project whose evaluation has begun is finished, round 2 included,
+before the next one begins. So results appear one by one and not all at the end.
+"""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -19,6 +23,7 @@ from app.models import (
     SubmissionStatus,
 )
 
+_BEGUN = or_(Job.kind == JobKind.VERIFY, and_(Job.kind == JobKind.EVALUATE, Job.round == 2))
 INTERRUPTED = "The worker stopped while working on this."
 
 
@@ -35,7 +40,7 @@ def add(db: Session, kind: JobKind, hackathon_id: UUID, submission_id: UUID | No
 
 
 def claim(db: Session) -> Job | None:
-    """Take the oldest waiting job, unless the queue is paused. The caller commits."""
+    """Take the oldest waiting job, begun projects first, unless the queue is paused. The caller commits."""
     if db.scalar(select(QueueState.paused)):
         return None
     job = db.scalar(
@@ -50,7 +55,7 @@ def claim(db: Session) -> Job | None:
                 ),
             ),
         )
-        .order_by(Job.id)
+        .order_by(case((_BEGUN, 0), else_=1), Job.id)
         .limit(1)
         .with_for_update(skip_locked=True)
     )

@@ -155,7 +155,8 @@ describe("the box fills itself", () => {
     known = { "t.csv": csv("t.csv", 5) };
     open(<CreateForm />);
     drop("t.csv");
-    const select = await screen.findByRole("combobox", { name: "Rows for the judges from t.csv" });
+    await screen.findByText(/Text added from 1 file/);
+    const select = screen.getByRole("combobox", { name: "Rows for the judges from t.csv" });
     expect([(select as HTMLSelectElement).value, ...within(select).getAllByRole("option").map((o) => o.textContent)]).toEqual(["5", "0", "5", "20"]);
     expect(screen.getByText(/Showing the first 5 of 30 rows/)).toBeDefined();
     await userEvent.selectOptions(select, "20");
@@ -233,6 +234,29 @@ describe("changing it later", () => {
     await userEvent.type(dialog.getByRole("textbox"), "The organisers corrected a mistake.");
     await userEvent.click(go);
     await waitFor(() => expect(sent[0]).toEqual(["PUT", "/hackathons/h1/problem", { text: "Old text!", files: [], starter_from: null, confirmed: true, projects: 7, reason: "The organisers corrected a mistake." }]));
+  });
+  it("asks when the server says that the projects were compared already", async () => {
+    answers["GET /hackathons/h1/problem"] = saved;
+    known = { "t.zip": file("t.zip", "t.zip", null, { state: "READY", kind: "ZIP", code: ["app.py"], code_total: 1 }) };
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      const reply = await real(url, init);
+      if (init.method !== "PUT") return reply;
+      return JSON.parse(String(init.body)).compare_again ? new Response(JSON.stringify(saved)) : new Response(JSON.stringify({ error: { code: "CONFIRM_COMPARE_AGAIN", message: "Confirm" } }), { status: 409 });
+    }));
+    open(<ProblemPanel />);
+    await screen.findByRole("radio", { name: "Preview" });
+    drop("t.zip");
+    await userEvent.click(await screen.findByRole("checkbox", { name: /Use as starter code/ }, { timeout: 4000 }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I have read this text/ }));
+    const save = screen.getByRole("button", { name: "Save problem statement" });
+    await waitFor(() => expect(save).toHaveProperty("disabled", false), { timeout: 4000 });
+    await userEvent.click(save);
+    const dialog = within(await screen.findByRole("dialog", { name: "Compare all projects again?" }));
+    expect(dialog.queryByRole("alert")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Use this starter code" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sent.map(([, , body]) => (body as { compare_again?: true }).compare_again)).toEqual([undefined, true]);
   });
   it("is read-only after publishing", async () => {
     answers["GET /hackathons/h1/problem"] = saved;

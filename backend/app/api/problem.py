@@ -274,7 +274,9 @@ def save_problem(
             reason=body.reason,
         )
     if body.starter_from:
-        starter.from_problem_zip(db, admin.actor, admin.user.id, hackathon, body.starter_from)
+        starter.from_problem_zip(
+            db, admin.actor, admin.user.id, hackathon, body.starter_from, body.compare_again
+        )
     db.commit()
     return _out(db, hackathon, admin.user.role)
 

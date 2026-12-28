@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import CoreSettings, Judge
@@ -265,9 +265,20 @@ def start(
         raise AppError(
             409, "PLAN_CHANGED", "The number of projects changed. Look at the numbers again."
         )
+    if _other_judges_before(db, hackathon, settings):
+        raise AppError(
+            409,
+            "JUDGES_CHANGED",
+            "The judges in the server settings are not the ones that marked the other projects. "
+            "Put the old settings back.",
+        )
     now = datetime.now(UTC)
     hackathon.evaluation_started_at, hackathon.evaluation_paused = now, None
-    hackathon.evaluation_setup, hackathon.max_budget_usd = setup_of(settings), budget
+    setup = setup_of(settings)
+    if hackathon.evaluation_setup and _has_results(db, hackathon):
+        # Started again after it was cancelled: the same rules for every project.
+        setup["reevaluation_round"] = hackathon.evaluation_setup["reevaluation_round"]
+    hackathon.evaluation_setup, hackathon.max_budget_usd = setup, budget
     rubric = gate.active_rubric(db, hackathon.id)
     if rubric:
         rubric.used_at = rubric.used_at or now
@@ -276,6 +287,77 @@ def start(
     db.flush()
     queue(db, hackathon)
     return plan
+
+
+def cancel(db: Session, hackathon: Hackathon) -> int:
+    """Nothing more is sent. Finished results stay, and it can be started again later.
+
+    A project that is with the judges right now still gets its answers, because they are paid for.
+    Its next step does not start.
+    """
+    unfinished = select(Submission.id).where(
+        Submission.hackathon_id == hackathon.id,
+        Submission.is_kept.is_(True),
+        Submission.status.in_(
+            [
+                SubmissionStatus.UPLOADED,
+                SubmissionStatus.PACKED,
+                SubmissionStatus.QUEUED,
+                SubmissionStatus.EVALUATING,
+                SubmissionStatus.VERIFYING,
+            ]
+        ),
+    )
+    if db.scalar(unfinished.limit(1)) is None:
+        raise AppError(409, "FINISHED", "Every project is finished, so nothing can be cancelled.")
+    hackathon.evaluation_started_at = hackathon.evaluation_paused = None
+    waiting = db.scalars(
+        select(Job)
+        .where(
+            Job.hackathon_id == hackathon.id,
+            Job.kind == JobKind.EVALUATE,
+            Job.state.in_([JobState.QUEUED, JobState.FAILED]),
+        )
+        .with_for_update()
+    ).all()
+    for job in waiting:
+        jobs.finish(db, job, "Cancelled by an Admin")
+        submission = db.get_one(Submission, job.submission_id, with_for_update=True)
+        if submission.status == SubmissionStatus.EVALUATING:
+            move(submission, SubmissionStatus.QUEUED)
+    db.flush()
+    return len({job.submission_id for job in waiting})
+
+
+def _has_results(db: Session, hackathon: Hackathon) -> bool:
+    query = (
+        select(ModelRun.id)
+        .join(Submission, Submission.id == ModelRun.submission_id)
+        .where(Submission.hackathon_id == hackathon.id, ModelRun.superseded_at.is_(None))
+    )
+    return db.scalar(query.limit(1)) is not None
+
+
+def _other_judges_before(db: Session, hackathon: Hackathon, settings: CoreSettings) -> bool:
+    """Are there results in use from other judges or another mode? They are never mixed."""
+    a, b = settings.judges
+    return (
+        db.scalar(
+            select(ModelRun.id)
+            .join(Submission, Submission.id == ModelRun.submission_id)
+            .where(
+                Submission.hackathon_id == hackathon.id,
+                ModelRun.superseded_at.is_(None),
+                or_(
+                    ModelRun.mode != settings.llm_mode,
+                    (ModelRun.judge == "A") & (ModelRun.model != a.model),
+                    (ModelRun.judge == "B") & (ModelRun.model != b.model),
+                ),
+            )
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def other_rubric_used(db: Session, hackathon_id: UUID, rubric_id: UUID) -> bool:

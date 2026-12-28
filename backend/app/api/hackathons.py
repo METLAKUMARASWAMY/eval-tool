@@ -21,7 +21,6 @@ from app.models import (
     Hackathon,
     HackathonMember,
     HackathonStatus,
-    PlagiarismCheck,
     Role,
     Submission,
     User,
@@ -96,7 +95,9 @@ def create_hackathon(body: HackathonCreate, admin: AdminUser, db: Db) -> Hackath
         },
     )
     if body.starter_from:
-        starter.from_problem_zip(db, admin.actor, admin.user.id, hackathon, body.starter_from)
+        starter.from_problem_zip(
+            db, admin.actor, admin.user.id, hackathon, body.starter_from, False
+        )
     db.commit()
     db.refresh(hackathon)
     return HackathonOut.model_validate(hackathon)
@@ -107,14 +108,9 @@ def get_hackathon(hackathon: MemberHackathon) -> HackathonDetail:
     return HackathonDetail.model_validate(hackathon)
 
 
-def _was_checked(db: Session, hackathon_id: UUID) -> bool:
-    query = select(PlagiarismCheck.id).where(PlagiarismCheck.hackathon_id == hackathon_id)
-    return db.scalar(query.limit(1)) is not None
-
-
 def _setup(db: Session, hackathon: Hackathon) -> HackathonSetup:
     result = HackathonSetup.model_validate(hackathon)
-    result.checked = _was_checked(db, hackathon.id)
+    result.checked = starter.was_checked(db, hackathon.id)
     result.starter_state, result.starter_problem = starter.state_of(db, hackathon)
     return result
 
@@ -131,7 +127,7 @@ def _not_published(hackathon: Hackathon) -> None:
 
 def _before_check(db: Session, hackathon: Hackathon) -> None:
     """All projects must be compared by the same rules."""
-    if _was_checked(db, hackathon.id):
+    if starter.was_checked(db, hackathon.id):
         raise AppError(
             409,
             "ALREADY_CHECKED",
@@ -216,25 +212,33 @@ def close_submissions(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> Ha
 
 @router.put("/{hackathon_id}/starter")
 async def replace_starter(
-    request: Request, hackathon: AdminHackathon, admin: AdminUser, db: Db
+    request: Request,
+    hackathon: AdminHackathon,
+    admin: AdminUser,
+    db: Db,
+    compare_again: bool = False,
 ) -> HackathonSetup:
     async with receive_zip(request, db, admin.actor, admin.user.id, hackathon.id) as upload:
-        return await upload.save(lambda: _save_starter(db, hackathon, admin, upload))
+        return await upload.save(lambda: _save_starter(db, hackathon, admin, upload, compare_again))
 
 
 def _save_starter(
-    db: Session, hackathon: Hackathon, admin: AdminUser, upload: Upload
+    db: Session, hackathon: Hackathon, admin: AdminUser, upload: Upload, confirmed: bool
 ) -> HackathonSetup:
     lock_hackathon(db, hackathon)
     _not_published(hackathon)
     calibration.not_running(db, hackathon)
-    starter.replace(db, admin.actor, hackathon, upload.name, upload.stored_name)
+    starter.replace(
+        db, admin.actor, hackathon, upload.name, upload.stored_name, confirmed=confirmed
+    )
     db.commit()
     return _setup(db, hackathon)
 
 
 @router.delete("/{hackathon_id}/starter")
-def remove_starter(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> HackathonSetup:
+def remove_starter(
+    hackathon: AdminHackathon, admin: AdminUser, db: Db, compare_again: bool = False
+) -> HackathonSetup:
     """If the projects were already compared, they are compared again without it."""
     lock_hackathon(db, hackathon)
     _not_published(hackathon)
@@ -242,7 +246,7 @@ def remove_starter(hackathon: AdminHackathon, admin: AdminUser, db: Db) -> Hacka
     if hackathon.starter_file_name is None:
         raise not_found("starter code")
     # The job finds nothing to read. It also replaces a failed one.
-    starter.replace(db, admin.actor, hackathon, None, None)
+    starter.replace(db, admin.actor, hackathon, None, None, confirmed=compare_again)
     db.commit()
     return _setup(db, hackathon)
 

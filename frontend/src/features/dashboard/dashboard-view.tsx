@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Badge, type Status, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ interface Props {
   reviewHref?: string;
   /** Only for Admins. */
   queueHref?: string;
+  /** Only for Admins. */
+  next?: ReactNode;
 }
 
 const countOf = (data: DashboardData, status: Status) => data.statuses.find((s) => s.status === status)?.count ?? 0;
@@ -159,7 +162,7 @@ function Usage({ usage }: { usage: Spending }) {
   );
 }
 
-export function DashboardView({ hackathon, data, resultsHref, reviewHref, queueHref }: Props) {
+export function DashboardView({ hackathon, data, resultsHref, reviewHref, queueHref, next }: Props) {
   const { points, criteria, queue, usage } = data;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
@@ -168,6 +171,7 @@ export function DashboardView({ hackathon, data, resultsHref, reviewHref, queueH
         description={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{hackathon}. {plural(data.total, "project")}{data.rubric_version && `, rubric version ${data.rubric_version}`}</span>{data.provisional ? <Badge tone="warning">Scores are provisional</Badge> : <Badge tone="success">Published</Badge>}</span>}
         action={reviewHref && <Button asChild variant="primary"><Link to={reviewHref}>Review next project<ArrowRight aria-hidden /></Link></Button>}
       />
+      {next}
       {data.test_mode && <Notice tone="warning">Test mode. The marks come from a fake server, not from real judges, and can never be published.</Notice>}
       {points && <Attention data={data} resultsHref={resultsHref} />}
       <div className={cn("grid gap-5", queue && "md:grid-cols-2", usage && "xl:grid-cols-3")}>

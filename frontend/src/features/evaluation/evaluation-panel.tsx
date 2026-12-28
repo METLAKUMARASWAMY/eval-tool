@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/field";
 import { Loaded } from "@/components/ui/loaded";
@@ -51,6 +52,8 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
   const evaluation = useHackathonData<Evaluation>(hackathon.id, "/evaluation", { refetchInterval: 3000 });
   const [asking, setAsking] = useState<"start" | "budget" | null>(null);
   const [budget, setBudget] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = useChange(hackathon.id, () => api("POST", `${path}/cancel`), () => setCancelling(false));
   const close = () => { setAsking(null); send.reset(); };
   const send = useChange(hackathon.id, (projects: number | null) => (projects === null
     ? api("PUT", `${path}/budget`, { max_budget_usd: money(budget) })
@@ -66,7 +69,7 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
         const near = data.limits.filter((l) => l.used >= l.limit * 0.8);
         return (
           <Panel title="Evaluation" action={!data.started_at ? !hackathon.is_calibration && <Button variant="primary" disabled={!ready} onClick={() => { setBudget(""); setAsking("start"); }}>Start evaluation</Button>
-            : <Button size="sm" onClick={() => { setBudget(data.max_budget_usd?.toString() ?? ""); setAsking("budget"); }}>Change budget</Button>}>
+            : <span className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { setBudget(data.max_budget_usd?.toString() ?? ""); setAsking("budget"); }}>Change budget</Button>{!hackathon.is_calibration && n("QUEUED", "EVALUATING", "VERIFYING") > 0 && <Button size="sm" onClick={() => setCancelling(true)}>Cancel evaluation</Button>}</span>}>
             <div className="grid gap-4">
               {data.mode !== "live" && <Notice tone="warning">Test mode. {data.mode === "fake" && "A fake server on this computer plays both judges, and no code is sent anywhere. "}The scores are not real and cannot be published.</Notice>}
               {data.paused && (
@@ -82,7 +85,7 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
               {near.map((l) => <Notice key={l.judge + l.window} tone="warning">Judge {l.judge} has used {count(l.used)} of {count(l.limit)} tokens for this {l.window}. {l.used >= l.limit ? "It waits and continues by itself." : "At the limit it waits and continues by itself."}</Notice>)}
               {!data.started_at ? (
                 <>
-                  <p>{hackathon.is_calibration ? "Start a run on the Calibration page of this set." : ready ? `${plural(data.plan.projects, "project is", "projects are")} ready. Nothing is sent to the judges until you start.` : queue.blockers.length ? "It can start when everything below is done." : "No project is ready to be evaluated."}</p>
+                  <p>{hackathon.is_calibration ? "Start a run on the Calibration page of this set." : ready ? `${plural(data.plan.projects, "project is", "projects are")} ready. Nothing is sent to the judges until you start.` : queue.blockers.length ? "It can start when everything below is done." : n("AUTO_FINALISED", "MANUALLY_FINALISED", "NEEDS_REVIEW") ? <>No project waits for the judges. <Link className="text-primary underline underline-offset-3" to="../results">See the results so far</Link></> : "No project is ready to be evaluated."}</p>
                   {setup}
                 </>
               ) : (
@@ -96,6 +99,9 @@ export function EvaluationPanel({ queue }: { queue: Queue }) {
                 </>
               )}
             </div>
+            <ConfirmDialog open={cancelling} onClose={() => { setCancelling(false); cancel.reset(); }} title="Cancel this evaluation?" confirm="Cancel evaluation" keep="Keep going" danger busy={cancel.isPending} error={cancel.error} onConfirm={() => cancel.mutate()}>
+              {plural(n("QUEUED", "EVALUATING", "VERIFYING"), "project is", "projects are")} not finished. Nothing more is sent to the judges, except that a project they are marking right now gets its answers. Results that are finished stay. You can start the evaluation again later for the projects that still wait.
+            </ConfirmDialog>
             <Dialog open={asking !== null} onOpenChange={(open) => !open && close()} title={asking === "budget" ? "Change the budget" : "Start the evaluation?"}
               description={asking === "budget" ? `Used so far: ${formatUsd(data.spent_usd)}` : `Both judges mark ${plural(data.plan.projects, "project")}. Real use is normally lower than these numbers.`}
               footer={<><Button disabled={send.isPending} onClick={close}>Cancel</Button><Button variant="primary" loading={send.isPending} disabled={money(budget) === undefined} onClick={() => send.mutate(asking === "budget" ? null : data.plan.projects)}>{asking === "budget" ? "Save budget" : "Start"}</Button></>}>

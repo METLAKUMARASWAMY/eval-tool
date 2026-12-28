@@ -33,6 +33,7 @@ export const ACTIONS: Record<string, string> = {
   EVALUATION_STARTED: "Started an evaluation",
   EVALUATION_PAUSED: "Evaluation stopped",
   EVALUATION_CONTINUED: "Continued an evaluation",
+  EVALUATION_CANCELLED: "Cancelled an evaluation",
   BUDGET_CHANGED: "Changed a budget",
   PROJECT_AUTO_FINALISED: "Auto-finalised a project",
   PROJECT_NEEDS_REVIEW: "Sent a project to review",

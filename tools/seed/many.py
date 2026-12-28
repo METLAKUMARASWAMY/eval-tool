@@ -72,6 +72,13 @@ SETUP = {
 }  # fmt: skip
 
 
+LOST = {
+    "marks_lost": "1.0", "reason": "PRIVATE-JUDGE-TEXT", "cause": "Made up for a test. " * 15,
+    "evidence": {"type": "missing", "looked_in": ["main.py"], "valid": True},
+    "how_to_improve": "Nothing to do.",
+}  # fmt: skip
+
+
 def spread(total: Decimal, maxima: list[int]) -> list[Decimal]:
     """Share a total between the criteria, in whole tenths."""
     tenths, marks = int(total * 10), []
@@ -148,7 +155,7 @@ def seed(
                     scores=[
                         CriterionScore(
                             criterion_id=c.id, score=mark, strengths=[],
-                            deductions=[{"private": "PRIVATE-JUDGE-TEXT", "filler": "x" * 400}],
+                            deductions=[LOST],
                         )
                         for c, mark in zip(rubric.criteria, spread(total[judge], maxima), strict=True)
                     ],
@@ -198,4 +205,4 @@ if __name__ == "__main__":
         sys.exit("This makes made-up data, so it does not run in production.")
     with session_factory()() as session:
         owner = session.scalars(select(User.id).where(User.role == Role.ADMIN).limit(1)).one()
-        print(seed(session, owner))  # noqa: T201
+        print(seed(session, owner))

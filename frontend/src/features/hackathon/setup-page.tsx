@@ -12,6 +12,7 @@ import { Loaded } from "@/components/ui/loaded";
 import { PageHeader, Panel } from "@/components/ui/section";
 import { Notice } from "@/components/ui/states";
 import { HACKATHON_STATUS, type Member, type Page, type Setup, useChange, useHackathonData } from "@/features/hackathon/data";
+import { CompareAgain, mustConfirm } from "@/features/hackathon/compare-again";
 import { ProblemPanel } from "@/features/problem/problem-panel";
 import { ZipPicker } from "@/features/projects/zip-picker";
 import { api, uploadFile } from "@/lib/api";
@@ -78,19 +79,24 @@ const STARTER = { NONE: ["None", "neutral"], PROCESSING: ["Processing", "info"],
 function Starter({ setup }: { setup: Setup }) {
   const path = `/hackathons/${setup.id}/starter`;
   const [progress, setProgress] = useState<number>();
-  const send = useChange(setup.id, (file: File) => uploadFile<Setup>("PUT", path, file, { "X-File-Name": file.name }, setProgress));
-  const remove = useChange(setup.id, () => api("DELETE", path));
+  const send = useChange(setup.id, ({ file, again }: { file: File; again: string }) => uploadFile<Setup>("PUT", path + again, file, { "X-File-Name": file.name }, setProgress));
+  const remove = useChange(setup.id, (again: string) => api("DELETE", path + again));
   const error = send.error ?? remove.error;
   const [label, tone] = STARTER[setup.starter_state];
   const locked = setup.status === "PUBLISHED";
   // The new file, or null to remove the old one. Asked only when projects were compared before.
   const [asking, setAsking] = useState<File | null | undefined>();
-  const apply = (file: File | null) => { setAsking(undefined); if (file) send.mutate(file); else remove.mutate(); };
-  const choose = (file: File | null) => (setup.checked ? setAsking(file) : apply(file));
+  const apply = (file: File | null, confirmed: boolean) => {
+    const again = confirmed ? "?compare_again=true" : "";
+    const onError = (e: Error) => { if (mustConfirm(e)) setAsking(file); };
+    setAsking(undefined); send.reset(); remove.reset();
+    if (file) send.mutate({ file, again }, { onError }); else remove.mutate(again, { onError });
+  };
+  const choose = (file: File | null) => (setup.checked ? setAsking(file) : apply(file, false));
   return (
     <Panel title="Starter code" description="Code you gave to every team. It is ignored when projects are compared." action={<Badge tone={tone}>{label}</Badge>}>
       <div className="grid gap-3">
-        {error && <Notice tone="danger" role="alert">{error.message}</Notice>}
+        {error && !mustConfirm(error) && <Notice tone="danger" role="alert">{error.message}</Notice>}
         {setup.starter_problem && <Notice tone="danger">{setup.starter_problem}</Notice>}
         {setup.starter_file_name && (
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -102,9 +108,7 @@ function Starter({ setup }: { setup: Setup }) {
           : send.isPending ? <progress aria-label="Uploading the starter code" className="h-2 w-full accent-primary" value={progress} />
             : <ZipPicker label={setup.starter_file_name ? "Replace the ZIP" : "Choose a ZIP"} onFiles={([file]) => file && choose(file)} />}
       </div>
-      <ConfirmDialog open={asking !== undefined} onClose={() => setAsking(undefined)} title="Compare all projects again?" confirm={asking ? "Use this starter code" : "Remove starter code"} busy={false} onConfirm={() => apply(asking ?? null)}>
-        The projects were already compared. They are compared again with the new starter code. Teams that match only because of it are released. New matches go on hold, and their scores are taken back until you decide. Your earlier decisions stay.
-      </ConfirmDialog>
+      <CompareAgain open={asking !== undefined} onClose={() => setAsking(undefined)} confirm={asking ? "Use this starter code" : "Remove starter code"} busy={false} onConfirm={() => apply(asking ?? null, true)} />
     </Panel>
   );
 }

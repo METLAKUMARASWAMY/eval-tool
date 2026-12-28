@@ -66,11 +66,11 @@ export function ReviewPage() {
   // Never start a review from numbers that were loaded earlier.
   if (queries.some((q) => q.isFetching && !q.isFetchedAfterMount)) return <LoadingRows label="Loading the review" />;
   return (
-    <Loaded query={project} label="Loading the project">
+    <Loaded query={project} label="Loading the project" page>
       {(p) => (
-        <Loaded query={result} label="Loading the evaluation">
+        <Loaded query={result} label="Loading the evaluation" page>
           {(r) => (
-            <Loaded query={state} label="Loading the reviews">
+            <Loaded query={state} label="Loading the reviews" page>
               {(s) => s.blocked ? (
                 <>
                   <PageHeader title={p.team_name} />

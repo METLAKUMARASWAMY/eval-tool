@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, UserSearch } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Loaded } from "@/components/ui/loaded";
 import { PageHeader } from "@/components/ui/section";
-import { Notice } from "@/components/ui/states";
+import { EmptyState, Notice } from "@/components/ui/states";
 import { temporaryPassword } from "@/features/accounts/temporary-password";
 import { type Member, type Page, useHackathons } from "@/features/hackathon/data";
 import { api } from "@/lib/api";
@@ -175,15 +175,21 @@ const AccessList = ({ account }: { account: Account }): ReactNode =>
 
 export function AccountsPage({ me }: { me: Me }) {
   const [page, setPage] = useState(1);
+  const [typed, setTyped] = useState("");
+  const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
-  const list = useQuery({ queryKey: ["users", "list", page], queryFn: () => api<Page<Account>>("GET", `/users?page=${page}`), placeholderData: keepPreviousData });
+  const list = useQuery({ queryKey: ["users", "list", page, search], queryFn: () => api<Page<Account>>("GET", `/users?page=${page}&search=${encodeURIComponent(search)}`), placeholderData: keepPreviousData });
   return (
     <>
       <PageHeader title="Accounts" description="People who can sign in to this tool." action={<Button variant="primary" onClick={() => setCreating(true)}><Plus aria-hidden />New account</Button>} />
-      <div className="mt-5 rounded-md border bg-surface shadow-sm">
+      <form role="search" className="mt-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(typed.trim()); }}>
+        <Field label="Name or email" className="min-w-0 flex-1 sm:max-w-64">{(f) => <Input {...f} type="search" maxLength={120} value={typed} onChange={(e) => { setTyped(e.target.value); if (!e.target.value) { setPage(1); setSearch(""); } }} />}</Field>
+        <Button type="submit">Search</Button>
+      </form>
+      <div className="mt-4 rounded-md border bg-surface shadow-sm">
         <Loaded query={list} label="Loading accounts">
-          {({ items, total, page_size }) => (
+          {({ items, total, page_size }) => items.length === 0 ? <EmptyState icon={UserSearch} title="No account matches">Search for a part of the name or the email address.</EmptyState> : (
             <>
               <table className="w-full text-left">
                 <caption className="sr-only">Accounts</caption>

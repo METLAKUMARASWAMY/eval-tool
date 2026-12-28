@@ -1,14 +1,16 @@
 import { Check } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 import { cn } from "@/lib/cn";
+import { giveFocusBack } from "@/lib/focus";
 
 export function Menu({ trigger, children, align = "start" }: { trigger: ReactNode; children: ReactNode; align?: "start" | "end" }) {
+  const opener = useRef<HTMLButtonElement>(null);
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Trigger ref={opener} asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={6} collisionPadding={12} className="z-50 max-w-[calc(100vw-1.5rem)] min-w-56 rounded-md border bg-surface p-1 shadow-pop">
+        <DropdownMenu.Content onCloseAutoFocus={(event) => giveFocusBack(event, opener.current)} align={align} sideOffset={6} collisionPadding={12} className="z-50 max-w-[calc(100vw-1.5rem)] min-w-56 rounded-md border bg-surface p-1 shadow-pop">
           {children}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

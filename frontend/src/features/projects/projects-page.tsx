@@ -57,10 +57,10 @@ export function ProjectsPage() {
             </EmptyState>
           ) : (
             <>
-              <table className="w-full text-left">
+              <table className="w-full table-fixed text-left sm:table-auto">
                 <caption className="sr-only">Projects</caption>
                 <thead className="border-b text-[13px] text-muted">
-                  <tr><th className="px-4 py-2.5 font-medium sm:px-5">Team</th><th className="py-2.5 pr-4 font-medium sm:px-3">Status</th>{showScores && <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Score</th>}{!viewer && <th className="hidden px-3 py-2.5 font-medium md:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
+                  <tr><th className="px-4 py-2.5 font-medium sm:px-5">Team</th><th className="py-2.5 pr-4 font-medium sm:px-3">Status</th>{showScores && <th className="hidden px-3 py-2.5 text-right font-medium sm:table-cell">Score</th>}{!viewer && <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Notes</th>}<th className="hidden px-5 py-2.5 font-medium sm:table-cell">Uploaded</th></tr>
                 </thead>
                 <tbody className="divide-y">
                   {items.map((p) => (
@@ -69,11 +69,11 @@ export function ProjectsPage() {
                         {viewer ? <span className="font-medium break-words">{p.team_name}</span>
                           : <Link to={p.id} className="font-medium break-words text-primary underline underline-offset-3">{p.team_name}</Link>}
                         {!viewer && (p.version! > 1 || p.is_kept !== true) && <span className="text-[13px] text-muted"> version {p.version}</span>}
-                        <Notes project={p} className="mt-1 md:hidden" />
+                        <Notes project={p} className="mt-1 max-sm:[&>span]:h-auto max-sm:[&>span]:whitespace-normal lg:hidden" />
                       </td>
                       <td className="py-2.5 pr-4 sm:px-3"><ProjectStatus project={p} />{p.score != null && <p className="nums mt-1 font-medium sm:hidden">Score {formatMark(p.score)}</p>}</td>
                       {showScores && <td className="nums hidden px-3 py-2.5 text-right font-medium sm:table-cell">{p.score == null ? <span className="text-muted" aria-label="No score">–</span> : formatMark(p.score)}</td>}
-                      {!viewer && <td className="hidden px-3 py-2.5 md:table-cell"><Notes project={p} /></td>}
+                      {!viewer && <td className="hidden px-3 py-2.5 lg:table-cell"><Notes project={p} /></td>}
                       <td className="nums hidden px-5 py-2.5 whitespace-nowrap text-muted sm:table-cell">{formatDate(p.uploaded_at)}</td>
                     </tr>
                   ))}
@@ -97,8 +97,11 @@ export function ProjectsPage() {
   );
 }
 
-/** A failed job is shown as failed, because the project cannot move on by itself. */
-export const ProjectStatus = ({ project }: { project: Project }) => <StatusBadge status={project.job_state === "FAILED" ? "FAILED" : (project.status as Status)} />;
+/** These wait for a job. The server uses the same list for the results and the dashboard. */
+const WORKING: Status[] = ["UPLOADED", "PACKED", "QUEUED", "EVALUATING", "VERIFYING"];
+
+/** A failed job is shown as failed while the project waits for it, because it cannot move on by itself. */
+export const ProjectStatus = ({ project }: { project: Project }) => <StatusBadge status={project.job_state === "FAILED" && WORKING.includes(project.status) ? "FAILED" : project.status} />;
 
 export function Notes({ project, className }: { project: Project; className?: string }) {
   const notes = [

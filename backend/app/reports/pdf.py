@@ -195,6 +195,8 @@ def to_pdf(report: Report, fonts: Path) -> bytes:
     pdf = _Pdf(fonts, "".join(_strings(report)))
     pdf.set_title(report.title)
     pdf.set_creator("Hackathon Evaluation")
+    if report.decided_at:
+        pdf.set_creation_date(report.decided_at)
     pdf.add_page()
     pdf.style(18, bold=True)
     pdf.write_text(report.title, 8)

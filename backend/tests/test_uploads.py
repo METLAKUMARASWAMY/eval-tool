@@ -234,3 +234,14 @@ def test_the_accounts_list_shows_what_each_person_can_open(ready, as_role):
     assert [h["name"] for h in changed["hackathons"]] == ["Autumn"]
     # What a person sees about themselves has no such list, and nobody else can read accounts.
     assert reviewer.get("/users").status_code in (401, 403)
+
+
+def test_accounts_can_be_searched_by_name_and_email(as_role, make_user):
+    admin, _ = as_role(Role.ADMIN)
+    for number in range(30):
+        make_user(Role.VIEWER, f"person{number:02}@example.com")
+    assert admin.get("/users").json()["total"] == 31
+    found = admin.get("/users?search=PERSON07").json()
+    assert [u["email"] for u in found["items"]] == ["person07@example.com"] and found["total"] == 1
+    assert admin.get("/users?search=admin%20per").json()["total"] == 1
+    assert admin.get("/users?search=%25").json()["total"] == 0

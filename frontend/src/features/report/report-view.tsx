@@ -7,28 +7,38 @@ function MarksTable({ block, title }: { block: Extract<ReportBlock, { type: "tab
   const last = block.columns.length - 1;
   const isText = (i: number) => i === 0 || (block.text_last && i === last);
   const width = (i: number) => (i === 0 ? "min-w-36" : isText(i) ? "min-w-56" : "");
+  // On a small screen the texts stand below the table. In the last column they would be outside the screen.
+  const texts = block.text_last ? block.rows.filter((row) => row[last]) : [];
+  const wide = (i: number) => (block.text_last && i === last ? "max-lg:hidden" : "");
   return (
+    <>
     <div role="region" aria-label={`${title}: table`} tabIndex={0} className="-mx-5 overflow-x-auto border-y">
       <table className="nums w-full text-left">
         <thead className="border-b bg-subtle text-[13px] text-muted">
-          <tr>{block.columns.map((c, i) => <th key={i} scope="col" className={cn(CELL, "font-medium", width(i), !isText(i) && "text-right")}>{c}</th>)}</tr>
+          <tr>{block.columns.map((c, i) => <th key={i} scope="col" className={cn(CELL, "font-medium", width(i), wide(i), !isText(i) && "text-right")}>{c}</th>)}</tr>
         </thead>
         <tbody className="divide-y">
           {block.rows.map((row, r) => (
             <tr key={r}>
               {row.map((cell, i) => i === 0
                 ? <th key={i} scope="row" className={cn(CELL, "font-medium wrap-anywhere")}>{cell}</th>
-                : <td key={i} className={cn(CELL, isText(i) ? "wrap-anywhere whitespace-pre-line" : "text-right whitespace-nowrap")}>{cell}</td>)}
+                : <td key={i} className={cn(CELL, isText(i) ? "wrap-anywhere whitespace-pre-line" : "text-right whitespace-nowrap", wide(i))}>{cell}</td>)}
             </tr>
           ))}
         </tbody>
         {block.total && (
           <tfoot className="border-t font-semibold">
-            <tr>{block.total.map((cell, i) => i === 0 ? <th key={i} scope="row" className={CELL}>{cell}</th> : <td key={i} className={cn(CELL, !isText(i) && "text-right")}>{cell}</td>)}</tr>
+            <tr>{block.total.map((cell, i) => i === 0 ? <th key={i} scope="row" className={CELL}>{cell}</th> : <td key={i} className={cn(CELL, !isText(i) && "text-right", wide(i))}>{cell}</td>)}</tr>
           </tfoot>
         )}
       </table>
     </div>
+    {texts.length > 0 && (
+      <dl className="grid gap-3 lg:hidden">
+        {texts.map((row, i) => <div key={i}><dt className="font-medium wrap-anywhere">{block.columns[last]}: {row[0]}</dt><dd className="wrap-anywhere whitespace-pre-line text-muted">{row[last]}</dd></div>)}
+      </dl>
+    )}
+    </>
   );
 }
 
