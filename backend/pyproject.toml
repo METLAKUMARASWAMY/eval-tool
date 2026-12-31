@@ -26,4 +26,4 @@ pythonpath = ["../tools/fake-llm", "../tools/similarity", "../tools/seed", "../t
 addopts = "-ra"
 
 [tool.ruff.lint.isort]
-known-third-party = ["alembic", "fake_llm", "mix"]
+known-third-party = ["alembic", "fake_llm", "mix", "tokenizers"]
