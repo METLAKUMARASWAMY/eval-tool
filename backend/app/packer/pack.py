@@ -9,13 +9,14 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
+from tokenizers import Tokenizer
+
 from app.packer import summary
 from app.packer.fingerprint import Print, fingerprint
 from app.packer.injection import find_injection
 from app.packer.rules import ENV_TEMPLATES, Kind, classify
 from app.packer.secrets import redact, redact_env_template
 from app.packer.unzip import UnsafeZip, ZipLimits, list_zip, read_entries
-from tokenizers import Tokenizer
 
 TOKENIZERS = ("judge_a.json", "judge_b.json")
 DATA_LINES = 20
